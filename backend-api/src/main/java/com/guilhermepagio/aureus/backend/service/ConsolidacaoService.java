@@ -11,8 +11,6 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -34,12 +32,12 @@ import com.guilhermepagio.aureus.backend.repository.ReceitaFixaRepository;
 import com.guilhermepagio.aureus.backend.repository.ReceitaVariavelRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ConsolidacaoService {
-
-    private static final Logger log = LoggerFactory.getLogger(ConsolidacaoService.class);
 
     public static final Long SEM_CATEGORIA_ID = -1L;
     public static final Long SEM_CONTA_ID = -1L;
