@@ -81,3 +81,14 @@ data_da_resolucao: <preencher somente no encerramento integral>
 ## Limite desta entrega
 
 Especificação e companions criados; política ativa de branch corrigida. Os 16 DW, A10/A13, 13 action items históricos e 35 entradas de `development_status` permanecem inalterados. Não há `stories.yaml`, histórias de execução, atualização de sprint, arquitetura nova, código, testes de aplicação, benchmark ou migração produzidos nesta etapa.
+
+## Extensão V1 — Retomada técnica (pós-CAP-10)
+
+Fonte de entrada: `_bmad-output/implementation-artifacts/retomada-v1-pendencias-tecnicas-2026-11-14.md` (consolidada após o encerramento de `CAP-1`..`CAP-10`).
+
+| Capacidade / Item | História associada | Escopo resumido | Status |
+| --- | --- | --- | --- |
+| `CAP-11` — Migração direta das rotas REST e Auth para `/api/v1` | `7-6-migracao-direta-rotas-api-e-auth-para-v1` | Prefixo `/api/v1` em negócios e sessão (`/api/v1/auth/me`, `/api/v1/auth/logout`), retirada das rotas legadas `/api/*`, `401` com expiração de `AUREUS_SESSION` para principal não numérico ou usuário ausente (`DW-177`) e reconciliação documental (`DW-178`) | Implementada (Story 7.6; ver `spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`) |
+| Auditoria operacional persistente | Story 7.7 (previsão) | Trilha persistente de auditoria operacional em escopo mínimo, separada dos logs técnicos do Logback e sem dados sensíveis | Planejada em `retomada-v1-pendencias-tecnicas-2026-11-14.md` |
+| Observabilidade complementar | Story 7.8 (previsão) | Provar cobertura de CSRF 403 e falha OAuth, antecipar MDC antes de `CsrfFilter` se necessário e emitir sucesso apenas após commit transacional | Planejada em `retomada-v1-pendencias-tecnicas-2026-11-14.md` |
+| Idempotência com `Idempotency-Key` | Story 7.9 (previsão) | Idempotência nos 6 `POST`s financeiros em `/api/v1` com escopo por tenant e ciclo de chave no `frontend-web` | Planejada em `retomada-v1-pendencias-tecnicas-2026-11-14.md` |

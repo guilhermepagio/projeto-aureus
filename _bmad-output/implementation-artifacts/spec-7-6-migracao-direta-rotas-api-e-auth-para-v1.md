@@ -62,7 +62,7 @@ context:
 
 ### Backend — Produção
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/ApiPaths.java` *(novo)* — Constantes públicas estáticas de compilação: `API_V1_PREFIX`, subcaminhos `SUBPATH_ME`, `SUBPATH_LOGOUT`, `SUBPATH_POR_CONTA`, `SUBPATH_POR_CATEGORIA`, rotas v1 (`V1_AUTH`, `V1_AUTH_ME`, `V1_AUTH_LOGOUT`, `V1_CONTAS`, `V1_CATEGORIAS`, `V1_DESPESAS_FIXAS`, `V1_DESPESAS_VARIAVEIS`, `V1_RECEITAS_FIXAS`, `V1_RECEITAS_VARIAVEIS`, `V1_CONSOLIDACAO`, `V1_CONSOLIDACAO_POR_CONTA`, `V1_CONSOLIDACAO_POR_CATEGORIA`) e constantes OAuth2 fora de `/v1` (`OAUTH2_AUTHORIZATION_BASE`, `OAUTH2_AUTHORIZATION_PATTERN`, `OAUTH2_GOOGLE_AUTHORIZATION`, `OAUTH2_LOGIN_CALLBACK_BASE`, `OAUTH2_LOGIN_CALLBACK_PATTERN`, `OAUTH2_GOOGLE_CALLBACK`).
-- `backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java` (`@RequestMapping` L24, `@GetMapping` L31, `@PostMapping` L46, logs/cookie/status L34-35, L50, L61, L64) — Usa `ApiPaths.V1_AUTH`, `ApiPaths.SUBPATH_ME`, `ApiPaths.SUBPATH_LOGOUT`, log `uri=` com `ApiPaths.V1_AUTH_ME`, `.secure(request != null && request.isSecure())`, fallback de URI com `ApiPaths.V1_AUTH_LOGOUT` e resposta `204 No Content` (`ResponseEntity.noContent()`).
+- `backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java` (`@GetMapping` L36-67, sobrecarga `me(Authentication)` L72-74, `@PostMapping` L76-86, helpers privados `unauthorizedWithExpiredCookie`/`buildExpiredSessionCookie`/`resolveMethod`/`resolveUri` L88-114) — Usa `ApiPaths.V1_AUTH`, `ApiPaths.SUBPATH_ME`, `ApiPaths.SUBPATH_LOGOUT`, resposta `204 No Content` no logout, e em `/api/v1/auth/me` retorna `401` expirando `AUREUS_SESSION` (`Max-Age=0`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure` condicional) e logando `WARN` para principal não numérico (`motivo=subject_invalido`, sem logar o valor bruto) ou usuário inexistente (`motivo=usuario_nao_encontrado`).
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/{ContaController,CategoriaController,DespesaFixaController,DespesaVariavelController,ReceitaFixaController,ReceitaVariavelController}.java` — `@RequestMapping` migrado para as respectivas constantes `/api/v1/...` de `ApiPaths`.
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/ConsolidacaoController.java` (L19, L28, L39) — Usa `@RequestMapping(ApiPaths.V1_CONSOLIDACAO)`, `@GetMapping(ApiPaths.SUBPATH_POR_CONTA)` e `@GetMapping(ApiPaths.SUBPATH_POR_CATEGORIA)`.
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/SecurityConfig.java` (L43-50, L51, L52, L55) — Allowlist usa `ApiPaths.V1_AUTH_ME`, `ApiPaths.V1_AUTH_LOGOUT`, `ApiPaths.OAUTH2_AUTHORIZATION_PATTERN`, `ApiPaths.OAUTH2_LOGIN_CALLBACK_PATTERN`, `"/actuator/health"`, `"/error"`; `.requestMatchers("/api/**").authenticated()` (L51); `.anyRequest().denyAll()` (L52); `oauth2Login` `baseUri(ApiPaths.OAUTH2_AUTHORIZATION_BASE)` (L55) preservado sem `/v1`.
@@ -70,11 +70,11 @@ context:
 
 ### Backend — Testes Unitários e Integração
 - `backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/ApiPathsTest.java` *(novo)* — Valida com literais exatos todas as 23 constantes públicas estáticas de `ApiPaths` (subcaminhos, `/api/v1/...` e OAuth2 `/api/oauth2/...` + `/login/oauth2/code/...`), garantindo que qualquer alteração acidental de prefixo ou slug falhe imediatamente.
-- `backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java` *(novo)* — Garante mapeamento de `/api/v1/auth/me` e `/api/v1/auth/logout`, emissão de log com URI `/api/v1/auth/me` na consulta anônima, status `204 No Content` e expiração de cookie no logout (incluindo fallback quando URI ausente).
+- `backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java` *(novo)* — Garante mapeamento de `/api/v1/auth/me` e `/api/v1/auth/logout`, log `uri=/api/v1/auth/me` na consulta anônima, usuário sem foto (`200`), `401` + expiração de cookie + `WARN` seguro para principal não numérico (`L151`) e usuário inexistente (`L182`), status `204 No Content` e fallback quando URI ausente no logout.
 - `backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/{ContaControllerTest,CategoriaControllerTest,DespesaFixaControllerTest,DespesaVariavelControllerTest,ReceitaFixaControllerTest,ReceitaVariavelControllerTest,ConsolidacaoControllerTest}.java` — URLs `MockMvcBuilders.standaloneSetup` atualizadas para `/api/v1/...` (usando `ApiPaths`).
 - `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/ContextAndMdcLifecycleTest.java` — URIs de exemplo e asserções de log atualizadas para `/api/v1/...` (incluindo `ApiPaths.OAUTH2_GOOGLE_CALLBACK` e `ApiPaths.API_V1_PREFIX + "/inexistente"`).
 - `backend-api/src/test/java/com/guilhermepagio/aureus/backend/exception/GlobalExceptionHandlerTest.java` — `deveTratarNoResourceFoundExceptionComStatus404` atualizado para `ApiPaths.V1_CONTAS + "/99999"` em `request.setRequestURI(...)`, `body.message()` e `body.path()`.
-- `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java` — Testes de integração usando `ApiPaths` e teste dedicado `rotasAtivasV1DevemResponderNosLiteraisExatos` com strings literais `"/api/v1/..."` (incluindo `POST /api/v1/auth/logout` `204` com log `"uri=/api/v1/auth/logout"` e `GET` autenticado em `/api/v1/consolidacao/por-conta` e `/api/v1/consolidacao/por-categoria` validando `200 OK` e payload JSON); OAuth2 (`/api/oauth2/authorization/google`, `/login/oauth2/code/google`, `/api/oauth2/invalido`) sem `/v1`; cobertura expandida `rotasLegadasForaDeV1DevemSerRejeitadas` (`GET` das 9 rotas legadas e `POST`/`PUT`/`DELETE` dos 6 CRUDs legados + `POST /api/auth/me` e `POST /api/auth/logout` verificando `401` anônimo, `403` sem CSRF e `404` autenticado).
+- `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java` — Testes de integração usando `ApiPaths` e fixtures reais de `Usuario` via `UsuarioRepository` (`criarUsuarioTeste`, `cookieSessaoExpirado`), incluindo validação de `401` + cookie expirado para principal não numérico e usuário ausente (`L234`), `rotasAtivasV1DevemResponderNosLiteraisExatos` (`L463`), OAuth2 fora de `/v1` e `rotasLegadasForaDeV1DevemSerRejeitadas` (`L526`).
 - `backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/{MultiTenancyIT,RestContractAndIntegrityIT}.java` — Chamadas MockMvc migradas para `/api/v1/...`.
 
 ### Frontend — Produção e Testes
@@ -105,6 +105,7 @@ context:
 
 ## Spec Change Log
 - *(2026-11-15 — decisão do usuário após Matrix Test Audit)* `POST /api/v1/auth/logout` alterado de `200 OK` para `204 No Content` (`ResponseEntity.noContent()`) em `AuthController`, `AuthControllerTest` e `SecurityIT`, alinhando código e testes à linha da I/O & Edge-Case Matrix congelada (`frontend-web/src/services/apiClient.ts` já trata `204` corretamente).
+- *(2026-11-15 — resolução imediata de DW-177 e DW-178 após aprovação)* `AuthController.me` endurecido para retornar `401` expirando `AUREUS_SESSION` em principal não numérico (`motivo=subject_invalido`) e usuário inexistente (`motivo=usuario_nao_encontrado`), mantendo sobrecarga `me(Authentication)` de 1 argumento para chamadores diretos e atualizando `SecurityIT` com fixtures reais de `Usuario`; `seguranca.md` (`SEG-03`) e `rastreabilidade.md` (`Extensão V1`) reconciliados.
 
 ## Verification
 
@@ -115,14 +116,14 @@ context:
 - `git diff --check`
 
 **Resultados:**
-- Fase Red observada antes da implementação de produção: `./mvnw -B test` (`Tests run: 229, Failures: 75, Errors: 1`) e `npm test` (`Test Files 3 failed | 19 passed (22)`, `Tests 9 failed | 204 passed (213)`). Após decisão por `204 No Content` no logout, fase Red em `AuthControllerTest` (`Tests run: 7, Failures: 3`, esperado `204`, recebido `200`).
-- `./scripts/run-unit-tests.sh --with-integration` (após os patches 1–8 de código e testes com `204` no logout, duração `48s`, exit code `0`):
-  - `[1/5]` Backend unitários (`./mvnw -B test`): `Tests run: 230, Failures: 0, Errors: 0, Skipped: 0` (inclui `ApiPathsTest`: 1, `AuthControllerTest`: 7, `ContaControllerTest`: 11, `CategoriaControllerTest`: 9, `DespesaFixaControllerTest`: 11, `DespesaVariavelControllerTest`: 11, `ReceitaFixaControllerTest`: 11, `ReceitaVariavelControllerTest`: 11, `ConsolidacaoControllerTest`: 7, `ContextAndMdcLifecycleTest`: 9, `GlobalExceptionHandlerTest`: 19).
-  - `[2/5]` Frontend lint (`npm run lint` / `oxlint`): `Found 0 warnings and 0 errors.`
-  - `[3/5]` Frontend Vitest (`npm test`): `Test Files 23 passed (23)`, `Tests 214 passed (214)` (inclui `apiEndpoints.test.ts`, `apiEndpoints.hooks.test.ts` cobrindo os 8 hooks, `Login.test.tsx`, `App.test.tsx`, `Header.test.tsx` e `apiClient.test.ts`).
-  - `[4/5]` Frontend build (`npm run build` / `tsc -b && vite build`): `1912 modules transformed.`, `built in 240ms`.
-  - `[5/5]` Backend integração (`./mvnw -B verify -Pintegration-test` com Testcontainers): Surefire `Tests run: 230, Failures: 0, Errors: 0, Skipped: 0`; Failsafe `*IT` `Tests run: 72, Failures: 0, Errors: 0, Skipped: 0` (`SecurityIT`: 12 — incluindo `rotasAtivasV1DevemResponderNosLiteraisExatos` e `rotasLegadasForaDeV1DevemSerRejeitadas`, `BackendApplicationIT`: 1, `MultiTenancyIT`: 22, `IndexMigrationIT`: 33, `RestContractAndIntegrityIT`: 4).
-- Varredura estática (`grep -rnE '/api/|/login/oauth2|/actuator' backend-api/src frontend-web/src frontend-web/vite.config.ts scripts/`): zero rotas legadas residuais em produção; únicas ocorrências restantes fora de `/api/v1/...` são OAuth2 (`/api/oauth2/authorization/**`, `/login/oauth2/code/**`), `/actuator/health`, `.requestMatchers("/api/**")`, proxy `/api` em `vite.config.ts`, URLs externas de teste SSRF, caminho sintético `/api/test` em testes de handler, e asserções explícitas de rejeição `401`/`403`/`404` das rotas aposentadas em `SecurityIT` e `AuthControllerTest`.
+- Fase Red observada antes da implementação de produção: `./mvnw -B test` (`Tests run: 229, Failures: 75, Errors: 1`) e `npm test` (`Test Files 3 failed | 19 passed (22)`, `Tests 9 failed | 204 passed (213)`). Após decisão por `204 No Content` no logout, fase Red em `AuthControllerTest` (`Tests run: 7, Failures: 3`). Após adição dos testes de `DW-177`, fase Red em `AuthControllerTest` (`Tests run: 10, Failures: 2`, esperado `401`, recebido `400`/`200`).
+- `./scripts/run-unit-tests.sh --with-integration` (após fechamento de `DW-177` e `DW-178`, duração `54s`, exit code `0`):
+  - `[1/5]` Backend unitários (`./mvnw -B test`): `Tests run: 233, Failures: 0, Errors: 0, Skipped: 0` (inclui `AuthControllerTest`: `Tests run: 10, Failures: 0, Errors: 0, Skipped: 0`, `ApiPathsTest`: `1`, 7 `*ControllerTest`: `71`, `ContextAndMdcLifecycleTest`: `9`, `GlobalExceptionHandlerTest`: `19`).
+  - `[2/5]` Frontend lint (`npm run lint` / `oxlint`): `Found 0 warnings and 0 errors.` (`Finished in 19ms on 82 files with 104 rules`).
+  - `[3/5]` Frontend Vitest (`npm test`): `Test Files 23 passed (23)`, `Tests 214 passed (214)`.
+  - `[4/5]` Frontend build (`npm run build` / `tsc -b && vite build`): `1912 modules transformed.`, `built in 264ms`.
+  - `[5/5]` Backend integração (`./mvnw -B verify -Pintegration-test` com Testcontainers): Surefire `Tests run: 233, Failures: 0, Errors: 0, Skipped: 0`; Failsafe `*IT` `Tests run: 72, Failures: 0, Errors: 0, Skipped: 0` (`SecurityIT`: `12`, `BackendApplicationIT`: `1`, `MultiTenancyIT`: `22`, `IndexMigrationIT`: `33`, `RestContractAndIntegrityIT`: `4`).
+- Varredura estática (`grep -rnE '/api/|/login/oauth2|/actuator' backend-api/src frontend-web/src frontend-web/vite.config.ts scripts/`): zero rotas legadas residuais em produção.
 - `git diff --check`: saída vazia (exit code `0`).
 
 ## Suggested Review Order
@@ -137,8 +138,8 @@ context:
 
 **Controllers v1, sessão e fronteira OAuth2**
 
-- Mapeia `/api/v1/auth/{me,logout}`, emite `204` no logout e usa guarda nula.
-  [`AuthController.java:24`](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java#L24)
+- Mapeia `/api/v1/auth/{me,logout}`, emite `204` no logout, trata principal inválido/usuário ausente com `401` expirando cookie e preserva sobrecarga de 1 argumento.
+  [`AuthController.java:36`](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java#L36)
 
 - Migra consolidação para `/api/v1/consolidacao` preservando subcaminhos via constantes estáticas.
   [`ConsolidacaoController.java:19`](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/ConsolidacaoController.java#L19)
@@ -172,15 +173,15 @@ context:
 **Verificação ponta a ponta e periféricos**
 
 - Exerce `/api/v1/...` com strings literais, incluindo consolidação autenticada e logout `204`.
-  [`SecurityIT.java:461`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java#L461)
+  [`SecurityIT.java:463`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java#L463)
 
 - Prova rejeição (`401`/`403`/`404`) de `GET`, `POST`, `PUT` e `DELETE` nas rotas aposentadas.
-  [`SecurityIT.java:521`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java#L521)
+  [`SecurityIT.java:526`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java#L526)
 
 - Impede deriva nas 23 constantes estáticas de `ApiPaths` contra literais exatos.
   [`ApiPathsTest.java:13`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/ApiPathsTest.java#L13)
 
-- Cobre mapeamento `/api/v1/auth/*`, log v1, cookie e status `204` no unitário.
+- Cobre mapeamento `/api/v1/auth/*`, log v1, cookie expirado em `401` para principal inválido/usuário ausente e status `204` no unitário.
   [`AuthControllerTest.java:83`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java#L83)
 
 - Pina valores literais de `API_ENDPOINTS` no módulo compartilhado do frontend.
@@ -189,5 +190,5 @@ context:
 - Valida os 8 hooks com literais `/api/v1/...` e expiração correta do cookie CSRF.
   [`apiEndpoints.hooks.test.ts:110`](../../frontend-web/src/hooks/apiEndpoints.hooks.test.ts#L110)
 
-- Registra pendências de baixa prioridade postergadas durante a revisão de código.
+- Registra encerramento de `DW-177` e `DW-178` após resolução imediata na Story 7.6.
   [`deferred-work.md:222`](../../_bmad-output/implementation-artifacts/deferred-work.md#L222)

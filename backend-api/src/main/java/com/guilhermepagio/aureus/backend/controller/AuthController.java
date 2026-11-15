@@ -26,43 +26,90 @@ import lombok.extern.slf4j.Slf4j;
 @Slf4j
 public class AuthController {
 
+    private static final String SESSION_COOKIE_NAME = "AUREUS_SESSION";
+
     private final UsuarioRepository usuarioRepository;
 
+    /**
+     * Consulta o perfil mínimo do usuário autenticado a partir do contexto HTTP.
+     */
     @GetMapping(ApiPaths.SUBPATH_ME)
-    public ResponseEntity<UserProfileResponseDTO> me(final Authentication authentication) {
+    public ResponseEntity<UserProfileResponseDTO> me(final Authentication authentication, final HttpServletRequest request) {
         if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
-            log.debug("Consulta de sessão não autenticada: method=GET uri={} resultado=nao_autenticado motivo=sessao_ausente_ou_invalida",
-                    ApiPaths.V1_AUTH_ME);
+            log.debug("Consulta de sessão não autenticada: method={} uri={} resultado=nao_autenticado motivo=sessao_ausente_ou_invalida",
+                    resolveMethod(request, "GET"), resolveUri(request, ApiPaths.V1_AUTH_ME));
             return ResponseEntity.status(401).build();
         }
-        
+
         final String subjectId = String.valueOf(authentication.getPrincipal());
-        final Optional<Usuario> usuarioOpt = usuarioRepository.findById(Long.valueOf(subjectId));
-        final String fotoPerfil = usuarioOpt.map((final Usuario usuario) -> usuario.getFotoPerfil()).orElse(null);
-        
+        final String method = resolveMethod(request, "GET");
+        final String uri = resolveUri(request, ApiPaths.V1_AUTH_ME);
+
+        final Long userId;
+        try {
+            userId = Long.valueOf(subjectId);
+        } catch (final NumberFormatException ex) {
+            // Não registra subjectId bruto para evitar log injection ou vazamento de payload arbitrário do token.
+            log.warn("Consulta de sessão com principal inválido: method={} uri={} resultado=nao_autenticado motivo=subject_invalido",
+                    method, uri);
+            return unauthorizedWithExpiredCookie(request);
+        }
+
+        final Optional<Usuario> usuarioOpt = usuarioRepository.findById(userId);
+        if (usuarioOpt.isEmpty()) {
+            log.warn("Consulta de sessão para usuário inexistente: method={} uri={} resultado=nao_autenticado motivo=usuario_nao_encontrado usuarioId={}",
+                    method, uri, userId);
+            return unauthorizedWithExpiredCookie(request);
+        }
+
+        final String fotoPerfil = usuarioOpt.get().getFotoPerfil();
         return ResponseEntity.ok(new UserProfileResponseDTO(subjectId, fotoPerfil));
+    }
+
+    /**
+     * Sobrecarga sem HttpServletRequest para chamadores diretos em testes unitários.
+     */
+    public ResponseEntity<UserProfileResponseDTO> me(final Authentication authentication) {
+        return me(authentication, null);
     }
 
     @PostMapping(ApiPaths.SUBPATH_LOGOUT)
     public ResponseEntity<Void> logout(final HttpServletRequest request) {
-        final ResponseCookie cookie = ResponseCookie.from("AUREUS_SESSION", "")
+        final ResponseCookie cookie = buildExpiredSessionCookie(request);
+        final String method = resolveMethod(request, "POST");
+        final String uri = resolveUri(request, ApiPaths.V1_AUTH_LOGOUT);
+        log.info("Sessão encerrada via logout: method={} uri={} resultado=sucesso", method, uri);
+
+        return ResponseEntity.noContent()
+                .header(HttpHeaders.SET_COOKIE, cookie.toString())
+                .build();
+    }
+
+    private ResponseEntity<UserProfileResponseDTO> unauthorizedWithExpiredCookie(final HttpServletRequest request) {
+        return ResponseEntity.status(401)
+                .header(HttpHeaders.SET_COOKIE, buildExpiredSessionCookie(request).toString())
+                .build();
+    }
+
+    private ResponseCookie buildExpiredSessionCookie(final HttpServletRequest request) {
+        return ResponseCookie.from(SESSION_COOKIE_NAME, "")
                 .httpOnly(true)
                 .secure(request != null && request.isSecure())
                 .path("/")
                 .maxAge(0)
                 .sameSite("Lax")
                 .build();
+    }
 
-        final String method = request != null && request.getMethod() != null && !request.getMethod().isBlank()
+    private String resolveMethod(final HttpServletRequest request, final String fallback) {
+        return request != null && request.getMethod() != null && !request.getMethod().isBlank()
                 ? request.getMethod()
-                : "POST";
-        final String uri = request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
+                : fallback;
+    }
+
+    private String resolveUri(final HttpServletRequest request, final String fallback) {
+        return request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
                 ? request.getRequestURI()
-                : ApiPaths.V1_AUTH_LOGOUT;
-        log.info("Sessão encerrada via logout: method={} uri={} resultado=sucesso", method, uri);
-        
-        return ResponseEntity.noContent()
-                .header(HttpHeaders.SET_COOKIE, cookie.toString())
-                .build();
+                : fallback;
     }
 }

@@ -4,6 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -124,6 +126,85 @@ public class AuthControllerTest {
                 .andExpect(jsonPath("$.fotoPerfil").value("https://cdn.example/avatar.png"));
 
         verify(usuarioRepository).findById(42L);
+    }
+
+    @Test
+    void deveRetornar200ComFotoPerfilNulaQuandoUsuarioExistirSemFotoEmV1AuthMe() throws Exception {
+        final Usuario usuario = Usuario.builder()
+                .id(43L)
+                .googleSubjectId("sub-43")
+                .email("sem-foto@aureus.test")
+                .nome("Usuário Sem Foto")
+                .fotoPerfil(null)
+                .build();
+        when(usuarioRepository.findById(43L)).thenReturn(Optional.of(usuario));
+
+        final Authentication auth = new UsernamePasswordAuthenticationToken(
+                "43", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).principal(auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subjectId").value("43"))
+                .andExpect(jsonPath("$.fotoPerfil").isEmpty());
+    }
+
+    @Test
+    void deveRetornar401ELimparCookieQuandoPrincipalNaoForNumericoEmV1AuthMe() throws Exception {
+        final Authentication auth = new UsernamePasswordAuthenticationToken(
+                "subject-nao-numerico", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(false).principal(auth))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("AUREUS_SESSION=;"),
+                        containsString("Max-Age=0"),
+                        containsString("Path=/"),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax"),
+                        not(containsString("; Secure"))
+                )));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(true).principal(auth))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("; Secure")));
+
+        verify(usuarioRepository, never()).findById(any());
+        assertThat(listAppender.list)
+                .anyMatch(event -> event.getLevel() == Level.WARN
+                        && event.getFormattedMessage().contains("method=GET")
+                        && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
+                        && event.getFormattedMessage().contains("resultado=nao_autenticado")
+                        && event.getFormattedMessage().contains("motivo=subject_invalido")
+                        && !event.getFormattedMessage().contains("subject-nao-numerico"));
+    }
+
+    @Test
+    void deveRetornar401ELimparCookieQuandoUsuarioNaoExistirEmV1AuthMe() throws Exception {
+        when(usuarioRepository.findById(9999L)).thenReturn(Optional.empty());
+
+        final Authentication auth = new UsernamePasswordAuthenticationToken(
+                "9999", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(false).principal(auth))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("AUREUS_SESSION=;"),
+                        containsString("Max-Age=0"),
+                        containsString("Path=/"),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax"),
+                        not(containsString("; Secure"))
+                )));
+
+        assertThat(listAppender.list)
+                .anyMatch(event -> event.getLevel() == Level.WARN
+                        && event.getFormattedMessage().contains("method=GET")
+                        && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
+                        && event.getFormattedMessage().contains("resultado=nao_autenticado")
+                        && event.getFormattedMessage().contains("motivo=usuario_nao_encontrado")
+                        && event.getFormattedMessage().contains("usuarioId=9999"));
     }
 
     @Test

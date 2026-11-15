@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
+import org.hamcrest.Matcher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -28,8 +29,10 @@ import org.springframework.test.web.servlet.MvcResult;
 
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
 import com.guilhermepagio.aureus.backend.controller.ApiPaths;
+import com.guilhermepagio.aureus.backend.domain.Usuario;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaResponseDTO;
+import com.guilhermepagio.aureus.backend.repository.UsuarioRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
@@ -51,16 +54,19 @@ public class SecurityIT extends AbstractIntegrationTest {
 
     private final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler;
     private final WebEndpointsSupplier webEndpointsSupplier;
+    private final UsuarioRepository usuarioRepository;
 
     public SecurityIT(
             final MockMvc mockMvc,
             final JwtUtil jwtUtil,
             @Value("${jwt.secret}") final String jwtSecret,
             final OAuth2LoginSuccessHandler oAuth2LoginSuccessHandler,
-            final WebEndpointsSupplier webEndpointsSupplier) {
+            final WebEndpointsSupplier webEndpointsSupplier,
+            final UsuarioRepository usuarioRepository) {
         super(mockMvc, jwtUtil, jwtSecret);
         this.oAuth2LoginSuccessHandler = oAuth2LoginSuccessHandler;
         this.webEndpointsSupplier = webEndpointsSupplier;
+        this.usuarioRepository = usuarioRepository;
     }
 
     @Test
@@ -226,13 +232,33 @@ public class SecurityIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Endpoint /api/v1/auth/me deve retornar 401 para anônimo e 200 para autenticado; /api/v1/auth/logout deve exigir CSRF e expirar cookie com todos os atributos em HTTP e HTTPS")
+    @DisplayName("Endpoint /api/v1/auth/me deve retornar 401 para anônimo, principal não numérico e usuário ausente, e 200 para usuário existente; /api/v1/auth/logout deve exigir CSRF e expirar cookie com todos os atributos em HTTP e HTTPS")
     void endpointsDeAuthDevemFuncionarCorretamente() throws Exception {
+        final Usuario usuarioExistente = criarUsuarioTeste();
+        final String usuarioExistenteId = String.valueOf(usuarioExistente.getId());
+
         mockMvc.perform(get(ApiPaths.V1_AUTH_ME))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).cookie(authCookie("1")))
-                .andExpect(status().isOk());
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).cookie(authCookie(usuarioExistenteId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subjectId").value(usuarioExistenteId))
+                .andExpect(jsonPath("$.fotoPerfil").value(usuarioExistente.getFotoPerfil()));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(false).cookie(authCookie("subject-invalido")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(true).cookie(authCookie("subject-invalido")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(true))));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(false).cookie(authCookie("999999999")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
 
         mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT))
                 .andExpect(status().isForbidden());
@@ -245,14 +271,7 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .with(csrf()))
                 .andExpect(status().isNoContent())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
-                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
-                        containsString("AUREUS_SESSION=;"),
-                        containsString("Max-Age=0"),
-                        containsString("Path=/"),
-                        containsString("HttpOnly"),
-                        containsString("SameSite=Lax"),
-                        not(containsString("; Secure"))
-                ))));
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
 
         mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .secure(false)
@@ -260,14 +279,7 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .with(csrf()))
                 .andExpect(status().isNoContent())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
-                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
-                        containsString("AUREUS_SESSION=;"),
-                        containsString("Max-Age=0"),
-                        containsString("Path=/"),
-                        containsString("HttpOnly"),
-                        containsString("SameSite=Lax"),
-                        not(containsString("; Secure"))
-                ))));
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
 
         mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .secure(true)
@@ -275,14 +287,7 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .with(csrf()))
                 .andExpect(status().isNoContent())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
-                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
-                        containsString("AUREUS_SESSION=;"),
-                        containsString("Max-Age=0"),
-                        containsString("Path=/"),
-                        containsString("HttpOnly"),
-                        containsString("SameSite=Lax"),
-                        containsString("; Secure")
-                ))));
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(true))));
     }
 
     @Test
@@ -459,13 +464,15 @@ public class SecurityIT extends AbstractIntegrationTest {
     @ExtendWith(OutputCaptureExtension.class)
     @DisplayName("Rotas ativas /api/v1/... devem responder nos literais exatos via SecurityConfig e registrar URI v1 no logout")
     void rotasAtivasV1DevemResponderNosLiteraisExatos(final CapturedOutput output) throws Exception {
-        final String usuarioId = String.valueOf((UUID.randomUUID().getLeastSignificantBits() & Long.MAX_VALUE) + 1L);
+        final Usuario usuario = criarUsuarioTeste();
+        final String usuarioId = String.valueOf(usuario.getId());
 
         mockMvc.perform(get("/api/v1/auth/me"))
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(get("/api/v1/auth/me").cookie(authCookie(usuarioId)))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.subjectId").value(usuarioId));
+                .andExpect(jsonPath("$.subjectId").value(usuarioId))
+                .andExpect(jsonPath("$.fotoPerfil").value(usuario.getFotoPerfil()));
 
         final List<String> recursosCrudV1 = List.of(
                 "/api/v1/contas",
@@ -567,6 +574,27 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(request(method, path).cookie(authCookie(usuarioId)).with(csrf()))
                 .andExpect(status().isNotFound());
+    }
+
+    private Matcher<String> cookieSessaoExpirado(final boolean expectSecure) {
+        return allOf(
+                containsString("AUREUS_SESSION=;"),
+                containsString("Max-Age=0"),
+                containsString("Path=/"),
+                containsString("HttpOnly"),
+                containsString("SameSite=Lax"),
+                expectSecure ? containsString("; Secure") : not(containsString("; Secure"))
+        );
+    }
+
+    private Usuario criarUsuarioTeste() {
+        final String sufixo = UUID.randomUUID().toString();
+        return usuarioRepository.save(Usuario.builder()
+                .googleSubjectId("sub-" + sufixo)
+                .email("usuario-" + sufixo + "@aureus.test")
+                .nome("Usuário Teste")
+                .fotoPerfil("https://cdn.example/avatar-" + sufixo + ".png")
+                .build());
     }
 
     private String extrairValorCookieSessao(final String setCookieHeader) {
