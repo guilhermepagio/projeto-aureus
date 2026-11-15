@@ -49,6 +49,9 @@ Proteger os dados financeiros dos usuários do Aureus, restringindo o fallback d
 - **CAP-10**
   - **intent:** Eventos de autenticação, falhas de autorização/validação, exceções e operações críticas produzem logs estruturados com contexto de requisição e tenant para diagnóstico e troubleshooting sem expor dados sensíveis.
   - **success:** O `MDC` popula e limpa `requestId` e `tenantId` em `finally`; filtros de segurança, `AuthController`, `GlobalExceptionHandler` e serviços críticos registram eventos padronizados (`INFO`/`WARN`/`ERROR`/`DEBUG`) sem vazar JWT, cookies ou valores financeiros, com testes de limpeza do `MDC` e contratos de log, conforme `observabilidade.md`.
+- **CAP-11** *(extensão V1 — retomada técnica de 2026-11-14)*
+  - **intent:** Versionar em corte direto todos os recursos de negócio (`/api/v1/contas`, `/api/v1/categorias`, `/api/v1/despesas-fixas`, `/api/v1/despesas-variaveis`, `/api/v1/receitas-fixas`, `/api/v1/receitas-variaveis`, `/api/v1/consolidacao`) e a gestão de sessão (`/api/v1/auth/me`, `/api/v1/auth/logout`), centralizando rotas no backend (`ApiPaths`) e no frontend, mantendo `/api/oauth2/authorization/**`, `/login/oauth2/code/**`, `/actuator/health` e `/error` fora de `/v1`.
+  - **success:** Nenhum endpoint de negócio ou `/api/auth/*` responde no prefixo legado sem versão; constantes estáticas centralizam os caminhos no backend e no frontend; o fluxo Google OAuth2 permanece funcional sem `/v1`; e todas as suítes unitárias, de integração (Failsafe) e Vitest (incluindo cobertura dos 8 hooks com `/api/v1/...`) passam.
 
 ## Constraints
 
@@ -60,7 +63,7 @@ Proteger os dados financeiros dos usuários do Aureus, restringindo o fallback d
 - Não impor refresh token, tabela de sessões, alteração do fallback `public`, JOIN FETCH, paginação ou SQL agregado antes das respectivas investigações/decisões.
 - Toda história derivada declara suas capacidades, DW e action items; atualiza os registros correspondentes com data e evidência após testes/revisão e **antes de ser marcada `done`**, conforme o protocolo de `rastreabilidade.md`.
 - Atendimento parcial mantém o registro aberto, com pendências explícitas. Investigação concluída não equivale a correção implementada; A10/A13 só encerram com todo o escopo atendido e verificado ou decisão explícita de mudança de escopo.
-- Esta entrega produz apenas especificação e ajusta o nome da branch de planejamento. Não executa código, testes de aplicação, medições ou migrações nem altera estados de execução.
+- Esta entrega produz apenas especificação e ajusta o nome da branch de planejamento. Não executa código, testes de aplicação, medições ou migrações nem altera estados de execução. *(Histórico do núcleo original CAP-1..CAP-10; a partir da retomada técnica V1 de 2026-11-14, CAP-11 e extensões subsequentes em `feature/epico-7` seguem suas próprias specs dedicadas sem reabrir o recorte original nem misturar auditoria, observabilidade pré-CSRF, idempotência, `A10` ou `A13` no versionamento `/api/v1`.)*
 
 ## Non-goals
 
@@ -75,6 +78,7 @@ Proteger os dados financeiros dos usuários do Aureus, restringindo o fallback d
 ## Success signal
 
 - Na execução futura, os cenários de segurança e observabilidade (`MDC` e logs sem vazamento sensível) passam com evidência revisada, a migração Flyway V2 garante índices de `usuario_id` em `contas` e `categorias`, as investigações apresentam resultados reproduzíveis e decisões rastreáveis, e qualquer remoção de índice satisfaz sua pré-condição. Nenhuma história chega a `done` sem atualizar seus DW/action items; registros parcialmente atendidos continuam abertos.
+- Na extensão V1 (`CAP-11`), todos os recursos de negócio e `/api/v1/auth/{me,logout}` operam exclusivamente sob `/api/v1/...` usando constantes centralizadas no backend e no frontend, rotas aposentadas `/api/{recurso}` e `/api/auth/*` são rejeitadas, OAuth2 (`/api/oauth2/authorization/**`, `/login/oauth2/code/**`), `/actuator/health` e `/error` permanecem preservados fora de `/v1`, e todas as suítes unitárias, Failsafe IT e Vitest passam sem regressão.
 
 ## Open Questions
 

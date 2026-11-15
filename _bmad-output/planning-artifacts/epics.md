@@ -154,6 +154,7 @@ FR48: Epic 7 - Isolamento de Contexto, Correlação MDC e Logs Estruturados de T
 FR49: Epic 7 - Tratamento de Sessão Inválida (401 em Uso) e Limpeza de Estado Privado no Logout
 FR50: Epic 7 - Migração Flyway V2 (Índices de Tenant Obrigatórios e Redundâncias) e Avaliação de Índices/FKs
 FR51: Epic 7 - Investigações Técnicas de Segurança e Desempenho
+FR52: Epic 7 - Versionamento Direto da API de Negócio e Sessão (`/api/v1`) Preservando OAuth2
 
 ## Epic List
 
@@ -163,7 +164,7 @@ FR51: Epic 7 - Investigações Técnicas de Segurança e Desempenho
 * **Epic 4: Consolidação e Projeção Mensal (Painel de 24 Meses)** — Matriz analítica de projeção de 24 meses com subtotais por conta, despesas por categoria (R$ e %), resumo mensal, saldo histórico acumulado e navegação por Swipe mobile.
 * **Epic 5: Saneamento Arquitetural e Resolução de Débitos Técnicos (Hardening)** — Resolução definitiva dos débitos técnicos acumulados: Service Layer e DTOs Records no backend, `@RestControllerAdvice` global, validação de propriedade multi-tenant em relacionamentos, índices de banco, cliente HTTP centralizado no frontend e abstração compartilhada de formulários (DRY).
 * **Epic 6: Testes Automatizados e Qualidade Contínua (Testing Strategy)** — Suíte robusta de testes em 3 camadas sobre a base saneada (Unitários Backend com JUnit 5/Mockito, Integração com Testcontainers e Failsafe, e Componentes Frontend com Vitest), complementada por pipeline unificado e documentação canônica.
-* **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho e instrumentação de observabilidade: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, e investigações técnicas reproduzíveis de sessão e banco de dados.
+* **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho, instrumentação de observabilidade e preparação técnica V1: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, investigações técnicas reproduzíveis de sessão e banco de dados, e extensão V1 iniciada com corte direto para `/api/v1` preservando OAuth2.
 
 ---
 
@@ -575,7 +576,7 @@ So that qualquer desenvolvedor compreenda a arquitetura de testes, consiga rodar
 
 ## Epic 7: Segurança, Desempenho e Observabilidade da Aplicação
 
-Consolidar as garantias operacionais de segurança, desempenho e observabilidade do Aureus a partir do contrato canônico `_bmad-output/specs/spec-epico-7/SPEC.md`: restringir o fallback de autorização à allowlist pública explícita, validar atributos de cookies e matriz residual de CSRF/vínculos cruzados, instrumentar correlação por requisição (`MDC`) e logs estruturados sem vazamento de dados sensíveis, limpar o estado privado do frontend ao detectar `401` em uso ou falha de rede no logout, garantir índices de `usuario_id` em todas as tabelas filtradas por `TenantContext` via migração Flyway V2 e produzir relatórios reproduzíveis para as investigações técnicas de segurança e banco de dados.
+Consolidar as garantias operacionais de segurança, desempenho e observabilidade do Aureus a partir do contrato canônico `_bmad-output/specs/spec-epico-7/SPEC.md` (e sua extensão V1 a partir de `_bmad-output/implementation-artifacts/retomada-v1-pendencias-tecnicas-2026-11-14.md`): restringir o fallback de autorização à allowlist pública explícita, validar atributos de cookies e matriz residual de CSRF/vínculos cruzados, instrumentar correlação por requisição (`MDC`) e logs estruturados sem vazamento de dados sensíveis, limpar o estado privado do frontend ao detectar `401` em uso ou falha de rede no logout, garantir índices de `usuario_id` em todas as tabelas filtradas por `TenantContext` via migração Flyway V2, produzir relatórios reproduzíveis para as investigações técnicas e executar as histórias técnicas de preparação da V1 desktop iniciando pelo corte direto de rotas de negócio e sessão para `/api/v1` (preservando OAuth2 fora de `/v1`).
 
 ### Story 7.1: Hardening de Autorização, Cookies de Sessão e Matriz Residual CSRF/Multi-Tenancy (Backend)
 
@@ -667,5 +668,31 @@ So that qualquer decisão futura de mudança arquitetural ou otimização de con
 - **Investigações `DW-117`, `DW-147` e `DW-153`:** medição de volume/bytes/latência das listagens preservando opções completas dos seletores (`PERF-12`), contagem de SQL real no caminho completo dos DTOs que acessam descrição/observações LAZY de conta/categoria (`PERF-13`), e medição de custo da validação de propriedade + `findById` com prioridade menor preservando contratos `403`/`404` (`PERF-14`)
 - Respeito estrito ao limite investigativo: não aplicar refatorações de código/queries não autorizadas nesta história nem encerrar `A10` como implementação concluída sem decisão explícita; atualizar `DW-2`, `DW-160`, `DW-139`, `DW-117`, `DW-147`, `DW-153` em `deferred-work.md` e `A10` em `sprint-status.yaml` antes de marcar a história como `done`
 
+---
 
+### Story 7.6: Migração Direta de Rotas da API de Negócio e Sessão (`/api/v1`) Preservando OAuth2
+
+As a equipe de engenharia preparando o Aureus V1 desktop,
+I want migrar diretamente todos os recursos de negócio e os endpoints de sessão (`/api/v1/auth/me` e `/api/v1/auth/logout`) para o prefixo `/api/v1`, mantendo OAuth2 fora de `/v1` e eliminando duplicação de literais de rota no backend e no frontend,
+So that a V1 tenha contrato versionado estável desde a largada, preservando o fluxo Google OAuth2 já homologado e permitindo evoluir para `/api/v2` sem compatibilidade legada.
+
+**Acceptance Criteria:**
+
+**Given** os 7 controllers de negócio (`ContaController`, `CategoriaController`, `DespesaFixaController`, `DespesaVariavelController`, `ReceitaFixaController`, `ReceitaVariavelController`, `ConsolidacaoController`) e o `AuthController`,
+**When** uma requisição válida autenticada (ou pública permitida para `/api/v1/auth/me` e `/api/v1/auth/logout`) é enviada para `/api/v1/...`,
+**Then** todos respondem pelos novos caminhos versionados mantendo integralmente status HTTP, payloads de resposta e formato `ApiErrorResponse` (e `ConsolidacaoController` preserva `/por-conta` e `/por-categoria` sob `/api/v1/consolidacao`),
+**And** caminhos e prefixos compartilhados no backend estão centralizados em constantes Java estáticas de compilação (`ApiPaths`) reutilizadas por `@RequestMapping`, `SecurityConfig`, logs/fallbacks do `AuthController` e testes unitários sem contexto Spring.
+
+**Given** a decisão de corte direto e a preservação das rotas OAuth2 fora de `/v1`,
+**When** requisições atingem `/api/oauth2/authorization/**`, `/login/oauth2/code/**`, `/actuator/health` ou `/error`,
+**Then** os endpoints OAuth2 e operacionais permanecem inalterados e acessíveis conforme a política vigente,
+**And** requisições às rotas antigas aposentadas (`/api/contas`, `/api/categorias`, `/api/despesas-fixas`, `/api/despesas-variaveis`, `/api/receitas-fixas`, `/api/receitas-variaveis`, `/api/consolidacao/**`, `/api/auth/me`, `/api/auth/logout`) são rejeitadas pela cadeia padrão (`401` anônima, `403` em mutação sem CSRF, `404` autenticada GET ou com CSRF válido) sem manter aliases paralelos.
+
+**Given** o `frontend-web` consumindo o backend via proxy `/api`,
+**When** o usuário autentica, consulta sessão inicial (`/api/v1/auth/me`), navega pelas telas de negócio ou executa logout (`/api/v1/auth/logout`),
+**Then** todas as chamadas aos 8 hooks de negócio e aos endpoints de sessão usam o módulo centralizado de endpoints `/api/v1/...`, enquanto `Login.tsx` mantém `/api/oauth2/authorization/google` sem `/v1`,
+**And** os testes unitários e de integração do backend (unitários + Failsafe IT) e os testes Vitest do frontend (incluindo verificação explícita das URIs `/api/v1/...` chamadas por todos os 8 hooks) passam integralmente após o corte.
+
+**Escopo e limites da extensão V1 (`CAP-11`):**
+- Não incluir nesta história trilha de auditoria persistente, MDC/observabilidade pré-`CsrfFilter`, tabela/fluxo de idempotência (`Idempotency-Key`), nem alterações dos itens `A10` e `A13`.
 

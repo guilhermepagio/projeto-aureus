@@ -53,3 +53,15 @@
     Escopo: CAP-4 investigação (DW-160, absorvendo DW-38), CAP-6 (DW-2), CAP-7 (DW-139) e CAP-9 (DW-117, DW-147, DW-153); action items: A10 (epic-4-retro-item-10-otimizar-agregação-de-transações-no-back).
     História estritamente investigativa: produzir evidências e recomendações sem implementar otimizações não autorizadas nem declarar A10 como código entregue.
     Antes de marcar a história done, atualizar DW-2, DW-160, DW-139, DW-117, DW-147 e DW-153 em deferred-work.md e A10 em sprint-status.yaml conforme rastreabilidade.md.
+- id: "7-6"
+  title: Migração Direta de Rotas da API de Negócio e Sessão (`/api/v1`) Preservando OAuth2
+  description: >-
+    Migrar em corte direto os 7 recursos de negócio e os endpoints de sessão (/api/v1/auth/me e /api/v1/auth/logout) para /api/v1,
+    centralizando constantes de rota no backend (ApiPaths estático) e no frontend, preservando /api/oauth2/authorization/**,
+    /login/oauth2/code/**, /actuator/health e /error fora de /v1 (CAP-11).
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-11 em SPEC.md e spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (extensão V1 em feature/epico-7 / PR #60).
+    DW/action items vinculados: nenhum (não misturar trilha de auditoria, MDC pré-CsrfFilter, idempotência, A10 ou A13 nesta história).
+    Antes de marcar done, validar suíte unitária backend, Failsafe IT (--with-integration) e Vitest frontend incluindo cobertura de URIs /api/v1/... dos 8 hooks.
