@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/receitas-fixas")
+@RequestMapping(ApiPaths.V1_RECEITAS_FIXAS)
 @RequiredArgsConstructor
 public class ReceitaFixaController {
 

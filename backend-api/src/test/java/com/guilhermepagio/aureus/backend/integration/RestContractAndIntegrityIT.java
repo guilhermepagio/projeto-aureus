@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.security.JwtUtil;
 import com.guilhermepagio.aureus.backend.domain.dto.CategoriaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
@@ -46,7 +47,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
     private Long criarConta(final String tenant, final String descricao) throws Exception {
         final ContaRequestDTO request = new ContaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post("/api/contas")
+        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -59,7 +60,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
     private Long criarCategoria(final String tenant, final String descricao) throws Exception {
         final CategoriaRequestDTO request = new CategoriaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post("/api/categorias")
+        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -75,7 +76,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaId), new IdReferenceDTO(categoriaId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        final MvcResult result = mockMvc.perform(post("/api/despesas-fixas")
+        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -96,7 +97,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
         Long despesaId = criarDespesaFixa(tenant, "Desp FK", contaId, catId);
 
         // Tentativa de exclusão da conta vinculada à despesa fixa
-        mockMvc.perform(delete("/api/contas/" + contaId)
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaId)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -104,7 +105,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.message", containsString("Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade.")));
 
         // Tentativa de exclusão da categoria vinculada à despesa fixa
-        mockMvc.perform(delete("/api/categorias/" + catId)
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/" + catId)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isBadRequest())
@@ -112,18 +113,18 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.message", containsString("Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade.")));
 
         // Exclui a despesa vinculada -> 204 No Content
-        mockMvc.perform(delete("/api/despesas-fixas/" + despesaId)
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_FIXAS + "/" + despesaId)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isNoContent());
 
         // Agora a exclusão da conta e da categoria deve ocorrer com sucesso -> 204 No Content
-        mockMvc.perform(delete("/api/contas/" + contaId)
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaId)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isNoContent());
 
-        mockMvc.perform(delete("/api/categorias/" + catId)
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/" + catId)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isNoContent());
@@ -136,7 +137,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Descrição em branco
         String jsonDescricaoBranco = "{\"descricao\":\"   \",\"observacoes\":\"teste\"}";
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -147,7 +148,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Descrição acima do limite de caracteres (> 20)
         String jsonDescricaoLonga = "{\"descricao\":\"Esta descrição tem mais de vinte caracteres\",\"observacoes\":\"teste\"}";
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -157,7 +158,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.descricao").exists());
 
         // Categoria com descrição em branco
-        mockMvc.perform(post("/api/categorias")
+        mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -168,7 +169,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Despesa fixa sem conta e categoria
         String jsonDespesaSemRefs = "{\"descricao\":\"Internet\",\"valor\":100.00}";
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -189,7 +190,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                     "categoria": {"id": 1}
                 }
                 """;
-        mockMvc.perform(post("/api/despesas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -200,7 +201,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Despesa fixa com valor negativo ou zero
         String jsonDespesaValorNegativo = "{\"descricao\":\"Luz\",\"valor\":-10.00,\"conta\":{\"id\":1},\"categoria\":{\"id\":1}}";
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -215,7 +216,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
     void deveRetornar400ParaCorpoJsonMalFormatado() throws Exception {
         String tenant = novoTenant("tenant-malformado");
 
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -230,7 +231,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
     void deveRetornar405ParaMetodoNaoSuportado() throws Exception {
         String tenant = novoTenant("tenant-method");
 
-        mockMvc.perform(patch("/api/contas")
+        mockMvc.perform(patch(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isMethodNotAllowed())

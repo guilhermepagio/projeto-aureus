@@ -20,7 +20,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/despesas-variaveis")
+@RequestMapping(ApiPaths.V1_DESPESAS_VARIAVEIS)
 @RequiredArgsConstructor
 public class DespesaVariavelController {
 

@@ -64,7 +64,7 @@ public class DespesaVariavelControllerTest {
 
         when(despesaVariavelService.listar()).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/despesas-variaveis"))
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10L))
                 .andExpect(jsonPath("$[0].descricao").value("Notebook"))
@@ -98,7 +98,7 @@ public class DespesaVariavelControllerTest {
 
         when(despesaVariavelService.criar(any(DespesaVariavelRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/despesas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -111,7 +111,7 @@ public class DespesaVariavelControllerTest {
     public void deveRejeitarCriarDespesaVariavelInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"quantidadeParcelas\":0}";
 
-        mockMvc.perform(post("/api/despesas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -136,7 +136,7 @@ public class DespesaVariavelControllerTest {
         when(despesaVariavelService.criar(any(DespesaVariavelRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(post("/api/despesas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -168,7 +168,7 @@ public class DespesaVariavelControllerTest {
 
         when(despesaVariavelService.atualizar(eq(10L), any(DespesaVariavelRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/despesas-variaveis/10")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -194,7 +194,7 @@ public class DespesaVariavelControllerTest {
         when(despesaVariavelService.atualizar(eq(999L), any(DespesaVariavelRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Despesa variável não encontrada: 999"));
 
-        mockMvc.perform(put("/api/despesas-variaveis/999")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isNotFound());
@@ -214,7 +214,7 @@ public class DespesaVariavelControllerTest {
         }
         """;
 
-        mockMvc.perform(put("/api/despesas-variaveis/10")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -239,7 +239,7 @@ public class DespesaVariavelControllerTest {
         when(despesaVariavelService.atualizar(eq(10L), any(DespesaVariavelRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(put("/api/despesas-variaveis/10")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -250,7 +250,7 @@ public class DespesaVariavelControllerTest {
     public void deveExcluirDespesaVariavelComSucesso() throws Exception {
         when(despesaVariavelService.excluir(10L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/despesas-variaveis/10"))
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_VARIAVEIS + "/10"))
                 .andExpect(status().isNoContent());
 
         verify(despesaVariavelService).excluir(10L);
@@ -260,7 +260,7 @@ public class DespesaVariavelControllerTest {
     public void deveRetornar404AoExcluirDespesaVariavelInexistente() throws Exception {
         when(despesaVariavelService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/despesas-variaveis/999"))
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_VARIAVEIS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -268,7 +268,7 @@ public class DespesaVariavelControllerTest {
     public void deveRetornar400AoExcluirDespesaVariavelComErroIntegridade() throws Exception {
         when(despesaVariavelService.excluir(10L)).thenThrow(new DataIntegrityViolationException("Erro"));
 
-        mockMvc.perform(delete("/api/despesas-variaveis/10"))
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_VARIAVEIS + "/10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }

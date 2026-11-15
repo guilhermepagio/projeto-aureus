@@ -14,6 +14,7 @@ import org.springframework.boot.actuate.endpoint.web.WebEndpointsSupplier;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.http.HttpHeaders;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
@@ -26,6 +27,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaResponseDTO;
 
@@ -39,6 +41,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.request;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
@@ -63,23 +66,38 @@ public class SecurityIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("Requisição para /api/** sem cookie AUREUS_SESSION deve retornar 401 Unauthorized")
     void requisicaoSemCookieDeveRetornar401() throws Exception {
-        mockMvc.perform(get("/api/contas"))
+        mockMvc.perform(get(ApiPaths.V1_CONTAS))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get("/api/despesas-fixas"))
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get("/api/categorias"))
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(post("/api/contas").with(csrf()))
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(ApiPaths.V1_CATEGORIAS))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(ApiPaths.V1_CONSOLIDACAO_POR_CONTA))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(ApiPaths.V1_CONSOLIDACAO_POR_CATEGORIA))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post(ApiPaths.V1_CONTAS).with(csrf()))
                 .andExpect(status().isUnauthorized());
     }
 
     @Test
     @DisplayName("Requisição para /api/** com token expirado deve retornar 401 e limpar cookie com todos os atributos")
     void requisicaoComTokenExpiradoDeveRetornar401ELimparCookie() throws Exception {
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .secure(false)
                 .cookie(expiredAuthCookie("user-expirado")))
                 .andExpect(status().isUnauthorized())
@@ -93,7 +111,7 @@ public class SecurityIT extends AbstractIntegrationTest {
                         not(containsString("; Secure"))
                 ))));
 
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .secure(true)
                 .cookie(expiredAuthCookie("user-expirado")))
                 .andExpect(status().isUnauthorized())
@@ -111,7 +129,7 @@ public class SecurityIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("Requisição para /api/** com token inválido/malformado deve retornar 401 e limpar cookie com todos os atributos")
     void requisicaoComTokenInvalidoDeveRetornar401ELimparCookie() throws Exception {
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .secure(false)
                 .cookie(invalidAuthCookie()))
                 .andExpect(status().isUnauthorized())
@@ -125,7 +143,7 @@ public class SecurityIT extends AbstractIntegrationTest {
                         not(containsString("; Secure"))
                 ))));
 
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .secure(true)
                 .cookie(invalidAuthCookie()))
                 .andExpect(status().isUnauthorized())
@@ -143,7 +161,7 @@ public class SecurityIT extends AbstractIntegrationTest {
     @Test
     @DisplayName("Requisição para /api/** com token válido deve retornar 200 OK")
     void requisicaoComTokenValidoDeveRetornar200() throws Exception {
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .cookie(authCookie("user-valido")))
                 .andExpect(status().isOk());
     }
@@ -153,13 +171,13 @@ public class SecurityIT extends AbstractIntegrationTest {
     void requisicaoMutanteSemCsrfDeveRetornar403() throws Exception {
         final String tenant = "user-csrf-post-" + UUID.randomUUID();
 
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"descricao\":\"Teste CSRF\"}"))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -173,7 +191,7 @@ public class SecurityIT extends AbstractIntegrationTest {
         final String observacoesOriginais = "Obs Original";
 
         final ContaRequestDTO criacao = new ContaRequestDTO(descricaoOriginal, observacoesOriginais);
-        final MvcResult result = mockMvc.perform(post("/api/contas")
+        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -184,23 +202,23 @@ public class SecurityIT extends AbstractIntegrationTest {
                 result.getResponse().getContentAsString(), ContaResponseDTO.class);
 
         final ContaRequestDTO alteracaoSemCsrf = new ContaRequestDTO("Conta Alterada", "Obs Alterada");
-        mockMvc.perform(put("/api/contas/" + contaCriada.id())
+        mockMvc.perform(put(ApiPaths.V1_CONTAS + "/" + contaCriada.id())
                 .cookie(authCookie(tenant))
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(alteracaoSemCsrf)))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/contas/" + contaCriada.id())
+        mockMvc.perform(get(ApiPaths.V1_CONTAS + "/" + contaCriada.id())
                 .cookie(authCookie(tenant)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.descricao").value(descricaoOriginal))
                 .andExpect(jsonPath("$.observacoes").value(observacoesOriginais));
 
-        mockMvc.perform(delete("/api/contas/" + contaCriada.id())
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaCriada.id())
                 .cookie(authCookie(tenant)))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(get("/api/contas/" + contaCriada.id())
+        mockMvc.perform(get(ApiPaths.V1_CONTAS + "/" + contaCriada.id())
                 .cookie(authCookie(tenant)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.descricao").value(descricaoOriginal))
@@ -208,24 +226,24 @@ public class SecurityIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Endpoint /api/auth/me deve retornar 401 para anônimo e 200 para autenticado; /api/auth/logout deve exigir CSRF e expirar cookie com todos os atributos em HTTP e HTTPS")
+    @DisplayName("Endpoint /api/v1/auth/me deve retornar 401 para anônimo e 200 para autenticado; /api/v1/auth/logout deve exigir CSRF e expirar cookie com todos os atributos em HTTP e HTTPS")
     void endpointsDeAuthDevemFuncionarCorretamente() throws Exception {
-        mockMvc.perform(get("/api/auth/me"))
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME))
                 .andExpect(status().isUnauthorized());
 
-        mockMvc.perform(get("/api/auth/me").cookie(authCookie("1")))
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).cookie(authCookie("1")))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/auth/logout"))
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/auth/logout").cookie(authCookie("1")))
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT).cookie(authCookie("1")))
                 .andExpect(status().isForbidden());
 
-        mockMvc.perform(post("/api/auth/logout")
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .secure(false)
                 .with(csrf()))
-                .andExpect(status().isOk())
+                .andExpect(status().isNoContent())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
                 .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
                         containsString("AUREUS_SESSION=;"),
@@ -236,11 +254,11 @@ public class SecurityIT extends AbstractIntegrationTest {
                         not(containsString("; Secure"))
                 ))));
 
-        mockMvc.perform(post("/api/auth/logout")
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .secure(false)
                 .cookie(authCookie("1"))
                 .with(csrf()))
-                .andExpect(status().isOk())
+                .andExpect(status().isNoContent())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
                 .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
                         containsString("AUREUS_SESSION=;"),
@@ -251,11 +269,11 @@ public class SecurityIT extends AbstractIntegrationTest {
                         not(containsString("; Secure"))
                 ))));
 
-        mockMvc.perform(post("/api/auth/logout")
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .secure(true)
                 .cookie(authCookie("1"))
                 .with(csrf()))
-                .andExpect(status().isOk())
+                .andExpect(status().isNoContent())
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
                 .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
                         containsString("AUREUS_SESSION=;"),
@@ -417,16 +435,16 @@ public class SecurityIT extends AbstractIntegrationTest {
         final String usuarioId = "user-log-console-" + UUID.randomUUID();
         final ContaRequestDTO contaDto = new ContaRequestDTO("Conta Teste", "Obs");
 
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(usuarioId))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(contaDto)))
                 .andExpect(status().isOk());
 
-        mockMvc.perform(post("/api/auth/logout")
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .with(csrf()))
-                .andExpect(status().isOk());
+                .andExpect(status().isNoContent());
 
         final String allLogs = output.getAll();
         assertThat(allLogs)
@@ -434,7 +452,121 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .contains("tenant:" + usuarioId + "]")
                 .contains("Operação de cadastro concluída: entidade=Conta operacao=CRIAR")
                 .contains("tenant:anon]")
-                .contains("Sessão encerrada via logout: method=POST uri=/api/auth/logout resultado=sucesso");
+                .contains("Sessão encerrada via logout: method=POST uri=" + ApiPaths.V1_AUTH_LOGOUT + " resultado=sucesso");
+    }
+
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("Rotas ativas /api/v1/... devem responder nos literais exatos via SecurityConfig e registrar URI v1 no logout")
+    void rotasAtivasV1DevemResponderNosLiteraisExatos(final CapturedOutput output) throws Exception {
+        final String usuarioId = String.valueOf((UUID.randomUUID().getLeastSignificantBits() & Long.MAX_VALUE) + 1L);
+
+        mockMvc.perform(get("/api/v1/auth/me"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/auth/me").cookie(authCookie(usuarioId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subjectId").value(usuarioId));
+
+        final List<String> recursosCrudV1 = List.of(
+                "/api/v1/contas",
+                "/api/v1/categorias",
+                "/api/v1/despesas-fixas",
+                "/api/v1/despesas-variaveis",
+                "/api/v1/receitas-fixas",
+                "/api/v1/receitas-variaveis"
+        );
+        for (final String rota : recursosCrudV1) {
+            mockMvc.perform(get(rota))
+                    .andExpect(status().isUnauthorized());
+            mockMvc.perform(get(rota).cookie(authCookie(usuarioId)))
+                    .andExpect(status().isOk());
+        }
+
+        mockMvc.perform(get("/api/v1/consolidacao/por-conta").param("mesAno", "2026-01"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/consolidacao/por-conta")
+                .param("mesAno", "2026-01")
+                .cookie(authCookie(usuarioId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.receitas").isArray())
+                .andExpect(jsonPath("$.despesas").isArray())
+                .andExpect(jsonPath("$.saldoHistoricoPreGrade").isNumber());
+
+        mockMvc.perform(get("/api/v1/consolidacao/por-categoria").param("mesAno", "2026-01"))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(get("/api/v1/consolidacao/por-categoria")
+                .param("mesAno", "2026-01")
+                .cookie(authCookie(usuarioId)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.despesas").isArray());
+
+        mockMvc.perform(post("/api/v1/auth/logout")
+                .cookie(authCookie(usuarioId))
+                .with(csrf()))
+                .andExpect(status().isNoContent())
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(allOf(
+                        containsString("AUREUS_SESSION=;"),
+                        containsString("Max-Age=0"),
+                        containsString("Path=/"),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax")
+                ))));
+
+        assertThat(output.getAll())
+                .contains("Sessão encerrada via logout: method=POST uri=/api/v1/auth/logout resultado=sucesso");
+    }
+
+    @Test
+    @DisplayName("Rotas legadas sem prefixo /v1 devem ser rejeitadas após cutover direto")
+    void rotasLegadasForaDeV1DevemSerRejeitadas() throws Exception {
+        final String usuarioId = "user-legado-" + UUID.randomUUID();
+        final List<String> recursosCrudLegados = List.of(
+                "/api/contas",
+                "/api/categorias",
+                "/api/despesas-fixas",
+                "/api/despesas-variaveis",
+                "/api/receitas-fixas",
+                "/api/receitas-variaveis"
+        );
+        final List<String> rotasLegadasGet = List.of(
+                "/api/contas",
+                "/api/categorias",
+                "/api/despesas-fixas",
+                "/api/despesas-variaveis",
+                "/api/receitas-fixas",
+                "/api/receitas-variaveis",
+                "/api/consolidacao/por-conta",
+                "/api/consolidacao/por-categoria",
+                "/api/auth/me"
+        );
+
+        for (final String rota : rotasLegadasGet) {
+            mockMvc.perform(get(rota))
+                    .andExpect(status().isUnauthorized());
+
+            mockMvc.perform(get(rota).cookie(authCookie(usuarioId)))
+                    .andExpect(status().isNotFound());
+        }
+
+        for (final String rota : recursosCrudLegados) {
+            assertMutacaoLegadaRejeitada(HttpMethod.POST, rota, usuarioId);
+            assertMutacaoLegadaRejeitada(HttpMethod.PUT, rota + "/1", usuarioId);
+            assertMutacaoLegadaRejeitada(HttpMethod.DELETE, rota + "/1", usuarioId);
+        }
+
+        assertMutacaoLegadaRejeitada(HttpMethod.POST, "/api/auth/me", usuarioId);
+        assertMutacaoLegadaRejeitada(HttpMethod.POST, "/api/auth/logout", usuarioId);
+    }
+
+    private void assertMutacaoLegadaRejeitada(final HttpMethod method, final String path, final String usuarioId) throws Exception {
+        mockMvc.perform(request(method, path))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(request(method, path).cookie(authCookie(usuarioId)))
+                .andExpect(status().isForbidden());
+        mockMvc.perform(request(method, path).with(csrf()))
+                .andExpect(status().isUnauthorized());
+        mockMvc.perform(request(method, path).cookie(authCookie(usuarioId)).with(csrf()))
+                .andExpect(status().isNotFound());
     }
 
     private String extrairValorCookieSessao(final String setCookieHeader) {

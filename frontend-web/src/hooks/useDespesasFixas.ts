@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
+import { API_ENDPOINTS } from '../services/apiEndpoints';
 import type { Conta } from './useContas';
 import type { Categoria } from './useCategorias';
 
@@ -22,7 +23,7 @@ export interface DespesaFixaInput {
   observacoes: string;
 }
 
-const API_URL = '/api/despesas-fixas';
+const API_URL = API_ENDPOINTS.DESPESAS_FIXAS;
 
 const fetchDespesasFixas = async (): Promise<DespesaFixa[]> => {
   return apiClient.get<DespesaFixa[]>(API_URL);

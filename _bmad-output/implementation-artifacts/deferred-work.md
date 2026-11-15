@@ -219,6 +219,30 @@ pendencias: nenhuma
 estado_do_registro: done
 data_da_resolucao: 2026-10-19
 
+### DW-177: Tratar principal não numérico e usuário ausente em AuthController.me()
+
+origin: Deferred from: code review of spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (2026-11-15)
+location: backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:39-43
+source_spec: _bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md
+severity: low
+reason: Comportamento pré-existente preservado no cutover /api/v1: Long.valueOf(subjectId) lança NumberFormatException (400 Bad Request via GlobalExceptionHandler em vez de 401) e usuarioRepository.findById(...) ausente retorna 200 OK com fotoPerfil nulo. Mudança de status/contrato exigia aprovação explícita por Ask First.
+status: open
+decision: Postergado da revisão da Story 7.6 para eventual endurecimento futuro de sessão/autenticação.
+related_records: DW-2
+next_step: Decidir se principal não numérico ou usuário excluído em GET /api/v1/auth/me deve invalidar cookie e retornar 401 em vez de 400/200.
+
+### DW-178: Atualizar rastreabilidade.md e nota de supersessão em seguranca.md para CAP-11 e extensão V1
+
+origin: Deferred from: code review of spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (2026-11-15)
+location: _bmad-output/specs/spec-epico-7/rastreabilidade.md:17; _bmad-output/specs/spec-epico-7/seguranca.md:11
+source_spec: _bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md
+severity: low
+reason: rastreabilidade.md cobre apenas CAP-1..CAP-10 e seguranca.md (SEG-03) ainda menciona /api/auth/me sem nota de supersessão por /api/v1/auth/me; ambos ficaram fora do corte direto da Story 7.6 conforme escopo de SPEC.md.
+status: open
+decision: Postergado da revisão da Story 7.6 para consolidação documental da extensão V1 (Stories 7.6 a 7.9).
+related_records: —
+next_step: Registrar mapeamento da extensão V1 (CAP-11 e histórias subsequentes) em rastreabilidade.md e anotar supersessão de /api/auth/me em SEG-03.
+
 ## Planejamento condicional — índices
 
 ### DW-161: Validar e eliminar redundância de índice em google_subject_id

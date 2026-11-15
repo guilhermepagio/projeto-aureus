@@ -10,6 +10,7 @@ import org.springframework.security.oauth2.core.user.OAuth2User;
 import org.springframework.security.web.authentication.SimpleUrlAuthenticationSuccessHandler;
 import org.springframework.stereotype.Component;
 
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.domain.Usuario;
 import com.guilhermepagio.aureus.backend.repository.UsuarioRepository;
 
@@ -63,7 +64,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
         final ResponseCookie cookie = ResponseCookie.from("AUREUS_SESSION", token)
                 .httpOnly(true)
-                .secure(request.isSecure())
+                .secure(request != null && request.isSecure())
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(jwtUtil.getExpiration() / 1000)
@@ -75,7 +76,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
                 : "GET";
         final String uri = request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
                 ? request.getRequestURI()
-                : "/login/oauth2/code/google";
+                : ApiPaths.OAUTH2_GOOGLE_CALLBACK;
         log.info("Login OAuth2 concluído: method={} uri={} resultado=sucesso usuarioId={}",
                 method, uri, usuario.getId());
 

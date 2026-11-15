@@ -29,11 +29,11 @@ describe('apiClient', () => {
       text: async () => JSON.stringify(mockData),
     });
 
-    const result = await apiClient.get('/api/contas');
+    const result = await apiClient.get('/api/v1/contas');
 
     expect(result).toEqual(mockData);
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/contas',
+      '/api/v1/contas',
       expect.objectContaining({
         method: 'GET',
         credentials: 'same-origin',
@@ -64,10 +64,10 @@ describe('apiClient', () => {
     });
 
     const body = { descricao: 'Nova Conta' };
-    await apiClient.post('/api/contas', body);
+    await apiClient.post('/api/v1/contas', body);
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/contas',
+      '/api/v1/contas',
       expect.objectContaining({
         method: 'POST',
         body: JSON.stringify(body),
@@ -93,11 +93,11 @@ describe('apiClient', () => {
     });
 
     const body = { id: 1, descricao: 'Conta Atualizada' };
-    const result = await apiClient.put('/api/contas/1', body);
+    const result = await apiClient.put('/api/v1/contas/1', body);
 
     expect(result).toEqual({ id: 1, descricao: 'Conta Atualizada' });
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/contas/1',
+      '/api/v1/contas/1',
       expect.objectContaining({
         method: 'PUT',
         body: JSON.stringify(body),
@@ -120,7 +120,7 @@ describe('apiClient', () => {
       text: async () => JSON.stringify([]),
     });
 
-    await apiClient.get('/api/contas');
+    await apiClient.get('/api/v1/contas');
 
     const callHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
     expect(callHeaders.get('X-XSRF-TOKEN')).toBeNull();
@@ -136,7 +136,7 @@ describe('apiClient', () => {
       text: async () => '',
     });
 
-    const result = await apiClient.delete('/api/contas/1');
+    const result = await apiClient.delete('/api/v1/contas/1');
 
     expect(result).toBeUndefined();
     const callHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
@@ -162,10 +162,10 @@ describe('apiClient', () => {
       text: async () => JSON.stringify(errorPayload),
     });
 
-    await expect(apiClient.post('/api/contas', {})).rejects.toThrow('Descrição é obrigatória');
+    await expect(apiClient.post('/api/v1/contas', {})).rejects.toThrow('Descrição é obrigatória');
 
     try {
-      await apiClient.post('/api/contas', {});
+      await apiClient.post('/api/v1/contas', {});
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
       const apiErr = err as ApiError;
@@ -193,7 +193,7 @@ describe('apiClient', () => {
       text: async () => JSON.stringify(errorPayload),
     });
 
-    await expect(apiClient.post('/api/contas', {})).rejects.toThrow(
+    await expect(apiClient.post('/api/v1/contas', {})).rejects.toThrow(
       'A descrição da conta é um campo obrigatório'
     );
   });
@@ -214,7 +214,7 @@ describe('apiClient', () => {
       text: async () => JSON.stringify(errorPayload),
     });
 
-    await expect(apiClient.delete('/api/contas/1')).rejects.toThrow(
+    await expect(apiClient.delete('/api/v1/contas/1')).rejects.toThrow(
       'Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade.'
     );
   });
@@ -234,7 +234,7 @@ describe('apiClient', () => {
       text: async () => JSON.stringify(errorPayload),
     });
 
-    await expect(apiClient.get('/api/contas/999')).rejects.toThrow('Recurso não encontrado');
+    await expect(apiClient.get('/api/v1/contas/999')).rejects.toThrow('Recurso não encontrado');
   });
 
   it('deve utilizar fallback por status quando resposta não for JSON estruturado', async () => {
@@ -246,7 +246,7 @@ describe('apiClient', () => {
       text: async () => 'Falha geral do servidor',
     });
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Falha geral do servidor');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Falha geral do servidor');
   });
 
   it('deve sanitizar resposta de erro com corpo HTML e utilizar mensagem de fallback', async () => {
@@ -258,7 +258,7 @@ describe('apiClient', () => {
       text: async () => '<html><body><h1>502 Bad Gateway</h1><p>Nginx error</p></body></html>',
     });
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Erro na requisição (502: Bad Gateway)');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Erro na requisição (502: Bad Gateway)');
   });
 
   it('deve lançar ApiError com status 200 quando resposta 200 contiver JSON malformado', async () => {
@@ -269,7 +269,7 @@ describe('apiClient', () => {
       text: async () => 'malformed JSON {',
     });
 
-    const promise = apiClient.get('/api/contas');
+    const promise = apiClient.get('/api/v1/contas');
     await expect(promise).rejects.toThrow('Resposta JSON inválida do servidor');
 
     try {
@@ -288,12 +288,12 @@ describe('apiClient', () => {
       text: async () => JSON.stringify([]),
     });
 
-    await apiClient.get('/api/consolidacao/por-conta', {
+    await apiClient.get('/api/v1/consolidacao/por-conta', {
       params: { mesAno: '2026-09', ativo: true, nulo: null }
     });
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/consolidacao/por-conta?mesAno=2026-09&ativo=true',
+      '/api/v1/consolidacao/por-conta?mesAno=2026-09&ativo=true',
       expect.anything()
     );
   });
@@ -313,7 +313,7 @@ describe('apiClient', () => {
       });
     });
 
-    const promise = apiClient.get('/api/contas', { timeout: 1000 });
+    const promise = apiClient.get('/api/v1/contas', { timeout: 1000 });
 
     vi.advanceTimersByTime(1001);
 
@@ -344,7 +344,7 @@ describe('apiClient', () => {
       });
     });
 
-    const promise = apiClient.get('/api/contas', { signal: controller.signal, timeout: 10000 });
+    const promise = apiClient.get('/api/v1/contas', { signal: controller.signal, timeout: 10000 });
     controller.abort();
 
     await expect(promise).rejects.toMatchObject({ name: 'AbortError' });
@@ -365,7 +365,7 @@ describe('apiClient', () => {
       });
     });
 
-    const promise = apiClient.get('/api/contas', { signal: controller.signal, timeout: 10000 });
+    const promise = apiClient.get('/api/v1/contas', { signal: controller.signal, timeout: 10000 });
     controller.abort(customReason);
 
     await expect(promise).rejects.toThrow('Operação cancelada pelo usuário');
@@ -383,10 +383,10 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify(mockResponse)),
     } as unknown as Response);
 
-    const result = await apiClient.patch('/api/contas/1', { descricao: 'Atualizado' });
+    const result = await apiClient.patch('/api/v1/contas/1', { descricao: 'Atualizado' });
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/contas/1',
+      '/api/v1/contas/1',
       expect.objectContaining({
         method: 'PATCH',
         body: JSON.stringify({ descricao: 'Atualizado' }),
@@ -420,10 +420,10 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue('[]'),
     } as unknown as Response);
 
-    await apiClient.get('/api/relatorio?#secao1', { params: { mesAno: '2026-09' } });
+    await apiClient.get('/api/v1/relatorio?#secao1', { params: { mesAno: '2026-09' } });
 
     expect(globalThis.fetch).toHaveBeenCalledWith(
-      '/api/relatorio?mesAno=2026-09#secao1',
+      '/api/v1/relatorio?mesAno=2026-09#secao1',
       expect.anything()
     );
   });
@@ -443,14 +443,14 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify(errorBody)),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Descrição é obrigatória');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Descrição é obrigatória');
   });
 
   it.each([
-    '/api/contas',
-    'https://app.example.test/api/contas',
-    'https://APP.EXAMPLE.TEST/api/contas',
-    'https://app.example.test:443/api/contas',
+    '/api/v1/contas',
+    'https://app.example.test/api/v1/contas',
+    'https://APP.EXAMPLE.TEST/api/v1/contas',
+    'https://app.example.test:443/api/v1/contas',
   ])('deve invalidar a sessão em 401 para a URL local %s', async (url) => {
     vi.stubGlobal('window', { location: new URL('https://app.example.test/contas') });
     const unauthorizedSpy = vi.fn();
@@ -490,7 +490,7 @@ describe('apiClient', () => {
       text: readBody,
     } as unknown as Response);
 
-    const result = apiClient.get('/api/contas').catch((error: unknown) => error);
+    const result = apiClient.get('/api/v1/contas').catch((error: unknown) => error);
     try {
       await vi.waitFor(() => expect(readBody).toHaveBeenCalledTimes(1));
       expect(unauthorizedSpy).toHaveBeenCalledTimes(1);
@@ -519,7 +519,7 @@ describe('apiClient', () => {
         }),
       }));
 
-      const result = apiClient.get('/api/contas', { timeout: 1000 })
+      const result = apiClient.get('/api/v1/contas', { timeout: 1000 })
         .catch((error: unknown) => error);
       await vi.advanceTimersByTimeAsync(1000);
 
@@ -544,11 +544,11 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify(errorPayload)),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas/1')).rejects.toThrow('Acesso negado ao recurso');
+    await expect(apiClient.get('/api/v1/contas/1')).rejects.toThrow('Acesso negado ao recurso');
     expect(unauthorizedSpy).not.toHaveBeenCalled();
 
     try {
-      await apiClient.get('/api/contas/1');
+      await apiClient.get('/api/v1/contas/1');
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
       expect((err as ApiError).status).toBe(403);
@@ -568,11 +568,11 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify(errorPayload)),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas/999')).rejects.toThrow('Recurso inexistente');
+    await expect(apiClient.get('/api/v1/contas/999')).rejects.toThrow('Recurso inexistente');
     expect(unauthorizedSpy).not.toHaveBeenCalled();
 
     try {
-      await apiClient.get('/api/contas/999');
+      await apiClient.get('/api/v1/contas/999');
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
       expect((err as ApiError).status).toBe(404);
@@ -592,11 +592,11 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify(errorPayload)),
     } as unknown as Response);
 
-    await expect(apiClient.post('/api/contas', {})).rejects.toThrow('Dados inválidos');
+    await expect(apiClient.post('/api/v1/contas', {})).rejects.toThrow('Dados inválidos');
     expect(unauthorizedSpy).not.toHaveBeenCalled();
 
     try {
-      await apiClient.post('/api/contas', {});
+      await apiClient.post('/api/v1/contas', {});
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
       expect((err as ApiError).status).toBe(400);
@@ -615,11 +615,11 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue('Erro interno do servidor'),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Erro interno do servidor');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Erro interno do servidor');
     expect(unauthorizedSpy).not.toHaveBeenCalled();
 
     try {
-      await apiClient.get('/api/contas');
+      await apiClient.get('/api/v1/contas');
     } catch (err) {
       expect(err).toBeInstanceOf(ApiError);
       expect((err as ApiError).status).toBe(500);
@@ -637,7 +637,7 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify({ message: 'Não autorizado' })),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Não autorizado');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Não autorizado');
   });
 
   it('deve continuar lançando ApiError normalmente se o handler de 401 lançar exceção', async () => {
@@ -654,7 +654,7 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify({ message: 'Token expirado' })),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Token expirado');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Token expirado');
     expect(throwingHandler).toHaveBeenCalledTimes(1);
   });
 
@@ -670,7 +670,7 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify({ message: 'Não autorizado' })),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/auth/me', { skipUnauthorizedHandler: true })).rejects.toThrow('Não autorizado');
+    await expect(apiClient.get('/api/v1/auth/me', { skipUnauthorizedHandler: true })).rejects.toThrow('Não autorizado');
     expect(unauthorizedSpy).not.toHaveBeenCalled();
   });
 
@@ -710,7 +710,7 @@ describe('apiClient', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify({ message: 'Sessão expirada' })),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow('Sessão expirada');
+    await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Sessão expirada');
     expect(unauthorizedSpy).toHaveBeenCalledTimes(1);
   });
 });

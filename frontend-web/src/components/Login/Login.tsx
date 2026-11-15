@@ -2,6 +2,7 @@ import React, { useEffect } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import toast, { Toaster } from 'react-hot-toast';
+import { API_ENDPOINTS } from '../../services/apiEndpoints';
 const Login: React.FC = () => {
     const { isAuthenticated, isLoading } = useAuthStore();
     const navigate = useNavigate();
@@ -20,7 +21,7 @@ const Login: React.FC = () => {
     }, [searchParams]);
 
     const handleLogin = () => {
-        window.location.href = '/api/oauth2/authorization/google';
+        window.location.href = API_ENDPOINTS.OAUTH2.GOOGLE_LOGIN;
     };
 
     if (isLoading) {

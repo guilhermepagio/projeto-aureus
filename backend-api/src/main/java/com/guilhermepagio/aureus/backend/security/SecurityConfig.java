@@ -12,6 +12,8 @@ import org.springframework.security.web.authentication.UsernamePasswordAuthentic
 import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
 import org.springframework.security.web.csrf.CsrfTokenRequestAttributeHandler;
 
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
+
 import lombok.RequiredArgsConstructor;
 
 @Configuration
@@ -39,10 +41,10 @@ public class SecurityConfig {
             )
             .authorizeHttpRequests(authz -> authz
                 .requestMatchers(
-                    "/api/auth/me",
-                    "/api/auth/logout",
-                    "/api/oauth2/authorization/**",
-                    "/login/oauth2/code/**",
+                    ApiPaths.V1_AUTH_ME,
+                    ApiPaths.V1_AUTH_LOGOUT,
+                    ApiPaths.OAUTH2_AUTHORIZATION_PATTERN,
+                    ApiPaths.OAUTH2_LOGIN_CALLBACK_PATTERN,
                     "/actuator/health",
                     "/error"
                 ).permitAll()
@@ -50,7 +52,7 @@ public class SecurityConfig {
                 .anyRequest().denyAll()
             )
             .oauth2Login(oauth2 -> oauth2
-                .authorizationEndpoint(auth -> auth.baseUri("/api/oauth2/authorization"))
+                .authorizationEndpoint(auth -> auth.baseUri(ApiPaths.OAUTH2_AUTHORIZATION_BASE))
                 .successHandler(oAuth2LoginSuccessHandler)
                 .failureHandler(oAuth2LoginFailureHandler)
             )

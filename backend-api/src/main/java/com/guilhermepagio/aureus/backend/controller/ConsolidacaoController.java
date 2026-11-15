@@ -16,7 +16,7 @@ import jakarta.validation.constraints.Pattern;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/consolidacao")
+@RequestMapping(ApiPaths.V1_CONSOLIDACAO)
 @Validated
 @RequiredArgsConstructor
 public class ConsolidacaoController {
@@ -25,7 +25,7 @@ public class ConsolidacaoController {
 
     private final ConsolidacaoService consolidacaoService;
 
-    @GetMapping("/por-conta")
+    @GetMapping(ApiPaths.SUBPATH_POR_CONTA)
     public ResponseEntity<ConsolidacaoPorContaDTO> getPorConta(
             @RequestParam @Pattern(regexp = MES_ANO_REGEX, message = "Formato de data inválido. Use YYYY-MM") final String mesAno,
             @AuthenticationPrincipal final String usuarioId) {
@@ -36,7 +36,7 @@ public class ConsolidacaoController {
         return ResponseEntity.ok(dto);
     }
 
-    @GetMapping("/por-categoria")
+    @GetMapping(ApiPaths.SUBPATH_POR_CATEGORIA)
     public ResponseEntity<ConsolidacaoPorCategoriaDTO> getPorCategoria(
             @RequestParam @Pattern(regexp = MES_ANO_REGEX, message = "Formato de data inválido. Use YYYY-MM") final String mesAno,
             @AuthenticationPrincipal final String usuarioId) {

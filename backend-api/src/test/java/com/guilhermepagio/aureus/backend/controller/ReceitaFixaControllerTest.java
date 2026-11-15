@@ -60,7 +60,7 @@ public class ReceitaFixaControllerTest {
 
         when(receitaFixaService.listar()).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/receitas-fixas"))
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10L))
                 .andExpect(jsonPath("$[0].descricao").value("Salário"))
@@ -86,7 +86,7 @@ public class ReceitaFixaControllerTest {
 
         when(receitaFixaService.criar(any(ReceitaFixaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -98,7 +98,7 @@ public class ReceitaFixaControllerTest {
     public void deveRejeitarCriarReceitaFixaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"valor\":-10}";
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -120,7 +120,7 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.criar(any(ReceitaFixaRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -145,7 +145,7 @@ public class ReceitaFixaControllerTest {
 
         when(receitaFixaService.atualizar(eq(10L), any(ReceitaFixaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/receitas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -168,7 +168,7 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.atualizar(eq(999L), any(ReceitaFixaRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Receita fixa não encontrada: 999"));
 
-        mockMvc.perform(put("/api/receitas-fixas/999")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isNotFound());
@@ -186,7 +186,7 @@ public class ReceitaFixaControllerTest {
         }
         """;
 
-        mockMvc.perform(put("/api/receitas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -208,7 +208,7 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.atualizar(eq(10L), any(ReceitaFixaRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(put("/api/receitas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -219,7 +219,7 @@ public class ReceitaFixaControllerTest {
     public void deveExcluirReceitaFixaComSucesso() throws Exception {
         when(receitaFixaService.excluir(10L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/receitas-fixas/10"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/10"))
                 .andExpect(status().isNoContent());
 
         verify(receitaFixaService).excluir(10L);
@@ -229,7 +229,7 @@ public class ReceitaFixaControllerTest {
     public void deveRetornar404AoExcluirReceitaFixaInexistente() throws Exception {
         when(receitaFixaService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/receitas-fixas/999"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -237,7 +237,7 @@ public class ReceitaFixaControllerTest {
     public void deveRetornar400AoExcluirReceitaFixaEmUso() throws Exception {
         when(receitaFixaService.excluir(10L)).thenThrow(new DataIntegrityViolationException("Em uso"));
 
-        mockMvc.perform(delete("/api/receitas-fixas/10"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }

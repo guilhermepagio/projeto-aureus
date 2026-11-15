@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
+import { API_ENDPOINTS } from '../services/apiEndpoints';
 import type { Conta } from './useContas';
 import type { Categoria } from './useCategorias';
 
@@ -31,7 +32,7 @@ export interface DespesaVariavelInput {
   observacoes?: string;
 }
 
-const API_URL = '/api/despesas-variaveis';
+const API_URL = API_ENDPOINTS.DESPESAS_VARIAVEIS;
 
 const fetchDespesasVariaveis = async (): Promise<DespesaVariavel[]> => {
   return apiClient.get<DespesaVariavel[]>(API_URL);

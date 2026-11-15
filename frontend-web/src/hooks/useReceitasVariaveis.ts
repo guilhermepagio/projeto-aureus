@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
+import { API_ENDPOINTS } from '../services/apiEndpoints';
 import type { Conta } from './useContas';
 import type { Categoria } from './useCategorias';
 
@@ -27,7 +28,7 @@ export interface ReceitaVariavelInput {
   observacoes?: string;
 }
 
-const API_URL = '/api/receitas-variaveis';
+const API_URL = API_ENDPOINTS.RECEITAS_VARIAVEIS;
 
 const fetchReceitasVariaveis = async (): Promise<ReceitaVariavel[]> => {
   return apiClient.get<ReceitaVariavel[]>(API_URL);

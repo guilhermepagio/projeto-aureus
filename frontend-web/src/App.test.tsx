@@ -4,6 +4,7 @@ import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import App from './App';
 import { apiClient, setUnauthorizedHandler } from './services/apiClient';
+import { API_ENDPOINTS } from './services/apiEndpoints';
 import { useAuthStore } from './store/authStore';
 
 // Mock matchMedia
@@ -141,7 +142,7 @@ describe('App Routing', () => {
       text: vi.fn().mockResolvedValue(JSON.stringify({ message: 'Sessão expirada' })),
     } as unknown as Response);
 
-    await expect(apiClient.get('/api/contas')).rejects.toThrow();
+    await expect(apiClient.get(API_ENDPOINTS.CONTAS)).rejects.toThrow();
 
     expect((useAuthStore as any).getState().logout).toHaveBeenCalled();
     expect((useAuthStore as any).getState().isAuthenticated).toBe(false);
@@ -153,7 +154,7 @@ describe('App Routing', () => {
     expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
   });
 
-  it('deve inicializar desautenticado e redirecionar para /login quando /api/auth/me responder 401 na carga inicial', async () => {
+  it('deve inicializar desautenticado e redirecionar para /login quando /api/v1/auth/me responder 401 na carga inicial', async () => {
     (useAuthStore as any).setState({
       isAuthenticated: false,
       isLoading: true,
@@ -176,6 +177,15 @@ describe('App Routing', () => {
     );
 
     await waitFor(() => {
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        API_ENDPOINTS.AUTH.ME,
+        expect.objectContaining({ method: 'GET' })
+      );
+      expect(globalThis.fetch).toHaveBeenCalledWith(
+        '/api/v1/auth/me',
+        expect.objectContaining({ method: 'GET' })
+      );
+      expect((useAuthStore as any).getState().logout).not.toHaveBeenCalled();
       expect((useAuthStore as any).getState().setAuth).toHaveBeenCalledWith(false, null, null);
       expect((useAuthStore as any).getState().setLoading).toHaveBeenCalledWith(false);
       expect(screen.getByText('Acesse sua conta para continuar')).toBeDefined();

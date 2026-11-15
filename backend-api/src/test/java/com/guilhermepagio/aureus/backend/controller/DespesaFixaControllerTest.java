@@ -60,7 +60,7 @@ public class DespesaFixaControllerTest {
 
         when(despesaFixaService.listar()).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/despesas-fixas"))
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10L))
                 .andExpect(jsonPath("$[0].descricao").value("Aluguel"))
@@ -86,7 +86,7 @@ public class DespesaFixaControllerTest {
 
         when(despesaFixaService.criar(any(DespesaFixaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -98,7 +98,7 @@ public class DespesaFixaControllerTest {
     public void deveRejeitarCriarDespesaFixaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"valor\":-10}";
 
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -120,7 +120,7 @@ public class DespesaFixaControllerTest {
         when(despesaFixaService.criar(any(DespesaFixaRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -145,7 +145,7 @@ public class DespesaFixaControllerTest {
 
         when(despesaFixaService.atualizar(eq(10L), any(DespesaFixaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/despesas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -168,7 +168,7 @@ public class DespesaFixaControllerTest {
         when(despesaFixaService.atualizar(eq(999L), any(DespesaFixaRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Despesa fixa não encontrada: 999"));
 
-        mockMvc.perform(put("/api/despesas-fixas/999")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isNotFound());
@@ -186,7 +186,7 @@ public class DespesaFixaControllerTest {
         }
         """;
 
-        mockMvc.perform(put("/api/despesas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -208,7 +208,7 @@ public class DespesaFixaControllerTest {
         when(despesaFixaService.atualizar(eq(10L), any(DespesaFixaRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(put("/api/despesas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -219,7 +219,7 @@ public class DespesaFixaControllerTest {
     public void deveExcluirDespesaFixaComSucesso() throws Exception {
         when(despesaFixaService.excluir(10L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/despesas-fixas/10"))
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_FIXAS + "/10"))
                 .andExpect(status().isNoContent());
 
         verify(despesaFixaService).excluir(10L);
@@ -229,7 +229,7 @@ public class DespesaFixaControllerTest {
     public void deveRetornar404AoExcluirDespesaFixaInexistente() throws Exception {
         when(despesaFixaService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/despesas-fixas/999"))
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_FIXAS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -237,7 +237,7 @@ public class DespesaFixaControllerTest {
     public void deveRetornar400AoExcluirDespesaFixaEmUso() throws Exception {
         when(despesaFixaService.excluir(10L)).thenThrow(new DataIntegrityViolationException("Em uso"));
 
-        mockMvc.perform(delete("/api/despesas-fixas/10"))
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_FIXAS + "/10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }

@@ -1,6 +1,7 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
+import { API_ENDPOINTS } from '../services/apiEndpoints';
 
 export interface Conta {
   id: number;
@@ -8,7 +9,7 @@ export interface Conta {
   observacoes: string;
 }
 
-const API_URL = '/api/contas';
+const API_URL = API_ENDPOINTS.CONTAS;
 
 // Fetchers
 const fetchContas = async (): Promise<Conta[]> => {

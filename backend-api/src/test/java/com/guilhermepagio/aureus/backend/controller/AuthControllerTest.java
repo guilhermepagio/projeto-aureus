@@ -1,0 +1,191 @@
+package com.guilhermepagio.aureus.backend.controller;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.allOf;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.List;
+import java.util.Optional;
+
+import org.junit.jupiter.api.AfterEach;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
+import org.mockito.InjectMocks;
+import org.mockito.Mock;
+import org.mockito.junit.jupiter.MockitoExtension;
+import org.slf4j.LoggerFactory;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.ResponseEntity;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.setup.MockMvcBuilders;
+
+import com.guilhermepagio.aureus.backend.domain.Usuario;
+import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
+import com.guilhermepagio.aureus.backend.repository.UsuarioRepository;
+
+import ch.qos.logback.classic.Level;
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
+
+@ExtendWith(MockitoExtension.class)
+public class AuthControllerTest {
+
+    private MockMvc mockMvc;
+    private Logger authLogger;
+    private Level previousLevel;
+    private ListAppender<ILoggingEvent> listAppender;
+
+    @Mock
+    private UsuarioRepository usuarioRepository;
+
+    @InjectMocks
+    private AuthController authController;
+
+    @BeforeEach
+    void setup() {
+        mockMvc = MockMvcBuilders.standaloneSetup(authController)
+                .setControllerAdvice(new GlobalExceptionHandler())
+                .build();
+
+        authLogger = (Logger) LoggerFactory.getLogger(AuthController.class);
+        previousLevel = authLogger.getLevel();
+        authLogger.setLevel(Level.DEBUG);
+
+        listAppender = new ListAppender<>();
+        listAppender.start();
+        authLogger.addAppender(listAppender);
+    }
+
+    @AfterEach
+    void tearDown() {
+        if (authLogger != null && listAppender != null) {
+            authLogger.detachAppender(listAppender);
+            listAppender.stop();
+            authLogger.setLevel(previousLevel);
+        }
+    }
+
+    @Test
+    void deveRetornar401ELogEstruturadoV1QuandoMeForChamadoSemAutenticacao() throws Exception {
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME))
+                .andExpect(status().isUnauthorized());
+
+        assertThat(listAppender.list)
+                .anyMatch(event -> event.getLevel() == Level.DEBUG
+                        && event.getFormattedMessage().contains("method=GET")
+                        && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
+                        && event.getFormattedMessage().contains("resultado=nao_autenticado")
+                        && event.getFormattedMessage().contains("motivo=sessao_ausente_ou_invalida"));
+    }
+
+    @Test
+    void deveRetornar401QuandoPrincipalForAnonymousUser() {
+        final Authentication anonymous = new UsernamePasswordAuthenticationToken(
+                "anonymousUser", null, List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS")));
+
+        final ResponseEntity<?> response = authController.me(anonymous);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(401);
+        assertThat(listAppender.list)
+                .anyMatch(event -> event.getLevel() == Level.DEBUG
+                        && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME));
+    }
+
+    @Test
+    void deveRetornarPerfilDoUsuarioAutenticadoEmV1AuthMe() throws Exception {
+        final Usuario usuario = Usuario.builder()
+                .id(42L)
+                .googleSubjectId("sub-42")
+                .email("usuario@aureus.test")
+                .nome("Usuário Teste")
+                .fotoPerfil("https://cdn.example/avatar.png")
+                .build();
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.of(usuario));
+
+        final Authentication auth = new UsernamePasswordAuthenticationToken(
+                "42", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).principal(auth))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.subjectId").value("42"))
+                .andExpect(jsonPath("$.fotoPerfil").value("https://cdn.example/avatar.png"));
+
+        verify(usuarioRepository).findById(42L);
+    }
+
+    @Test
+    void deveExpirarCookieAureusSessionELogarUriV1NoLogoutHttp() throws Exception {
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT).secure(false))
+                .andExpect(status().isNoContent())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("AUREUS_SESSION=;"),
+                        containsString("Max-Age=0"),
+                        containsString("Path=/"),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax"),
+                        not(containsString("; Secure"))
+                )));
+
+        assertThat(listAppender.list)
+                .anyMatch(event -> event.getLevel() == Level.INFO
+                        && event.getFormattedMessage().contains("method=POST")
+                        && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_LOGOUT)
+                        && event.getFormattedMessage().contains("resultado=sucesso"));
+    }
+
+    @Test
+    void deveExpirarCookieAureusSessionComSecureNoLogoutHttps() throws Exception {
+        mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT).secure(true))
+                .andExpect(status().isNoContent())
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("AUREUS_SESSION=;"),
+                        containsString("Max-Age=0"),
+                        containsString("Path=/"),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax"),
+                        containsString("; Secure")
+                )));
+    }
+
+    @Test
+    void deveUsarFallbackV1NoLogQuandoRequestForNulaNoLogout() {
+        final ResponseEntity<Void> response = authController.logout(null);
+
+        assertThat(response.getStatusCode().value()).isEqualTo(204);
+        assertThat(response.getHeaders().getFirst(HttpHeaders.SET_COOKIE))
+                .contains("AUREUS_SESSION=;")
+                .contains("Max-Age=0")
+                .contains("HttpOnly")
+                .contains("SameSite=Lax");
+        assertThat(listAppender.list)
+                .anyMatch(event -> event.getLevel() == Level.INFO
+                        && event.getFormattedMessage().contains("method=POST")
+                        && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_LOGOUT)
+                        && event.getFormattedMessage().contains("resultado=sucesso"));
+    }
+
+    @Test
+    void deveRetornar404ParaRotasLegadasDeAuthForaDeV1() throws Exception {
+        final MockMvc routingMockMvc = MockMvcBuilders.standaloneSetup(authController).build();
+
+        routingMockMvc.perform(get("/api/auth/me"))
+                .andExpect(status().isNotFound());
+
+        routingMockMvc.perform(post("/api/auth/logout"))
+                .andExpect(status().isNotFound());
+    }
+}

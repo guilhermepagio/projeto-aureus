@@ -1,5 +1,7 @@
 package com.guilhermepagio.aureus.backend.exception;
 
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
+
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.junit.jupiter.api.Assertions.assertNotNull;
@@ -176,8 +178,10 @@ public class GlobalExceptionHandlerTest {
 
     @Test
     public void deveTratarNoResourceFoundExceptionComStatus404() {
+        final String missingUri = ApiPaths.V1_CONTAS + "/99999";
+        request.setRequestURI(missingUri);
         NoResourceFoundException ex =
-            new NoResourceFoundException(HttpMethod.GET, "/api/contas/99999", "No static resource");
+            new NoResourceFoundException(HttpMethod.GET, missingUri, "No static resource");
 
         ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleNoResourceFound(ex, request);
 
@@ -187,8 +191,8 @@ public class GlobalExceptionHandlerTest {
         assertNotNull(body);
         assertEquals(404, body.status());
         assertEquals("Not Found", body.error());
-        assertEquals("Recurso não encontrado: /api/test", body.message());
-        assertEquals("/api/test", body.path());
+        assertEquals("Recurso não encontrado: " + missingUri, body.message());
+        assertEquals(missingUri, body.path());
     }
 
     @Test

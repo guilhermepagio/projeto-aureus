@@ -55,7 +55,7 @@ public class ContaControllerTest {
     public void deveListarContas() throws Exception {
         when(contaService.listar()).thenReturn(List.of(new ContaResponseDTO(1L, "Nubank", "Principal")));
 
-        mockMvc.perform(get("/api/contas"))
+        mockMvc.perform(get(ApiPaths.V1_CONTAS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1L))
                 .andExpect(jsonPath("$[0].descricao").value("Nubank"))
@@ -66,7 +66,7 @@ public class ContaControllerTest {
     public void deveBuscarContaPorIdExistente() throws Exception {
         when(contaService.buscarPorId(1L)).thenReturn(Optional.of(new ContaResponseDTO(1L, "Nubank", "Principal")));
 
-        mockMvc.perform(get("/api/contas/1"))
+        mockMvc.perform(get(ApiPaths.V1_CONTAS + "/1"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.descricao").value("Nubank"))
@@ -77,7 +77,7 @@ public class ContaControllerTest {
     public void deveRetornar404AoBuscarContaPorIdInexistente() throws Exception {
         when(contaService.buscarPorId(999L)).thenReturn(Optional.empty());
 
-        mockMvc.perform(get("/api/contas/999"))
+        mockMvc.perform(get(ApiPaths.V1_CONTAS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -87,7 +87,7 @@ public class ContaControllerTest {
         ContaResponseDTO response = new ContaResponseDTO(1L, "Nubank", "Principal");
         when(contaService.criar(any(ContaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -99,7 +99,7 @@ public class ContaControllerTest {
     public void deveRejeitarCriarContaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"observacoes\":\"\"}";
 
-        mockMvc.perform(post("/api/contas")
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -111,7 +111,7 @@ public class ContaControllerTest {
         ContaResponseDTO response = new ContaResponseDTO(1L, "Nubank PJ", "Atualizada");
         when(contaService.atualizar(eq(1L), any(ContaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/contas/1")
+        mockMvc.perform(put(ApiPaths.V1_CONTAS + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -124,7 +124,7 @@ public class ContaControllerTest {
         when(contaService.atualizar(eq(999L), any(ContaRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Conta não encontrada: 999"));
 
-        mockMvc.perform(put("/api/contas/999")
+        mockMvc.perform(put(ApiPaths.V1_CONTAS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -134,7 +134,7 @@ public class ContaControllerTest {
     public void deveRejeitarAtualizarContaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"observacoes\":\"\"}";
 
-        mockMvc.perform(put("/api/contas/1")
+        mockMvc.perform(put(ApiPaths.V1_CONTAS + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -144,7 +144,7 @@ public class ContaControllerTest {
     public void deveExcluirContaComSucesso() throws Exception {
         when(contaService.excluir(1L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/contas/1"))
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/1"))
                 .andExpect(status().isNoContent());
 
         verify(contaService).excluir(1L);
@@ -154,7 +154,7 @@ public class ContaControllerTest {
     public void deveRetornar404AoExcluirContaInexistente() throws Exception {
         when(contaService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/contas/999"))
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -162,7 +162,7 @@ public class ContaControllerTest {
     public void deveRetornar400AoExcluirContaComVinculos() throws Exception {
         when(contaService.excluir(1L)).thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(delete("/api/contas/1"))
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/1"))
                 .andExpect(status().isBadRequest());
     }
 }

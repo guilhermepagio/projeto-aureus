@@ -21,7 +21,7 @@ import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 
 @RestController
-@RequestMapping("/api/contas")
+@RequestMapping(ApiPaths.V1_CONTAS)
 @RequiredArgsConstructor
 public class ContaController {
 

@@ -21,17 +21,18 @@ import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 
 @RestController
-@RequestMapping("/api/auth")
+@RequestMapping(ApiPaths.V1_AUTH)
 @RequiredArgsConstructor
 @Slf4j
 public class AuthController {
 
     private final UsuarioRepository usuarioRepository;
 
-    @GetMapping("/me")
+    @GetMapping(ApiPaths.SUBPATH_ME)
     public ResponseEntity<UserProfileResponseDTO> me(final Authentication authentication) {
         if (authentication == null || !authentication.isAuthenticated() || "anonymousUser".equals(authentication.getPrincipal())) {
-            log.debug("Consulta de sessão não autenticada: method=GET uri=/api/auth/me resultado=nao_autenticado motivo=sessao_ausente_ou_invalida");
+            log.debug("Consulta de sessão não autenticada: method=GET uri={} resultado=nao_autenticado motivo=sessao_ausente_ou_invalida",
+                    ApiPaths.V1_AUTH_ME);
             return ResponseEntity.status(401).build();
         }
         
@@ -42,11 +43,11 @@ public class AuthController {
         return ResponseEntity.ok(new UserProfileResponseDTO(subjectId, fotoPerfil));
     }
 
-    @PostMapping("/logout")
+    @PostMapping(ApiPaths.SUBPATH_LOGOUT)
     public ResponseEntity<Void> logout(final HttpServletRequest request) {
         final ResponseCookie cookie = ResponseCookie.from("AUREUS_SESSION", "")
                 .httpOnly(true)
-                .secure(request.isSecure())
+                .secure(request != null && request.isSecure())
                 .path("/")
                 .maxAge(0)
                 .sameSite("Lax")
@@ -57,10 +58,10 @@ public class AuthController {
                 : "POST";
         final String uri = request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
                 ? request.getRequestURI()
-                : "/api/auth/logout";
+                : ApiPaths.V1_AUTH_LOGOUT;
         log.info("Sessão encerrada via logout: method={} uri={} resultado=sucesso", method, uri);
         
-        return ResponseEntity.ok()
+        return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .build();
     }

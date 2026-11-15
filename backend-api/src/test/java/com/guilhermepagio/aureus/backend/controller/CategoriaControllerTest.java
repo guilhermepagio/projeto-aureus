@@ -54,7 +54,7 @@ public class CategoriaControllerTest {
     public void deveListarCategorias() throws Exception {
         when(categoriaService.listar()).thenReturn(List.of(new CategoriaResponseDTO(1L, "Alimentação", "Despesas do mês")));
 
-        mockMvc.perform(get("/api/categorias"))
+        mockMvc.perform(get(ApiPaths.V1_CATEGORIAS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(1L))
                 .andExpect(jsonPath("$[0].descricao").value("Alimentação"))
@@ -67,7 +67,7 @@ public class CategoriaControllerTest {
         CategoriaResponseDTO response = new CategoriaResponseDTO(1L, "Alimentação", "Despesas do mês");
         when(categoriaService.criar(any(CategoriaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/categorias")
+        mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -79,7 +79,7 @@ public class CategoriaControllerTest {
     public void deveRejeitarCriarCategoriaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"observacoes\":\"\"}";
 
-        mockMvc.perform(post("/api/categorias")
+        mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -91,7 +91,7 @@ public class CategoriaControllerTest {
         CategoriaResponseDTO response = new CategoriaResponseDTO(1L, "Mercado", "Atualizada");
         when(categoriaService.atualizar(eq(1L), any(CategoriaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/categorias/1")
+        mockMvc.perform(put(ApiPaths.V1_CATEGORIAS + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
@@ -104,7 +104,7 @@ public class CategoriaControllerTest {
         when(categoriaService.atualizar(eq(999L), any(CategoriaRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Categoria não encontrada: 999"));
 
-        mockMvc.perform(put("/api/categorias/999")
+        mockMvc.perform(put(ApiPaths.V1_CATEGORIAS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isNotFound());
@@ -114,7 +114,7 @@ public class CategoriaControllerTest {
     public void deveRejeitarAtualizarCategoriaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"observacoes\":\"\"}";
 
-        mockMvc.perform(put("/api/categorias/1")
+        mockMvc.perform(put(ApiPaths.V1_CATEGORIAS + "/1")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -124,7 +124,7 @@ public class CategoriaControllerTest {
     public void deveExcluirCategoriaComSucesso() throws Exception {
         when(categoriaService.excluir(1L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/categorias/1"))
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/1"))
                 .andExpect(status().isNoContent());
 
         verify(categoriaService).excluir(1L);
@@ -134,7 +134,7 @@ public class CategoriaControllerTest {
     public void deveRetornar404AoExcluirCategoriaInexistente() throws Exception {
         when(categoriaService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/categorias/999"))
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -142,7 +142,7 @@ public class CategoriaControllerTest {
     public void deveRetornar400AoExcluirCategoriaComVinculos() throws Exception {
         when(categoriaService.excluir(1L)).thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(delete("/api/categorias/1"))
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/1"))
                 .andExpect(status().isBadRequest());
     }
 }

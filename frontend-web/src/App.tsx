@@ -11,6 +11,7 @@ import CategoriasPage from './pages/Categorias/CategoriasPage';
 import RequiresDependencies from './components/RequiresDependencies';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
 import { apiClient, setUnauthorizedHandler } from './services/apiClient';
+import { API_ENDPOINTS } from './services/apiEndpoints';
 
 import DespesasFixasPage from './pages/DespesasFixas/DespesasFixasPage';
 import ReceitasFixasPage from './pages/ReceitasFixas/ReceitasFixasPage';
@@ -61,7 +62,7 @@ function App() {
     const controller = new AbortController();
 
     apiClient
-      .get<{ subjectId: string; fotoPerfil?: string }>('/api/auth/me', {
+      .get<{ subjectId: string; fotoPerfil?: string }>(API_ENDPOINTS.AUTH.ME, {
         signal: controller.signal,
         timeout: 5000,
         skipUnauthorizedHandler: true,

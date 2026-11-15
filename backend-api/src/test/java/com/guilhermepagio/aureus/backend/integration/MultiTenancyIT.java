@@ -13,6 +13,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.security.JwtUtil;
 import com.guilhermepagio.aureus.backend.domain.dto.CategoriaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
@@ -50,7 +51,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
 
     private Long criarConta(final String tenant, final String descricao) throws Exception {
         final ContaRequestDTO request = new ContaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post("/api/contas")
+        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -63,7 +64,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
 
     private Long criarCategoria(final String tenant, final String descricao) throws Exception {
         final CategoriaRequestDTO request = new CategoriaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post("/api/categorias")
+        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -95,7 +96,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -107,7 +108,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -115,28 +116,28 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
 
         // Tenant A lista contas
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descContaA)))
                 .andExpect(jsonPath("$[*].descricao", not(hasItem(descContaB))));
 
         // Tenant B lista contas
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descContaB)))
                 .andExpect(jsonPath("$[*].descricao", not(hasItem(descContaA))));
 
         // Tenant A lista despesas fixas
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descDespA)))
                 .andExpect(jsonPath("$[*].descricao", not(hasItem(descDespB))));
 
         // Tenant B lista despesas fixas
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descDespB)))
@@ -151,7 +152,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
 
         Long contaAId = criarConta(tenantA, "ContaA-" + UUID.randomUUID().toString().substring(0, 8));
 
-        mockMvc.perform(get("/api/contas/" + contaAId)
+        mockMvc.perform(get(ApiPaths.V1_CONTAS + "/" + contaAId)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isNotFound());
     }
@@ -166,7 +167,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
         Long contaAId = criarConta(tenantA, descOriginal);
 
         ContaRequestDTO dtoAlteracao = new ContaRequestDTO("Invasor", "Hack");
-        mockMvc.perform(put("/api/contas/" + contaAId)
+        mockMvc.perform(put(ApiPaths.V1_CONTAS + "/" + contaAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -174,7 +175,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isNotFound());
 
         // Confirma que Conta de A permanece inalterada
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descOriginal)))
@@ -190,13 +191,13 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
         String descOriginal = "ContaA-" + UUID.randomUUID().toString().substring(0, 8);
         Long contaAId = criarConta(tenantA, descOriginal);
 
-        mockMvc.perform(delete("/api/contas/" + contaAId)
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
         // Confirma que a Conta de A continua existindo
-        mockMvc.perform(get("/api/contas")
+        mockMvc.perform(get(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descOriginal)));
@@ -217,7 +218,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -225,12 +226,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -251,7 +252,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post("/api/despesas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -259,12 +260,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -285,7 +286,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId), "Obs"
         );
 
-        mockMvc.perform(post("/api/despesas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -293,12 +294,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -319,7 +320,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId), "Obs"
         );
 
-        mockMvc.perform(post("/api/despesas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -327,12 +328,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -353,7 +354,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -361,12 +362,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -387,7 +388,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -395,12 +396,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -420,7 +421,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId), "Obs"
         );
 
-        mockMvc.perform(post("/api/receitas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -428,12 +429,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -453,7 +454,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId), "Obs"
         );
 
-        mockMvc.perform(post("/api/receitas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -461,12 +462,12 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -487,7 +488,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post("/api/despesas-fixas")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -501,7 +502,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId),
                 "Obs Alterada", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(put("/api/despesas-fixas/" + despesaBId)
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/" + despesaBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -509,7 +510,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Desp B"))
@@ -534,7 +535,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post("/api/despesas-fixas")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -548,7 +549,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId),
                 "Obs Alterada", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(put("/api/despesas-fixas/" + despesaBId)
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/" + despesaBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -556,7 +557,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Desp B Original"))
@@ -582,7 +583,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("200.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId), "Obs"
         );
-        MvcResult res = mockMvc.perform(post("/api/despesas-variaveis")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -596,7 +597,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("800.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId), "Obs Alterada"
         );
-        mockMvc.perform(put("/api/despesas-variaveis/" + despesaVarBId)
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/" + despesaVarBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -604,7 +605,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Desp Var B"))
@@ -619,7 +620,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("800.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId), "Obs Alterada"
         );
-        mockMvc.perform(put("/api/despesas-variaveis/" + despesaVarBId)
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/" + despesaVarBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -627,7 +628,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Desp Var B"))
@@ -654,7 +655,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post("/api/receitas-fixas")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -668,7 +669,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId),
                 "Obs Alterada", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(put("/api/receitas-fixas/" + receitaFixaBId)
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/" + receitaFixaBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -676,7 +677,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Rec Fixa B"))
@@ -690,7 +691,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId),
                 "Obs Alterada", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(put("/api/receitas-fixas/" + receitaFixaBId)
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/" + receitaFixaBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -698,7 +699,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Rec Fixa B"))
@@ -723,7 +724,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Rec Var B", new BigDecimal("500.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId), "Obs"
         );
-        MvcResult res = mockMvc.perform(post("/api/receitas-variaveis")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -736,7 +737,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Rec Var Alterada Conta", new BigDecimal("1500.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId), "Obs Alterada"
         );
-        mockMvc.perform(put("/api/receitas-variaveis/" + receitaVarBId)
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/" + receitaVarBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -744,7 +745,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Rec Var B"))
@@ -757,7 +758,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Rec Var Alterada Cat", new BigDecimal("1500.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId), "Obs Alterada"
         );
-        mockMvc.perform(put("/api/receitas-variaveis/" + receitaVarBId)
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/" + receitaVarBId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -765,7 +766,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message", containsString("Acesso negado")));
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Rec Var B"))
@@ -784,25 +785,25 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
         String descCatA = "CatA-" + UUID.randomUUID().toString().substring(0, 8);
         Long catAId = criarCategoria(tenantA, descCatA);
 
-        mockMvc.perform(get("/api/categorias")
+        mockMvc.perform(get(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", not(hasItem(descCatA))));
 
         CategoriaRequestDTO dtoAlteracao = new CategoriaRequestDTO("Invasor", "Hack");
-        mockMvc.perform(put("/api/categorias/" + catAId)
+        mockMvc.perform(put(ApiPaths.V1_CATEGORIAS + "/" + catAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(dtoAlteracao)))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/api/categorias/" + catAId)
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/" + catAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/categorias")
+        mockMvc.perform(get(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[*].descricao", hasItem(descCatA)))
@@ -825,7 +826,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post("/api/despesas-fixas")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -834,7 +835,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andReturn();
         Long despesaAId = objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -844,19 +845,19 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Hack", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(put("/api/despesas-fixas/" + despesaAId)
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/" + despesaAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(despAlterada)))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/api/despesas-fixas/" + despesaAId)
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_FIXAS + "/" + despesaAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/despesas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Desp A"))
@@ -882,7 +883,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("150.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId), "Obs A"
         );
-        MvcResult res = mockMvc.perform(post("/api/despesas-variaveis")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -891,7 +892,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andReturn();
         Long despesaVarAId = objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -901,19 +902,19 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("999.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId), "Hack"
         );
-        mockMvc.perform(put("/api/despesas-variaveis/" + despesaVarAId)
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/" + despesaVarAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(despAlterada)))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/api/despesas-variaveis/" + despesaVarAId)
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_VARIAVEIS + "/" + despesaVarAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/despesas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Desp Var A"))
@@ -940,7 +941,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId),
                 "Obs A", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post("/api/receitas-fixas")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -949,7 +950,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andReturn();
         Long receitaFixaAId = objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -959,19 +960,19 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Hack", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(put("/api/receitas-fixas/" + receitaFixaAId)
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/" + receitaFixaAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(recAlterada)))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/api/receitas-fixas/" + receitaFixaAId)
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/" + receitaFixaAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/receitas-fixas")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Rec Fixa A"))
@@ -996,7 +997,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Rec Var A", new BigDecimal("400.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId), "Obs A"
         );
-        MvcResult res = mockMvc.perform(post("/api/receitas-variaveis")
+        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -1005,7 +1006,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 .andReturn();
         Long receitaVarAId = objectMapper.readTree(res.getResponse().getContentAsString()).get("id").asLong();
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$").isEmpty());
@@ -1014,19 +1015,19 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Invasor Rec Var", new BigDecimal("9999.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId), "Hack"
         );
-        mockMvc.perform(put("/api/receitas-variaveis/" + receitaVarAId)
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/" + receitaVarAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(recAlterada)))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(delete("/api/receitas-variaveis/" + receitaVarAId)
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_VARIAVEIS + "/" + receitaVarAId)
                 .cookie(authCookie(tenantB))
                 .with(csrf()))
                 .andExpect(status().isNotFound());
 
-        mockMvc.perform(get("/api/receitas-variaveis")
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantA)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].descricao").value("Rec Var A"))

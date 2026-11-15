@@ -64,7 +64,7 @@ public class ReceitaVariavelControllerTest {
 
         when(receitaVariavelService.listar()).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/receitas-variaveis"))
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_VARIAVEIS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10L))
                 .andExpect(jsonPath("$[0].descricao").value("Freelance"))
@@ -95,7 +95,7 @@ public class ReceitaVariavelControllerTest {
 
         when(receitaVariavelService.criar(any(ReceitaVariavelRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(post("/api/receitas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -108,7 +108,7 @@ public class ReceitaVariavelControllerTest {
     public void deveRejeitarCriarReceitaVariavelInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"quantidadeParcelas\":0}";
 
-        mockMvc.perform(post("/api/receitas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -131,7 +131,7 @@ public class ReceitaVariavelControllerTest {
         when(receitaVariavelService.criar(any(ReceitaVariavelRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(post("/api/receitas-variaveis")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -161,7 +161,7 @@ public class ReceitaVariavelControllerTest {
 
         when(receitaVariavelService.atualizar(eq(10L), any(ReceitaVariavelRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/receitas-variaveis/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -185,7 +185,7 @@ public class ReceitaVariavelControllerTest {
         when(receitaVariavelService.atualizar(eq(999L), any(ReceitaVariavelRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Receita variável não encontrada: 999"));
 
-        mockMvc.perform(put("/api/receitas-variaveis/999")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isNotFound());
@@ -204,7 +204,7 @@ public class ReceitaVariavelControllerTest {
         }
         """;
 
-        mockMvc.perform(put("/api/receitas-variaveis/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -227,7 +227,7 @@ public class ReceitaVariavelControllerTest {
         when(receitaVariavelService.atualizar(eq(10L), any(ReceitaVariavelRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(put("/api/receitas-variaveis/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -238,7 +238,7 @@ public class ReceitaVariavelControllerTest {
     public void deveExcluirReceitaVariavelComSucesso() throws Exception {
         when(receitaVariavelService.excluir(10L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/receitas-variaveis/10"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_VARIAVEIS + "/10"))
                 .andExpect(status().isNoContent());
 
         verify(receitaVariavelService).excluir(10L);
@@ -248,7 +248,7 @@ public class ReceitaVariavelControllerTest {
     public void deveRetornar404AoExcluirReceitaVariavelInexistente() throws Exception {
         when(receitaVariavelService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/receitas-variaveis/999"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_VARIAVEIS + "/999"))
                 .andExpect(status().isNotFound());
     }
 
@@ -256,7 +256,7 @@ public class ReceitaVariavelControllerTest {
     public void deveRetornar400AoExcluirReceitaVariavelComErroIntegridade() throws Exception {
         when(receitaVariavelService.excluir(10L)).thenThrow(new DataIntegrityViolationException("Erro"));
 
-        mockMvc.perform(delete("/api/receitas-variaveis/10"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_VARIAVEIS + "/10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }

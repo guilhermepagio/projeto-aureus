@@ -62,6 +62,7 @@ import org.springframework.web.method.annotation.HandlerMethodValidationExceptio
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
+import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.controller.AuthController;
 import com.guilhermepagio.aureus.backend.domain.Categoria;
 import com.guilhermepagio.aureus.backend.domain.Conta;
@@ -154,7 +155,7 @@ class ContextAndMdcLifecycleTest {
     @DisplayName("Deve popular TenantContext, SecurityContextHolder e MDC durante requisição autenticada válida e limpar tudo em finally")
     void devePopularELimparContextosEMdcEmRequisicaoAutenticadaValida() throws Exception {
         final String token = jwtUtil.generateToken("user-1");
-        final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/contas");
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", ApiPaths.V1_CONTAS);
         request.setCookies(new Cookie("AUREUS_SESSION", token));
         final MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -188,7 +189,7 @@ class ContextAndMdcLifecycleTest {
     @DisplayName("Deve rejeitar token inválido e expirado, manter contexto nulo e MDC anon, limpar cookie e não vazar token nos logs")
     void deveManterContextoLimpoEMdcAnonEmTokenInvalidoEExpiradoSemVazarTokenNosLogs(final CapturedOutput output) throws Exception {
         final String invalidTokenValue = "eyJhbGciOiJIUzI1NiJ9.token-invalido-super-secreto-xyz.assinatura";
-        final MockHttpServletRequest invalidRequest = new MockHttpServletRequest("GET", "/api/contas");
+        final MockHttpServletRequest invalidRequest = new MockHttpServletRequest("GET", ApiPaths.V1_CONTAS);
         invalidRequest.setCookies(new Cookie("AUREUS_SESSION", invalidTokenValue));
         final MockHttpServletResponse invalidResponse = new MockHttpServletResponse();
 
@@ -218,7 +219,7 @@ class ContextAndMdcLifecycleTest {
         assertThat(MDC.get("tenantId")).isNull();
 
         final String expiredTokenValue = gerarTokenExpirado("user-expirado-99");
-        final MockHttpServletRequest expiredRequest = new MockHttpServletRequest("POST", "/api/despesas-fixas");
+        final MockHttpServletRequest expiredRequest = new MockHttpServletRequest("POST", ApiPaths.V1_DESPESAS_FIXAS);
         expiredRequest.setCookies(new Cookie("AUREUS_SESSION", expiredTokenValue));
         final MockHttpServletResponse expiredResponse = new MockHttpServletResponse();
 
@@ -242,8 +243,8 @@ class ContextAndMdcLifecycleTest {
                 .toList();
 
         assertThat(formattedLogs)
-                .anyMatch(msg -> msg.contains("method=GET") && msg.contains("uri=/api/contas") && msg.contains("motivo=token_invalido"))
-                .anyMatch(msg -> msg.contains("method=POST") && msg.contains("uri=/api/despesas-fixas") && msg.contains("motivo=token_expirado"));
+                .anyMatch(msg -> msg.contains("method=GET") && msg.contains("uri=" + ApiPaths.V1_CONTAS) && msg.contains("motivo=token_invalido"))
+                .anyMatch(msg -> msg.contains("method=POST") && msg.contains("uri=" + ApiPaths.V1_DESPESAS_FIXAS) && msg.contains("motivo=token_expirado"));
 
         for (final String msg : formattedLogs) {
             assertThat(msg)
@@ -268,7 +269,7 @@ class ContextAndMdcLifecycleTest {
                 .signWith(key)
                 .compact();
 
-        final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/contas");
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", ApiPaths.V1_CONTAS);
         request.setCookies(new Cookie("AUREUS_SESSION", emptySubjectToken));
         final MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -292,7 +293,7 @@ class ContextAndMdcLifecycleTest {
                 .toList();
 
         assertThat(formattedLogs)
-                .anyMatch(msg -> msg.contains("method=GET") && msg.contains("uri=/api/contas")
+                .anyMatch(msg -> msg.contains("method=GET") && msg.contains("uri=" + ApiPaths.V1_CONTAS)
                         && msg.contains("motivo=token_invalido") && msg.contains("excecao=IllegalArgumentException"));
     }
 
@@ -300,7 +301,7 @@ class ContextAndMdcLifecycleTest {
     @DisplayName("Deve limpar TenantContext, SecurityContextHolder e MDC mesmo quando FilterChain lançar exceção")
     void deveLimparContextosEMdcMesmoQuandoFilterChainLancarExcecao() {
         final String token = jwtUtil.generateToken("user-excecao");
-        final MockHttpServletRequest request = new MockHttpServletRequest("DELETE", "/api/contas/10");
+        final MockHttpServletRequest request = new MockHttpServletRequest("DELETE", ApiPaths.V1_CONTAS + "/10");
         request.setCookies(new Cookie("AUREUS_SESSION", token));
         final MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -338,7 +339,7 @@ class ContextAndMdcLifecycleTest {
             // 1. Execução na thread para user-1 (com exceção para provar limpeza sob falha antes do reuso)
             singleThreadExecutor.submit(() -> {
                 threadIdUser1.set(Thread.currentThread().threadId());
-                final MockHttpServletRequest req1 = new MockHttpServletRequest("GET", "/api/contas");
+                final MockHttpServletRequest req1 = new MockHttpServletRequest("GET", ApiPaths.V1_CONTAS);
                 req1.setCookies(new Cookie("AUREUS_SESSION", jwtUtil.generateToken("user-1")));
                 final MockHttpServletResponse res1 = new MockHttpServletResponse();
 
@@ -360,7 +361,7 @@ class ContextAndMdcLifecycleTest {
             // 2. Reuso da mesma thread para user-2
             singleThreadExecutor.submit(() -> {
                 threadIdUser2.set(Thread.currentThread().threadId());
-                final MockHttpServletRequest req2 = new MockHttpServletRequest("GET", "/api/contas");
+                final MockHttpServletRequest req2 = new MockHttpServletRequest("GET", ApiPaths.V1_CONTAS);
                 req2.setCookies(new Cookie("AUREUS_SESSION", jwtUtil.generateToken("user-2")));
                 final MockHttpServletResponse res2 = new MockHttpServletResponse();
 
@@ -381,7 +382,7 @@ class ContextAndMdcLifecycleTest {
             // 3. Reuso da mesma thread para chamada anônima
             singleThreadExecutor.submit(() -> {
                 threadIdAnon.set(Thread.currentThread().threadId());
-                final MockHttpServletRequest req3 = new MockHttpServletRequest("GET", "/api/auth/me");
+                final MockHttpServletRequest req3 = new MockHttpServletRequest("GET", ApiPaths.V1_AUTH_ME);
                 final MockHttpServletResponse res3 = new MockHttpServletResponse();
 
                 filter.doFilter(req3, res3, (req, res) -> {
@@ -428,7 +429,7 @@ class ContextAndMdcLifecycleTest {
                 .contains("%X{requestId:-}")
                 .contains("%X{tenantId:-}");
 
-        final MockHttpServletRequest request = new MockHttpServletRequest("GET", "/api/contas");
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", ApiPaths.V1_CONTAS);
         request.setCookies(new Cookie("AUREUS_SESSION", jwtUtil.generateToken("user-pattern-7")));
         final MockHttpServletResponse response = new MockHttpServletResponse();
 
@@ -486,7 +487,7 @@ class ContextAndMdcLifecycleTest {
         final OAuth2AuthenticationToken authToken = new OAuth2AuthenticationToken(
                 oAuth2User, oAuth2User.getAuthorities(), "google");
 
-        final MockHttpServletRequest loginReq = new MockHttpServletRequest("GET", "/login/oauth2/code/google");
+        final MockHttpServletRequest loginReq = new MockHttpServletRequest("GET", ApiPaths.OAUTH2_GOOGLE_CALLBACK);
         final MockHttpServletResponse loginRes = new MockHttpServletResponse();
         successHandler.onAuthenticationSuccess(loginReq, loginRes, authToken);
 
@@ -498,7 +499,7 @@ class ContextAndMdcLifecycleTest {
         final AuthController authController = new AuthController(usuarioRepository);
         authController.me(null);
 
-        final MockHttpServletRequest logoutReq = new MockHttpServletRequest("POST", "/api/auth/logout");
+        final MockHttpServletRequest logoutReq = new MockHttpServletRequest("POST", ApiPaths.V1_AUTH_LOGOUT);
         logoutReq.setCookies(
                 new Cookie("AUREUS_SESSION", generatedJwt),
                 new Cookie("XSRF-TOKEN", "xsrf-secret-token-value-999"));
@@ -507,15 +508,15 @@ class ContextAndMdcLifecycleTest {
         final List<ILoggingEvent> events = listAppender.list;
         assertThat(events)
                 .anyMatch(e -> e.getLevel() == Level.INFO
-                        && e.getFormattedMessage().contains("uri=/login/oauth2/code/google")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.OAUTH2_GOOGLE_CALLBACK)
                         && e.getFormattedMessage().contains("resultado=sucesso")
                         && e.getFormattedMessage().contains("usuarioId=77"))
                 .anyMatch(e -> e.getLevel() == Level.DEBUG
-                        && e.getFormattedMessage().contains("uri=/api/auth/me")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
                         && e.getFormattedMessage().contains("resultado=nao_autenticado"))
                 .anyMatch(e -> e.getLevel() == Level.INFO
                         && e.getFormattedMessage().contains("method=POST")
-                        && e.getFormattedMessage().contains("uri=/api/auth/logout")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_LOGOUT)
                         && e.getFormattedMessage().contains("resultado=sucesso"));
 
         for (final ILoggingEvent event : events) {
@@ -541,7 +542,7 @@ class ContextAndMdcLifecycleTest {
     void deveRegistrarLogsPadronizadosNoGlobalExceptionHandlerSemExporPayloadsOuValoresSensiveis(final CapturedOutput output)
             throws Exception {
         final GlobalExceptionHandler handler = new GlobalExceptionHandler();
-        final MockHttpServletRequest req = new MockHttpServletRequest("POST", "/api/despesas-fixas");
+        final MockHttpServletRequest req = new MockHttpServletRequest("POST", ApiPaths.V1_DESPESAS_FIXAS);
 
         // 400 MethodArgumentNotValidException com valores rejeitados sensíveis
         final BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "despesaFixa");
@@ -585,7 +586,7 @@ class ContextAndMdcLifecycleTest {
 
         // 404 ResourceNotFoundException & NoResourceFoundException
         handler.handleResourceNotFound(new ResourceNotFoundException("Conta não encontrada: 55"), req);
-        handler.handleNoResourceFound(new NoResourceFoundException(HttpMethod.GET, "/api/inexistente", "No resource"), req);
+        handler.handleNoResourceFound(new NoResourceFoundException(HttpMethod.GET, ApiPaths.API_V1_PREFIX + "/inexistente", "No resource"), req);
 
         // 405, 415, 406
         handler.handleMethodNotSupported(new HttpRequestMethodNotSupportedException("DELETE", List.of("GET")), req);
@@ -601,7 +602,7 @@ class ContextAndMdcLifecycleTest {
                 .anyMatch(e -> e.getLevel() == Level.WARN
                         && e.getFormattedMessage().contains("status=400")
                         && e.getFormattedMessage().contains("method=POST")
-                        && e.getFormattedMessage().contains("uri=/api/despesas-fixas")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_DESPESAS_FIXAS)
                         && e.getFormattedMessage().contains("excecao=MethodArgumentNotValidException")
                         && e.getFormattedMessage().contains("regra=validacao_campos"))
                 .anyMatch(e -> e.getLevel() == Level.WARN
@@ -662,7 +663,7 @@ class ContextAndMdcLifecycleTest {
                 .anyMatch(e -> e.getLevel() == Level.ERROR
                         && e.getFormattedMessage().contains("status=500")
                         && e.getFormattedMessage().contains("method=POST")
-                        && e.getFormattedMessage().contains("uri=/api/despesas-fixas")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_DESPESAS_FIXAS)
                         && e.getFormattedMessage().contains("excecao=RuntimeException")
                         && e.getFormattedMessage().contains("regra=erro_interno_inesperado")
                         && e.getThrowableProxy() != null);

@@ -6,6 +6,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Header from './Header';
 import { useAuthStore } from '../../store/authStore';
 import { apiClient } from '../../services/apiClient';
+import { API_ENDPOINTS } from '../../services/apiEndpoints';
 import toast from 'react-hot-toast';
 
 const mockNavigate = vi.fn();
@@ -76,7 +77,8 @@ describe('Header component', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/login');
     });
 
-    expect(apiClient.post).toHaveBeenCalledWith('/api/auth/logout', undefined, { skipUnauthorizedHandler: true });
+    expect(apiClient.post).toHaveBeenCalledWith(API_ENDPOINTS.AUTH.LOGOUT, undefined, { skipUnauthorizedHandler: true });
+    expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/logout', undefined, { skipUnauthorizedHandler: true });
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
