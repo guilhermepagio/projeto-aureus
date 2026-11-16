@@ -260,6 +260,23 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .andExpect(header().exists(HttpHeaders.SET_COOKIE))
                 .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
 
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(true).cookie(authCookie("999999999")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(true))));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_LOGOUT))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(post(ApiPaths.V1_AUTH_ME).with(csrf()))
+                .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_LOGOUT).cookie(authCookie(usuarioExistenteId)))
+                .andExpect(status().isMethodNotAllowed());
+
+        mockMvc.perform(post(ApiPaths.V1_AUTH_ME).cookie(authCookie(usuarioExistenteId)).with(csrf()))
+                .andExpect(status().isMethodNotAllowed());
+
         mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT))
                 .andExpect(status().isForbidden());
 

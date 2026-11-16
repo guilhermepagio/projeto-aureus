@@ -1,6 +1,6 @@
 import React from 'react';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { renderHook, waitFor } from '@testing-library/react';
+import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_ENDPOINTS } from '../services/apiEndpoints';
 import { useAuthStore } from '../store/authStore';
@@ -106,8 +106,15 @@ describe('Hooks de API v1', () => {
   });
 
   afterEach(() => {
+    cleanup();
     globalThis.fetch = originalFetch;
     document.cookie = 'XSRF-TOKEN=; Max-Age=0; path=/';
+    useAuthStore.setState({
+      isAuthenticated: false,
+      isLoading: true,
+      subjectId: null,
+      profileImage: null,
+    });
     queryClient.clear();
     vi.restoreAllMocks();
   });

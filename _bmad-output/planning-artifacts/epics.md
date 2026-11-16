@@ -679,8 +679,8 @@ So that a V1 tenha contrato versionado estável desde a largada, preservando o f
 **Acceptance Criteria:**
 
 **Given** os 7 controllers de negócio (`ContaController`, `CategoriaController`, `DespesaFixaController`, `DespesaVariavelController`, `ReceitaFixaController`, `ReceitaVariavelController`, `ConsolidacaoController`) e o `AuthController`,
-**When** uma requisição válida autenticada (ou pública permitida para `/api/v1/auth/me` e `/api/v1/auth/logout`) é enviada para `/api/v1/...`,
-**Then** todos respondem pelos novos caminhos versionados mantendo integralmente status HTTP, payloads de resposta e formato `ApiErrorResponse` (e `ConsolidacaoController` preserva `/por-conta` e `/por-categoria` sob `/api/v1/consolidacao`),
+**When** uma requisição válida autenticada (ou pública permitida para `GET /api/v1/auth/me` e `POST /api/v1/auth/logout`) é enviada para `/api/v1/...`,
+**Then** os recursos de negócio respondem pelos novos caminhos versionados mantendo integralmente status HTTP, payloads de resposta e formato `ApiErrorResponse` (e `ConsolidacaoController` preserva `/por-conta` e `/por-categoria` sob `/api/v1/consolidacao`), enquanto `AuthController` retorna `204 No Content` expirando `AUREUS_SESSION` no logout e `401` expirando `AUREUS_SESSION` em `/api/v1/auth/me` para sessão ausente, principal inválido/não canônico ou usuário inexistente (`DW-177`),
 **And** caminhos e prefixos compartilhados no backend estão centralizados em constantes Java estáticas de compilação (`ApiPaths`) reutilizadas por `@RequestMapping`, `SecurityConfig`, logs/fallbacks do `AuthController` e testes unitários sem contexto Spring.
 
 **Given** a decisão de corte direto e a preservação das rotas OAuth2 fora de `/v1`,
@@ -694,5 +694,6 @@ So that a V1 tenha contrato versionado estável desde a largada, preservando o f
 **And** os testes unitários e de integração do backend (unitários + Failsafe IT) e os testes Vitest do frontend (incluindo verificação explícita das URIs `/api/v1/...` chamadas por todos os 8 hooks) passam integralmente após o corte.
 
 **Escopo e limites da extensão V1 (`CAP-11`):**
+- **Escopo rastreado:** `CAP-11`, `DW-177`, `DW-178` | **Action items:** `nenhum`
 - Não incluir nesta história trilha de auditoria persistente, MDC/observabilidade pré-`CsrfFilter`, tabela/fluxo de idempotência (`Idempotency-Key`), nem alterações dos itens `A10` e `A13`.
 

@@ -69,7 +69,7 @@ Renovação automática não foi aprovada. Refresh token, tabela de sessões ou 
 Os caminhos abaixo são relativos à raiz do repositório e localizam a evidência estática; o futuro aceite precisa registrar revisão e resultados efetivamente executados.
 
 - Backend: `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/{SecurityConfig,OAuth2LoginSuccessHandler,JwtAuthenticationFilter,CurrentTenantIdentifierResolverImpl}.java`, `controller/{ApiPaths,AuthController}.java` no mesmo pacote base e `backend-api/src/main/resources/application.yaml`.
-- Frontend: `frontend-web/src/components/Header/Header.tsx`, `frontend-web/src/App.tsx`, `frontend-web/src/services/apiClient.ts`.
+- Frontend: `frontend-web/src/components/Header/Header.tsx`, `frontend-web/src/components/Login/Login.tsx`, `frontend-web/src/App.tsx`, `frontend-web/src/services/{apiClient,apiEndpoints}.ts`.
 - Testes existentes: `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java` e `backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/{MultiTenancyIT,RestContractAndIntegrityIT}.java`.
 
 Cada história aplica também o protocolo de atualização/encerramento de `rastreabilidade.md`.

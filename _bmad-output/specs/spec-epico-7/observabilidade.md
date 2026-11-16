@@ -16,7 +16,7 @@ Companion de `SPEC.md`, derivado da decisão de 2026-10-19. Define os contratos 
 
 | Componente | Evento e nível | Conteúdo obrigatório |
 |---|---|---|
-| **Autenticação e sessão (`OAuth2LoginSuccessHandler`, `AuthController`, `JwtAuthenticationFilter`)** | `INFO` em login OAuth e logout concluídos; `DEBUG`/`WARN` em token JWT ausente/inválido/expirado | Rota, resultado da operação e motivo técnico da rejeição (sem expor o token ou cookie). |
+| **Autenticação e sessão (`OAuth2LoginSuccessHandler`, `AuthController`, `JwtAuthenticationFilter`)** | `INFO` em login OAuth e logout concluídos; `DEBUG`/`WARN` em token JWT ausente/inválido/expirado e em `/api/v1/auth/me` com principal inválido (`motivo=subject_invalido`, sem logar o valor bruto) ou usuário inexistente (`motivo=usuario_nao_encontrado`) | Rota, resultado da operação e motivo técnico da rejeição (sem expor o token, principal bruto ou cookie). |
 | **Erros e rejeições (`GlobalExceptionHandler`)** | `WARN` em violações de domínio/integridade, acesso negado (`403`) e entradas inválidas relevantes; `DEBUG` em `404`; `ERROR` (com stack trace) em falhas `500` | Código HTTP, tipo da exceção/regra acionada, método e URI da requisição. |
 | **Serviços financeiros e consolidação (`*Service`)** | `INFO`/`DEBUG` em operações mutantes (criação, atualização, exclusão) e medição de tempo/volume na consolidação | Entidade, operação, IDs técnicos (`id`, `contaId`, `categoriaId`) e, na consolidação, contagem de itens/duração em `DEBUG`. |
 
@@ -27,4 +27,4 @@ Companion de `SPEC.md`, derivado da decisão de 2026-10-19. Define os contratos 
 
 ## Referências de execução
 
-- Backend: `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/{JwtAuthenticationFilter,OAuth2LoginSuccessHandler}.java`, `controller/AuthController.java`, `exception/GlobalExceptionHandler.java`, `service/{ConsolidacaoService,ContaService,CategoriaService,DespesaFixaService,ReceitaFixaService,DespesaVariavelService,ReceitaVariavelService}.java` e `backend-api/src/main/resources/application.yaml`.
+- Backend: `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/{JwtAuthenticationFilter,OAuth2LoginSuccessHandler}.java`, `controller/{ApiPaths,AuthController}.java`, `exception/GlobalExceptionHandler.java`, `service/{ConsolidacaoService,ContaService,CategoriaService,DespesaFixaService,ReceitaFixaService,DespesaVariavelService,ReceitaVariavelService}.java` e `backend-api/src/main/resources/application.yaml`.

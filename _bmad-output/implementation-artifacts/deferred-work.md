@@ -229,12 +229,13 @@ reason: Comportamento pré-existente preservado no cutover /api/v1: Long.valueOf
 status: done
 decision: 2026-11-15 — Resolvido imediatamente na Story 7.6 após confirmação de ausência de impedimento para as Stories 7.7–7.9. `AuthController.me` passa a retornar `401` com expiração do cookie `AUREUS_SESSION` (`Max-Age=0`, `HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure` condicional) para principal não numérico (`motivo=subject_invalido`, sem logar o valor bruto) ou usuário ausente no banco (`motivo=usuario_nao_encontrado`), mantendo sobrecarga `me(Authentication)` de 1 argumento para chamadores diretos.
 related_records: DW-2
-verification: [backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:37](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:37); [backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java:151](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java:151); [backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java:234](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java:234).
-next_step: Nenhuma pendência; coberto por unitários (`AuthControllerTest`) e integração (`SecurityIT`).
+verification: [backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:37](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:37); [backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java:153](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/test/java/com/guilhermepagio/aureus/backend/controller/AuthControllerTest.java:153); [backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java:236](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java:236).
+next_step: Nenhuma pendência; coberto por unitários (`AuthControllerTest`, `ContextAndMdcLifecycleTest`) e integração (`SecurityIT`).
 data: 2026-11-15
 historia: 7-6-migracao-direta-rotas-api-e-auth-para-v1
-resultado: implementação + verificação
-evidencia: `./scripts/run-unit-tests.sh --with-integration` (54s, exit 0): Surefire 233/233 verdes (incluindo `AuthControllerTest` 10/10), Vitest 214/214 verdes, Failsafe 72/72 verdes (incluindo `SecurityIT` 12/12 com fixtures reais de `Usuario` via `UsuarioRepository`).
+resultado: implementação verificada
+evidencia: `./scripts/run-unit-tests.sh --with-integration` (58s, exit 0): Surefire 233/233 verdes (incluindo `AuthControllerTest` 10/10 com sujeitos canônicos/não positivos e `.secure(true)` em `usuario_nao_encontrado`, e `ContextAndMdcLifecycleTest` 9/9 cobrindo os dois `WARN`), Vitest 214/214 verdes, Failsafe 72/72 verdes (incluindo `SecurityIT` 12/12 com fixtures reais de `Usuario`).
+revisao: Revisão adversarial em 4 camadas (`blind-hunter`, `edge-case-hunter`, `verification-gap`, `acceptance-auditor`) em `spec-7-6` concluída em 2026-11-15; patches de canonicalização/positividade de `subjectId`, `.secure(true)` no `401` de usuário ausente, `nullValue()` e logs `WARN` aplicados e validados.
 pendencias: nenhuma
 estado_do_registro: done
 data_da_resolucao: 2026-11-15
@@ -249,12 +250,13 @@ reason: rastreabilidade.md cobre apenas CAP-1..CAP-10 e seguranca.md (SEG-03) ai
 status: done
 decision: 2026-11-15 — Resolvido imediatamente na Story 7.6 sem impedimento para as Stories 7.7–7.9. Nota de supersessão adicionada em `SEG-03` (`seguranca.md`) cobrindo `/api/v1/auth/me`, `/api/v1/auth/logout` (`204` com CSRF) e `401` com expiração de `AUREUS_SESSION`, referência a `ApiPaths.java` incluída em `Referências de execução`, e seção `Extensão V1 — Retomada técnica (pós-CAP-10)` adicionada em `rastreabilidade.md` mapeando `CAP-11` (`7-6`) e as previsões das Stories 7.7–7.9.
 related_records: —
-verification: [_bmad-output/specs/spec-epico-7/seguranca.md:11](/home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/specs/spec-epico-7/seguranca.md:11); [_bmad-output/specs/spec-epico-7/rastreabilidade.md:85](/home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/specs/spec-epico-7/rastreabilidade.md:85).
+verification: [_bmad-output/specs/spec-epico-7/seguranca.md:11](/home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/specs/spec-epico-7/seguranca.md:11); [_bmad-output/specs/spec-epico-7/rastreabilidade.md:85](/home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/specs/spec-epico-7/rastreabilidade.md:85); [_bmad-output/specs/spec-epico-7/observabilidade.md:19](/home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/specs/spec-epico-7/observabilidade.md:19).
 next_step: Nenhuma pendência; documentação do Épico 7 reconciliada para a extensão V1.
 data: 2026-11-15
 historia: 7-6-migracao-direta-rotas-api-e-auth-para-v1
-resultado: documentação + reconciliação
-evidencia: `seguranca.md` (nota em `SEG-03` + `Referências de execução`) e `rastreabilidade.md` (`Extensão V1 — Retomada técnica (pós-CAP-10)`).
+resultado: verificação
+evidencia: `seguranca.md` (nota em `SEG-03` + `Referências de execução` backend e frontend), `rastreabilidade.md` (`Extensão V1 — Retomada técnica (pós-CAP-10)`), `observabilidade.md` (eventos `WARN` de `AuthController.me` e `ApiPaths.java`), `stories.yaml`, `epics.md` e `retomada-v1-pendencias-tecnicas-2026-11-14.md` reconciliados.
+revisao: Revisão adversarial em 4 camadas em `spec-7-6` concluída em 2026-11-15; declarações de `DW-177`/`DW-178`/`action items: nenhum` e referências documentais complementares alinhadas.
 pendencias: nenhuma
 estado_do_registro: done
 data_da_resolucao: 2026-11-15
@@ -1257,3 +1259,8 @@ Todas as decisões abaixo foram aprovadas por Guilherme nos grupos 1 a 6. Não h
 - **A13 do sprint:** investigação DW-155 e planejamento condicional DW-161 aprovados; concluir apenas a remoção do índice redundante não encerra a ação inteira.
 - **Conclusão obrigatória de futuras histórias:** declarar os DW e action items que resolve; atualizar backlog/deferred-work com data e evidência após testes/revisão e antes de marcar a história done. Não encerrar registro parcialmente atendido. História de investigação só pode afirmar investigação concluída, nunca correção implementada; eventual mudança de escopo do registro precisa decisão explícita.
 - **Próxima etapa:** gerar planejamento apenas a partir destas decisões quando solicitado; não tratar investigações como otimizações ou mudanças arquiteturais já aprovadas.
+
+## Deferred from: code review of spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (2026-11-15)
+
+- Unificar helpers duplicados de expiração/emissão do cookie `AUREUS_SESSION` e resolução de `method`/`uri` entre `AuthController`, `JwtAuthenticationFilter` e `OAuth2LoginSuccessHandler` [backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:94-114] — deferred, pre-existing
+- Substituir mock `'[]'` do `fetch` padrão em `App.test.tsx` por payload de `/api/v1/auth/me` para evitar `subjectId` indefinido em background nos 3 primeiros testes [frontend-web/src/App.test.tsx:70-75] — deferred, pre-existing

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.allOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.nullValue;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -145,7 +146,7 @@ public class AuthControllerTest {
         mockMvc.perform(get(ApiPaths.V1_AUTH_ME).principal(auth))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.subjectId").value("43"))
-                .andExpect(jsonPath("$.fotoPerfil").isEmpty());
+                .andExpect(jsonPath("$.fotoPerfil").value(nullValue()));
     }
 
     @Test
@@ -169,6 +170,21 @@ public class AuthControllerTest {
                 .andExpect(status().isUnauthorized())
                 .andExpect(header().string(HttpHeaders.SET_COOKIE, containsString("; Secure")));
 
+        for (final String subjectAtipico : List.of("+42", "0042", "0", "-1")) {
+            final Authentication authAtipica = new UsernamePasswordAuthenticationToken(
+                    subjectAtipico, null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+            mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(false).principal(authAtipica))
+                    .andExpect(status().isUnauthorized())
+                    .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                    .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                            containsString("AUREUS_SESSION=;"),
+                            containsString("Max-Age=0"),
+                            containsString("Path=/"),
+                            containsString("HttpOnly"),
+                            containsString("SameSite=Lax")
+                    )));
+        }
+
         verify(usuarioRepository, never()).findById(any());
         assertThat(listAppender.list)
                 .anyMatch(event -> event.getLevel() == Level.WARN
@@ -176,7 +192,9 @@ public class AuthControllerTest {
                         && event.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
                         && event.getFormattedMessage().contains("resultado=nao_autenticado")
                         && event.getFormattedMessage().contains("motivo=subject_invalido")
-                        && !event.getFormattedMessage().contains("subject-nao-numerico"));
+                        && !event.getFormattedMessage().contains("subject-nao-numerico")
+                        && !event.getFormattedMessage().contains("+42")
+                        && !event.getFormattedMessage().contains("0042"));
     }
 
     @Test
@@ -196,6 +214,18 @@ public class AuthControllerTest {
                         containsString("HttpOnly"),
                         containsString("SameSite=Lax"),
                         not(containsString("; Secure"))
+                )));
+
+        mockMvc.perform(get(ApiPaths.V1_AUTH_ME).secure(true).principal(auth))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().exists(HttpHeaders.SET_COOKIE))
+                .andExpect(header().string(HttpHeaders.SET_COOKIE, allOf(
+                        containsString("AUREUS_SESSION=;"),
+                        containsString("Max-Age=0"),
+                        containsString("Path=/"),
+                        containsString("HttpOnly"),
+                        containsString("SameSite=Lax"),
+                        containsString("; Secure")
                 )));
 
         assertThat(listAppender.list)

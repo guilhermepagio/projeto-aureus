@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import Login from './Login';
@@ -23,6 +23,13 @@ describe('Login', () => {
   });
 
   afterEach(() => {
+    cleanup();
+    useAuthStore.setState({
+      isAuthenticated: false,
+      isLoading: true,
+      subjectId: null,
+      profileImage: null,
+    });
     Object.defineProperty(window, 'location', {
       configurable: true,
       value: originalLocation,

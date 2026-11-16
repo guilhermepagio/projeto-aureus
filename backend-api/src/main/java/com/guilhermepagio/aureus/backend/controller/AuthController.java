@@ -45,10 +45,8 @@ public class AuthController {
         final String method = resolveMethod(request, "GET");
         final String uri = resolveUri(request, ApiPaths.V1_AUTH_ME);
 
-        final Long userId;
-        try {
-            userId = Long.valueOf(subjectId);
-        } catch (final NumberFormatException ex) {
+        final Long userId = parseCanonicalPositiveUserId(subjectId);
+        if (userId == null) {
             // Não registra subjectId bruto para evitar log injection ou vazamento de payload arbitrário do token.
             log.warn("Consulta de sessão com principal inválido: method={} uri={} resultado=nao_autenticado motivo=subject_invalido",
                     method, uri);
@@ -63,7 +61,7 @@ public class AuthController {
         }
 
         final String fotoPerfil = usuarioOpt.get().getFotoPerfil();
-        return ResponseEntity.ok(new UserProfileResponseDTO(subjectId, fotoPerfil));
+        return ResponseEntity.ok(new UserProfileResponseDTO(Long.toString(userId), fotoPerfil));
     }
 
     /**
@@ -83,6 +81,21 @@ public class AuthController {
         return ResponseEntity.noContent()
                 .header(HttpHeaders.SET_COOKIE, cookie.toString())
                 .build();
+    }
+
+    private Long parseCanonicalPositiveUserId(final String subjectId) {
+        if (subjectId == null) {
+            return null;
+        }
+        try {
+            final long parsed = Long.parseLong(subjectId);
+            if (parsed <= 0 || !subjectId.equals(Long.toString(parsed))) {
+                return null;
+            }
+            return parsed;
+        } catch (final NumberFormatException ex) {
+            return null;
+        }
     }
 
     private ResponseEntity<UserProfileResponseDTO> unauthorizedWithExpiredCookie(final HttpServletRequest request) {

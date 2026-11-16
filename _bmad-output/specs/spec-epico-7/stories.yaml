@@ -63,5 +63,5 @@
   done_checkpoint: true
   invoke_dev_with: >-
     Escopo: CAP-11 em SPEC.md e spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (extensão V1 em feature/epico-7 / PR #60).
-    DW/action items vinculados: nenhum (não misturar trilha de auditoria, MDC pré-CsrfFilter, idempotência, A10 ou A13 nesta história).
+    DW vinculados: DW-177 e DW-178 (abertos e resolvidos na Story 7.6); action items: nenhum (não misturar trilha de auditoria, MDC pré-CsrfFilter, idempotência, A10 ou A13 nesta história).
     Antes de marcar done, validar suíte unitária backend, Failsafe IT (--with-integration) e Vitest frontend incluindo cobertura de URIs /api/v1/... dos 8 hooks.

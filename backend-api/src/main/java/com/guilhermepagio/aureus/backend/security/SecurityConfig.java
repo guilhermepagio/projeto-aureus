@@ -2,6 +2,7 @@ package com.guilhermepagio.aureus.backend.security;
 
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
@@ -40,9 +41,9 @@ public class SecurityConfig {
                 .authenticationEntryPoint(new HttpStatusEntryPoint(HttpStatus.UNAUTHORIZED))
             )
             .authorizeHttpRequests(authz -> authz
+                .requestMatchers(HttpMethod.GET, ApiPaths.V1_AUTH_ME).permitAll()
+                .requestMatchers(HttpMethod.POST, ApiPaths.V1_AUTH_LOGOUT).permitAll()
                 .requestMatchers(
-                    ApiPaths.V1_AUTH_ME,
-                    ApiPaths.V1_AUTH_LOGOUT,
                     ApiPaths.OAUTH2_AUTHORIZATION_PATTERN,
                     ApiPaths.OAUTH2_LOGIN_CALLBACK_PATTERN,
                     "/actuator/health",

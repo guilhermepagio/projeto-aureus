@@ -43,7 +43,7 @@ Adotar prefixo `/api/v1` para os recursos de negócio e de sessão (`/api/v1/aut
 
 Cada especificação abaixo deve ser escrita sob demanda apenas após a conclusão e validação da história anterior, para manter o mapa de arquivos e a linha de base alinhados ao código real:
 
-- Story 7.6 (`ready-for-dev` em `_bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`): migração direta de negócios e `/api/v1/auth/*` para `/api/v1`, mantendo OAuth2 fora de `/v1` e centralizando rotas no backend (`ApiPaths`) e no frontend (`apiEndpoints.ts`).
+- Story 7.6 (`done` em `_bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`): migração direta de negócios e `/api/v1/auth/*` para `/api/v1`, mantendo OAuth2 fora de `/v1` e centralizando rotas no backend (`ApiPaths`) e no frontend (`apiEndpoints.ts`).
 - Story 7.7 (previsão — passo 2): trilha persistente de auditoria operacional no escopo mínimo fechado acima.
 - Story 7.8 (previsão — passo 3): observabilidade complementar (provar cobertura de CSRF 403 e falha OAuth, antecipar MDC para antes do `CsrfFilter` se necessário e emitir sucesso operacional apenas após commit transacional).
 - Story 7.9 (previsão — passo 4): idempotência com `Idempotency-Key`.
@@ -60,7 +60,7 @@ Pontos a fechar quando formos escrever a spec da 7.9:
 
 ## Ordem de retomada recomendada
 
-1. *(Story 7.6 — spec pronta)* Planejar e executar a migração de rotas para `/api/v1`, incluindo frontend, testes e os limites de OAuth/autenticação.
+1. *(Story 7.6 — concluída em `spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`)* Migração de rotas para `/api/v1`, incluindo frontend, testes e os limites de OAuth/autenticação.
 2. *(Previsão: Story 7.7)* Implementar a trilha persistente de auditoria operacional no escopo mínimo acima.
 3. *(Previsão: Story 7.8)* Completar observabilidade: provar com testes os fluxos CSRF 403 e falha OAuth; se necessário, popular o MDC antes do `CsrfFilter`; emitir sucesso de operações apenas após o commit transacional.
 4. *(Previsão: Story 7.9)* Projetar e implementar idempotência nos `POST`s financeiros para impedir duplicação quando houver reenvio após falha de rede, fechando os critérios em aberto da `Idempotency-Key`.

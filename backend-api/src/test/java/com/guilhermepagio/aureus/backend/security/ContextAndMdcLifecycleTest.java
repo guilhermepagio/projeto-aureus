@@ -499,6 +499,14 @@ class ContextAndMdcLifecycleTest {
         final AuthController authController = new AuthController(usuarioRepository);
         authController.me(null);
 
+        when(usuarioRepository.findById(88L)).thenReturn(Optional.empty());
+        authController.me(
+                new UsernamePasswordAuthenticationToken(secretSub, null, List.of(new SimpleGrantedAuthority("ROLE_USER"))),
+                new MockHttpServletRequest("GET", ApiPaths.V1_AUTH_ME));
+        authController.me(
+                new UsernamePasswordAuthenticationToken("88", null, List.of(new SimpleGrantedAuthority("ROLE_USER"))),
+                new MockHttpServletRequest("GET", ApiPaths.V1_AUTH_ME));
+
         final MockHttpServletRequest logoutReq = new MockHttpServletRequest("POST", ApiPaths.V1_AUTH_LOGOUT);
         logoutReq.setCookies(
                 new Cookie("AUREUS_SESSION", generatedJwt),
@@ -514,6 +522,17 @@ class ContextAndMdcLifecycleTest {
                 .anyMatch(e -> e.getLevel() == Level.DEBUG
                         && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
                         && e.getFormattedMessage().contains("resultado=nao_autenticado"))
+                .anyMatch(e -> e.getLevel() == Level.WARN
+                        && e.getFormattedMessage().contains("method=GET")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
+                        && e.getFormattedMessage().contains("resultado=nao_autenticado")
+                        && e.getFormattedMessage().contains("motivo=subject_invalido"))
+                .anyMatch(e -> e.getLevel() == Level.WARN
+                        && e.getFormattedMessage().contains("method=GET")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME)
+                        && e.getFormattedMessage().contains("resultado=nao_autenticado")
+                        && e.getFormattedMessage().contains("motivo=usuario_nao_encontrado")
+                        && e.getFormattedMessage().contains("usuarioId=88"))
                 .anyMatch(e -> e.getLevel() == Level.INFO
                         && e.getFormattedMessage().contains("method=POST")
                         && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_LOGOUT)
