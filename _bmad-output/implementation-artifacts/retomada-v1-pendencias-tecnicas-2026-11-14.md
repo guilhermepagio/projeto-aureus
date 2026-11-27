@@ -20,51 +20,44 @@ Concluir a V1 desktop do Aureus para uso pessoal e portfólio, resolvendo pendê
 
 ## Decisões fechadas
 
-### Auditoria inicial
+### Auditoria e observabilidade operacional da V1
 
-A auditoria da V1 registra somente o fato da operação, sem conteúdo financeiro ou histórico de campos. Cada evento deve conter:
+Por decisão de escopo em `2026-11-16`, a V1 **não** terá uma tabela separada de auditoria operacional no PostgreSQL. A rastreabilidade de operações da V1 é integralmente atendida pelos logs estruturados da aplicação no Logback (`CAP-10`, já entregues na Story 7.2 com `requestId`, `tenantId`, ação `CRIAR`/`ATUALIZAR`/`EXCLUIR`, entidade e `id` técnico, sem valores financeiros ou dados sensíveis), complementados pela **Story 7.7 (`CAP-12`)**:
 
-- instante em UTC;
-- identificador técnico do usuário e do tenant;
-- ação (`CRIAR`, `ATUALIZAR`, `EXCLUIR`);
-- tipo e identificador técnico do recurso afetado;
-- resultado da operação;
-- `requestId` para correlação com os logs técnicos.
-
-Exemplos: usuário criou uma conta; usuário lançou uma despesa variável; usuário excluiu uma categoria.
-
-Não registrar valores, descrições, observações, payloads, campos antes/depois, IP, user agent, JWT, cookies ou dados de perfil. A trilha deve ser persistente e separada dos logs técnicos do Logback.
+- `MDC` (`requestId` + `tenantId`) populado antes do `CsrfFilter` e do filtro de callback OAuth2, com limpeza garantida em `finally`;
+- rejeições CSRF `403` e falhas de login em `OAuth2LoginFailureHandler` registradas em `WARN` estruturado sem dados sensíveis (`epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e`);
+- logs `INFO` de sucesso das operações mutantes nos 6 serviços de negócio emitidos exclusivamente após o commit transacional (`afterCommit`), nunca em caso de rollback.
 
 ### Contratos e evolução
 
 Adotar prefixo `/api/v1` para os recursos de negócio e de sessão (`/api/v1/auth/me`, `/api/v1/auth/logout`) em corte direto dentro do Épico 7 (`feature/epico-7`, PR #60), preparando uma futura convivência com `/api/v2` caso seja necessária uma quebra incompatível de contrato. As rotas OAuth2 (`/api/oauth2/authorization/**` e `/login/oauth2/code/**`), `/actuator/health` e `/error` permanecem fora de `/v1`.
 
-### Previsão de histórias da retomada V1
+### Histórias da retomada V1 (Épico 7)
 
-Cada especificação abaixo deve ser escrita sob demanda apenas após a conclusão e validação da história anterior, para manter o mapa de arquivos e a linha de base alinhados ao código real:
+Cada especificação detalhada de execução (`spec-7-*`) deve ser escrita sob demanda apenas após a conclusão e validação da história anterior (`7.6 → 7.7 → 7.8`), para manter o mapa de arquivos e a linha de base alinhados ao código real:
 
-- Story 7.6 (`done` em `_bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`): migração direta de negócios e `/api/v1/auth/*` para `/api/v1`, mantendo OAuth2 fora de `/v1` e centralizando rotas no backend (`ApiPaths`) e no frontend (`apiEndpoints.ts`).
-- Story 7.7 (previsão — passo 2): trilha persistente de auditoria operacional no escopo mínimo fechado acima.
-- Story 7.8 (previsão — passo 3): observabilidade complementar (provar cobertura de CSRF 403 e falha OAuth, antecipar MDC para antes do `CsrfFilter` se necessário e emitir sucesso operacional apenas após commit transacional).
-- Story 7.9 (previsão — passo 4): idempotência com `Idempotency-Key`.
+- Story 7.6 (`done` em `_bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md` — `CAP-11`): migração direta de negócios e `/api/v1/auth/*` para `/api/v1`, mantendo OAuth2 fora de `/v1` e centralizando rotas no backend (`ApiPaths`) e no frontend (`apiEndpoints.ts`).
+- *(Antiga previsão 7.7 — descartada em `2026-11-16`):* trilha de auditoria em tabela de banco descartada por escopo; suprida para a V1 pelos logs estruturados do Logback (`CAP-10`) somados à emissão pós-commit da Story 7.7 (`CAP-12`).
+- Story 7.7 (`backlog` — `CAP-12`, antiga previsão 7.8): observabilidade complementar — provar cobertura e log `WARN` de CSRF `403` e falha OAuth2, antecipar `MDC` para antes do `CsrfFilter` e emitir sucesso operacional nos 6 serviços apenas após commit transacional (`afterCommit`).
+- Story 7.8 (`backlog` — `CAP-13`, antiga previsão 7.9): idempotência com `Idempotency-Key` nos 6 `POST`s de negócio em `/api/v1` e ciclo de chave no `frontend-web`.
 
-### Critérios em aberto para a Story 7.9 (Idempotency-Key)
+### Critérios fechados para a Story 7.8 (`Idempotency-Key` — `CAP-13`)
 
-Pontos a fechar quando formos escrever a spec da 7.9:
+Decisões fechadas em `2026-11-16`:
 
-- Escopo de métodos: cobrir explicitamente os 6 `POST`s de negócio (`/api/v1/contas`, `/categorias`, `/despesas-fixas`, `/despesas-variaveis`, `/receitas-fixas`, `/receitas-variaveis`), mantendo `/api/v1/auth/logout` e `GET` fora; decidir se `PUT /{id}` e `DELETE /{id}` permanecem apenas com idempotência estrutural ou se também recebem replay (`200`/`204` em vez de `404` na segunda tentativa de exclusão).
-- Chave composta no banco isolada por tenant: `(usuario_id, metodo, rota, idempotency_key)` para evitar colisão entre usuários ou recursos distintos.
-- Conflito e concorrência: guardar hash do corpo da requisição para rejeitar reutilização da mesma chave com payload diferente, e tratar requisições concorrentes em andamento para a mesma chave.
-- Retenção e segurança: definir TTL e o formato de resposta em replay sem reter payload financeiro sensível além do necessário.
-- Ciclo no `frontend-web`: gerar um UUID novo por submissão do formulário, reutilizar o mesmo valor somente em retentativas de rede daquela tentativa e descartar ao concluir ou alterar os dados.
+- **Escopo de métodos e obrigatoriedade:** cobrir exclusivamente os 6 `POST`s de negócio (`/api/v1/contas`, `/api/v1/categorias`, `/api/v1/despesas-fixas`, `/api/v1/despesas-variaveis`, `/api/v1/receitas-fixas`, `/api/v1/receitas-variaveis`) com cabeçalho `Idempotency-Key` **obrigatório** em formato UUID (`400 Bad Request` se ausente, vazio ou fora do formato UUID). `POST /api/v1/auth/logout`, todos os `GET`, `PUT /{id}` e `DELETE /{id}` ficam isentos (`PUT` e `DELETE` mantêm apenas a idempotência natural HTTP, onde o segundo `DELETE` continua respondendo `404`).
+- **Chave composta no banco isolada por tenant (Flyway `V3`):** `(usuario_id, metodo, rota, idempotency_key)` para impedir colisão ou vazamento entre usuários ou recursos distintos, preservando `V1` e `V2` imutáveis.
+- **Armazenamento sem dados sensíveis e replay:** persistir apenas o `request_hash` (SHA-256 canônico do corpo) e, após sucesso, `recurso_tipo` e `recurso_id` (sem JSON de resposta, valores monetários, descrições ou observações). No replay com mesmo `request_hash`, consultar e devolver o estado atual do recurso com `200 OK` (ou `404 Not Found` se já tiver sido excluído).
+- **Conflito, concorrência e falha (semântica IETF):** mesma chave com payload diferente (`request_hash` divergente) → `422 Unprocessable Entity`; mesma chave ainda em processamento concorrente → `409 Conflict`; falha na tentativa original (`400`/`403`/`404`/`500`) não retém a chave como concluída, liberando nova tentativa.
+- **Retenção, parametrização e observabilidade:** TTL das chaves e intervalo da rotina de limpeza parametrizados em `application.yaml` (com suporte a variáveis de ambiente e valor padrão de `24h`, sem valores fixos no código Java), com execução automática na inicialização do `backend-api` (após o Flyway) e repetição periódica conforme o intervalo configurado; replay atendido não emite novo log de criação, registra um log `INFO` distinto de replay e nunca expõe o valor bruto da `Idempotency-Key` nos logs (`OBS-09`).
+- **Ciclo no `frontend-web`:** gerar UUID novo ao abrir o modal de criação, ao alterar qualquer campo, após sucesso (`200`) e após qualquer resposta HTTP de erro do servidor (`4xx`/`5xx`); reaproveitar o mesmo UUID somente quando o usuário clicar em Salvar novamente após falha de rede ou timeout (`408`/erro de `fetch`) sem ter alterado os dados, sem retentativa automática no `apiClient`.
 
 ## Ordem de retomada recomendada
 
 1. *(Story 7.6 — concluída em `spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`)* Migração de rotas para `/api/v1`, incluindo frontend, testes e os limites de OAuth/autenticação.
-2. *(Previsão: Story 7.7)* Implementar a trilha persistente de auditoria operacional no escopo mínimo acima.
-3. *(Previsão: Story 7.8)* Completar observabilidade: provar com testes os fluxos CSRF 403 e falha OAuth; se necessário, popular o MDC antes do `CsrfFilter`; emitir sucesso de operações apenas após o commit transacional.
-4. *(Previsão: Story 7.9)* Projetar e implementar idempotência nos `POST`s financeiros para impedir duplicação quando houver reenvio após falha de rede, fechando os critérios em aberto da `Idempotency-Key`.
-5. Tomar a decisão formal sobre desempenho: A10/DW-139 (consolidação), resíduo de A13/DW-155 (índices de FK) e as investigações de N+1/listagens já medidas.
+2. *(Story 7.7 — `backlog`)* Completar observabilidade (`CAP-12`): antecipar `MDC` para antes do `CsrfFilter` e callback OAuth2, registrar e provar com testes os fluxos CSRF `403` e falha OAuth2 (`epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e`) e emitir sucesso operacional nos 6 serviços apenas após o commit transacional.
+3. *(Story 7.8 — `backlog`, depende da 7.7)* Implementar idempotência (`CAP-13`) nos 6 `POST`s de negócio em `/api/v1` e nos formulários/hooks do `frontend-web` conforme os critérios fechados acima.
+4. Tomar a decisão formal sobre desempenho: A10/DW-139 (consolidação), resíduo de A13/DW-155 (índices de FK) e as investigações de N+1/listagens já medidas.
 
 ## Pendências formais já abertas
 
