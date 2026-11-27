@@ -88,8 +88,12 @@ public class ReceitaFixaService {
         receita.setDataInicio(dto.dataInicio());
 
         final ReceitaFixa salva = receitaFixaRepository.saveAndFlush(receita);
-        log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=CRIAR id={} contaId={} categoriaId={}",
-                salva.getId(), conta.getId(), categoria.getId());
+        final Long idSalvo = salva.getId();
+        final Long contaId = conta.getId();
+        final Long categoriaId = categoria.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=CRIAR id={} contaId={} categoriaId={}",
+                        idSalvo, contaId, categoriaId));
         return ReceitaFixaResponseDTO.fromEntity(salva);
     }
 
@@ -109,8 +113,12 @@ public class ReceitaFixaService {
         existente.setDataInicio(dto.dataInicio());
 
         final ReceitaFixa salva = receitaFixaRepository.saveAndFlush(existente);
-        log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=ATUALIZAR id={} contaId={} categoriaId={}",
-                salva.getId(), conta.getId(), categoria.getId());
+        final Long idSalvo = salva.getId();
+        final Long contaId = conta.getId();
+        final Long categoriaId = categoria.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=ATUALIZAR id={} contaId={} categoriaId={}",
+                        idSalvo, contaId, categoriaId));
         return ReceitaFixaResponseDTO.fromEntity(salva);
     }
 
@@ -121,7 +129,8 @@ public class ReceitaFixaService {
         }
         receitaFixaRepository.deleteById(id);
         receitaFixaRepository.flush();
-        log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=EXCLUIR id={}", id);
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=EXCLUIR id={}", id));
         return true;
     }
 }

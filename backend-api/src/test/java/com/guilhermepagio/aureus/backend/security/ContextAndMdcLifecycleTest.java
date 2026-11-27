@@ -4,7 +4,11 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
+
+import jakarta.servlet.http.HttpServletRequest;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
@@ -51,6 +55,13 @@ import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.csrf.CsrfException;
+import org.springframework.security.web.csrf.DefaultCsrfToken;
+import org.springframework.security.web.csrf.InvalidCsrfTokenException;
+import org.springframework.security.web.csrf.MissingCsrfTokenException;
+import org.springframework.transaction.support.TransactionSynchronization;
+import org.springframework.transaction.support.TransactionSynchronizationManager;
 import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.FieldError;
 import org.springframework.web.HttpMediaTypeNotAcceptableException;
@@ -141,6 +152,9 @@ class ContextAndMdcLifecycleTest {
 
     @AfterEach
     void tearDown() {
+        if (TransactionSynchronizationManager.isSynchronizationActive()) {
+            TransactionSynchronizationManager.clearSynchronization();
+        }
         if (backendLogger != null && listAppender != null) {
             backendLogger.detachAppender(listAppender);
             listAppender.stop();
@@ -891,6 +905,216 @@ class ContextAndMdcLifecycleTest {
         for (final String forbidden : forbiddenValues) {
             assertThat(output.getAll()).doesNotContain(forbidden);
         }
+    }
+
+    @Test
+    @DisplayName("SecurityAccessDeniedHandler deve distinguir CSRF ausente, CSRF inválido e AccessDenied de filtro com MDC e sem vazar tokens")
+    void securityAccessDeniedHandlerDeveLogarWarnDistintoSemVazarSegredos(final CapturedOutput output) throws Exception {
+        final SecurityAccessDeniedHandler handler = new SecurityAccessDeniedHandler();
+
+        MDC.put("requestId", "req-csrf1");
+        MDC.put("tenantId", "42");
+
+        final MockHttpServletRequest missingReq = new MockHttpServletRequest("POST", ApiPaths.V1_CONTAS + "\r\n?token=segredo-qs");
+        missingReq.setCookies(new Cookie("AUREUS_SESSION", "jwt-secreto-123"));
+        final MockHttpServletResponse missingRes = new MockHttpServletResponse();
+        handler.handle(missingReq, missingRes, new MissingCsrfTokenException("token-esperado-secreto"));
+        assertThat(missingRes.getStatus()).isEqualTo(403);
+
+        final MockHttpServletRequest invalidReq = new MockHttpServletRequest("PUT", ApiPaths.V1_CONTAS + "/7");
+        final MockHttpServletResponse invalidRes = new MockHttpServletResponse();
+        handler.handle(
+                invalidReq,
+                invalidRes,
+                new InvalidCsrfTokenException(
+                        new DefaultCsrfToken("X-XSRF-TOKEN", "_csrf", "esperado-xsrf-secreto"),
+                        "recebido-xsrf-secreto"));
+        assertThat(invalidRes.getStatus()).isEqualTo(403);
+
+        final MockHttpServletRequest filterDeniedReq = new MockHttpServletRequest("GET", "/rota-privada");
+        final MockHttpServletResponse filterDeniedRes = new MockHttpServletResponse();
+        handler.handle(filterDeniedReq, filterDeniedRes, new AccessDeniedException("mensagem-interna-secreta"));
+        assertThat(filterDeniedRes.getStatus()).isEqualTo(403);
+
+        final List<ILoggingEvent> warnings = listAppender.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .toList();
+        assertThat(warnings).hasSize(3);
+
+        assertThat(warnings.get(0).getMDCPropertyMap()).containsEntry("requestId", "req-csrf1").containsEntry("tenantId", "42");
+        assertThat(warnings.get(0).getFormattedMessage())
+                .contains("status=403")
+                .contains("method=POST")
+                .contains("uri=" + ApiPaths.V1_CONTAS)
+                .contains("resultado=acesso_negado")
+                .contains("motivo=csrf_token_ausente")
+                .contains("excecao=MissingCsrfTokenException");
+
+        assertThat(warnings.get(1).getFormattedMessage())
+                .contains("status=403")
+                .contains("method=PUT")
+                .contains("uri=" + ApiPaths.V1_CONTAS + "/7")
+                .contains("motivo=csrf_token_invalido")
+                .contains("excecao=InvalidCsrfTokenException");
+
+        assertThat(warnings.get(2).getFormattedMessage())
+                .contains("status=403")
+                .contains("method=GET")
+                .contains("uri=/rota-privada")
+                .contains("motivo=acesso_negado_filtro")
+                .contains("excecao=AccessDeniedException");
+
+        for (final ILoggingEvent event : warnings) {
+            assertThat(event.getMDCPropertyMap())
+                    .containsEntry("requestId", "req-csrf1")
+                    .containsEntry("tenantId", "42");
+            assertThat(event.getFormattedMessage())
+                    .doesNotContain("segredo-qs")
+                    .doesNotContain("jwt-secreto-123")
+                    .doesNotContain("token-esperado-secreto")
+                    .doesNotContain("esperado-xsrf-secreto")
+                    .doesNotContain("recebido-xsrf-secreto")
+                    .doesNotContain("mensagem-interna-secreta");
+        }
+        assertThat(output.getAll())
+                .doesNotContain("segredo-qs")
+                .doesNotContain("token-esperado-secreto")
+                .doesNotContain("esperado-xsrf-secreto")
+                .doesNotContain("recebido-xsrf-secreto")
+                .doesNotContain("mensagem-interna-secreta");
+
+        // CsrfException genérica, delegação via construtor e guarda response.isCommitted() / response == null
+        listAppender.list.clear();
+        final AccessDeniedHandler mockDelegate = mock(AccessDeniedHandler.class);
+        final SecurityAccessDeniedHandler delegatingHandler = new SecurityAccessDeniedHandler(mockDelegate);
+
+        final CsrfException genericCsrfEx = new CsrfException("segredo-csrf-generico");
+        final MockHttpServletRequest genericReq = new MockHttpServletRequest("POST", ApiPaths.V1_CONTAS);
+        final MockHttpServletResponse genericRes = new MockHttpServletResponse();
+        delegatingHandler.handle(genericReq, genericRes, genericCsrfEx);
+        verify(mockDelegate).handle(genericReq, genericRes, genericCsrfEx);
+
+        final MockHttpServletResponse committedRes = new MockHttpServletResponse();
+        committedRes.setCommitted(true);
+        delegatingHandler.handle(genericReq, committedRes, genericCsrfEx);
+        verify(mockDelegate, never()).handle(genericReq, committedRes, genericCsrfEx);
+
+        delegatingHandler.handle(genericReq, null, new AccessDeniedException("segredo-null-res"));
+
+        final List<ILoggingEvent> delegateWarnings = listAppender.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .toList();
+        assertThat(delegateWarnings).hasSize(3);
+        assertThat(delegateWarnings.get(0).getFormattedMessage())
+                .contains("status=403")
+                .contains("motivo=csrf_rejeitado")
+                .contains("excecao=CsrfException")
+                .doesNotContain("segredo-csrf-generico");
+        assertThat(delegateWarnings.get(1).getFormattedMessage())
+                .contains("status=skipped_committed")
+                .contains("motivo=csrf_rejeitado")
+                .doesNotContain("status=403")
+                .doesNotContain("segredo-csrf-generico");
+        assertThat(delegateWarnings.get(2).getFormattedMessage())
+                .contains("status=skipped_committed")
+                .contains("motivo=acesso_negado_filtro")
+                .doesNotContain("status=403")
+                .doesNotContain("segredo-null-res");
+    }
+
+    @Test
+    @DisplayName("SecurityLogSupport deve sanitizar query, matriz, fragmento, espaços/Unicode, fallbacks, cadeia de exceções e teto de tamanho")
+    void securityLogSupportDeveSanitizarFallbacksEExcecoes() {
+        assertThat(SecurityLogSupport.resolveMethod(null)).isEqualTo("UNKNOWN");
+        assertThat(SecurityLogSupport.resolveUri(null)).isEqualTo("/");
+        assertThat(SecurityLogSupport.resolveExceptionType(null)).isEqualTo("Exception");
+
+        final MockHttpServletRequest req = new MockHttpServletRequest(
+                "POST \t\u2028\u2029=\r\n",
+                "/api/v1/contas;jsessionid=secret-sid?code=secret&state=st#frag");
+        assertThat(SecurityLogSupport.resolveMethod(req)).isEqualTo("POST");
+        assertThat(SecurityLogSupport.resolveUri(req)).isEqualTo("/api/v1/contas");
+
+        final MockHttpServletRequest reqHashAndWhitespace = new MockHttpServletRequest(
+                "GET=1",
+                "/api/v1/categorias \u2028=x#fragmento?a=1");
+        assertThat(SecurityLogSupport.resolveMethod(reqHashAndWhitespace)).isEqualTo("GET1");
+        assertThat(SecurityLogSupport.resolveUri(reqHashAndWhitespace)).isEqualTo("/api/v1/categoriasx");
+
+        final MockHttpServletRequest blankReq = new MockHttpServletRequest("  ", ";jsessionid=abc#frag");
+        assertThat(SecurityLogSupport.resolveMethod(blankReq, "GET")).isEqualTo("GET");
+        assertThat(SecurityLogSupport.resolveUri(blankReq, "/fallback")).isEqualTo("/fallback");
+        assertThat(SecurityLogSupport.resolveMethod(blankReq, " \r\n=\u2028 ")).isEqualTo("UNKNOWN");
+        assertThat(SecurityLogSupport.resolveUri(blankReq, "?onlyQuery=1")).isEqualTo("/");
+
+        final HttpServletRequest nullFieldsReq = mock(HttpServletRequest.class);
+        when(nullFieldsReq.getMethod()).thenReturn(null);
+        when(nullFieldsReq.getRequestURI()).thenReturn(null);
+        assertThat(SecurityLogSupport.resolveMethod(nullFieldsReq, "POST\u2029=")).isEqualTo("POST");
+        assertThat(SecurityLogSupport.resolveUri(nullFieldsReq, "/safe;param=1#top")).isEqualTo("/safe");
+
+        final String longMethod = "M".repeat(60);
+        final String longUri = "/" + "u".repeat(600);
+        final MockHttpServletRequest longReq = new MockHttpServletRequest(longMethod, longUri);
+        assertThat(SecurityLogSupport.resolveMethod(longReq)).hasSize(SecurityLogSupport.MAX_METHOD_LENGTH);
+        assertThat(SecurityLogSupport.resolveUri(longReq)).hasSize(SecurityLogSupport.MAX_URI_LENGTH);
+
+        final AccessDeniedException anonymousEx = new AccessDeniedException("msg") {};
+        final AccessDeniedException nestedAnonymousEx = new AccessDeniedException("msg") {
+            final AccessDeniedException inner = new AccessDeniedException("inner") {};
+        }.inner;
+        assertThat(SecurityLogSupport.resolveExceptionType(anonymousEx)).isEqualTo("AccessDeniedException");
+        assertThat(SecurityLogSupport.resolveExceptionType(nestedAnonymousEx)).isEqualTo("AccessDeniedException");
+
+        final Throwable dollarNamedEx = new $ProxySimulatedException();
+        assertThat(SecurityLogSupport.resolveExceptionType(dollarNamedEx)).isEqualTo("IllegalStateException");
+
+        final Throwable longNameEx = new ExcecaoComNomePropositalmenteExtremamenteLongoParaValidarOTetoMaximoDeCentoEVinteEOitoCaracteresNoResolvedorDeSegurancaDaAplicacaoAureus();
+        assertThat(SecurityLogSupport.resolveExceptionType(longNameEx)).hasSize(SecurityLogSupport.MAX_EXCEPTION_LENGTH);
+    }
+
+    private static class $ProxySimulatedException extends IllegalStateException {
+    }
+
+    private static final class ExcecaoComNomePropositalmenteExtremamenteLongoParaValidarOTetoMaximoDeCentoEVinteEOitoCaracteresNoResolvedorDeSegurancaDaAplicacaoAureus
+            extends RuntimeException {
+    }
+
+    @Test
+    @DisplayName("Serviço deve aguardar afterCommit quando sincronização transacional estiver ativa e omitir INFO em rollback")
+    void servicoDeveAguardarAfterCommitQuandoSincronizacaoAtiva() {
+        final ContaRepository contaRepository = mock(ContaRepository.class);
+        when(contaRepository.save(any(Conta.class))).thenReturn(new Conta(55L, "Conta Sync", "Obs"));
+        final ContaService contaService = new ContaService(contaRepository);
+
+        MDC.put("requestId", "req-sync");
+        MDC.put("tenantId", "user-sync");
+        TransactionSynchronizationManager.initSynchronization();
+
+        contaService.criar(new ContaRequestDTO("Conta Sync", "Obs"));
+
+        assertThat(listAppender.list).isEmpty();
+
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        TransactionSynchronizationManager.clearSynchronization();
+
+        assertThat(listAppender.list)
+                .hasSize(1)
+                .anyMatch(e -> e.getLevel() == Level.INFO
+                        && e.getFormattedMessage().contains("entidade=Conta operacao=CRIAR id=55")
+                        && "req-sync".equals(e.getMDCPropertyMap().get("requestId"))
+                        && "user-sync".equals(e.getMDCPropertyMap().get("tenantId")));
+
+        // Caminho de rollback na sincronização manual não deve emitir INFO
+        listAppender.list.clear();
+        TransactionSynchronizationManager.initSynchronization();
+        contaService.criar(new ContaRequestDTO("Conta Rollback", "Obs"));
+        assertThat(listAppender.list).isEmpty();
+
+        TransactionSynchronizationManager.getSynchronizations()
+                .forEach(sync -> sync.afterCompletion(TransactionSynchronization.STATUS_ROLLED_BACK));
+        TransactionSynchronizationManager.clearSynchronization();
+        assertThat(listAppender.list).isEmpty();
     }
 
     private String gerarTokenExpirado(final String userId) {

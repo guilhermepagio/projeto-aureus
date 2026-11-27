@@ -99,8 +99,12 @@ public class ReceitaVariavelService {
         receita.setObservacoes(dto.observacoes());
 
         final ReceitaVariavel salva = receitaVariavelRepository.saveAndFlush(receita);
-        log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=CRIAR id={} contaId={} categoriaId={}",
-                salva.getId(), conta.getId(), categoria.getId());
+        final Long idSalvo = salva.getId();
+        final Long contaId = conta.getId();
+        final Long categoriaId = categoria.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=CRIAR id={} contaId={} categoriaId={}",
+                        idSalvo, contaId, categoriaId));
         return ReceitaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -122,8 +126,12 @@ public class ReceitaVariavelService {
         existente.setObservacoes(dto.observacoes());
 
         final ReceitaVariavel salva = receitaVariavelRepository.saveAndFlush(existente);
-        log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=ATUALIZAR id={} contaId={} categoriaId={}",
-                salva.getId(), conta.getId(), categoria.getId());
+        final Long idSalvo = salva.getId();
+        final Long contaId = conta.getId();
+        final Long categoriaId = categoria.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=ATUALIZAR id={} contaId={} categoriaId={}",
+                        idSalvo, contaId, categoriaId));
         return ReceitaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -134,7 +142,8 @@ public class ReceitaVariavelService {
         }
         receitaVariavelRepository.deleteById(id);
         receitaVariavelRepository.flush();
-        log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=EXCLUIR id={}", id);
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=EXCLUIR id={}", id));
         return true;
     }
 }

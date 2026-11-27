@@ -40,7 +40,9 @@ public class CategoriaService {
         categoria.setDescricao(dto.descricao());
         categoria.setObservacoes(dto.observacoes());
         final Categoria salva = categoriaRepository.save(categoria);
-        log.info("Operação de cadastro concluída: entidade=Categoria operacao=CRIAR id={}", salva.getId());
+        final Long idSalvo = salva.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação de cadastro concluída: entidade=Categoria operacao=CRIAR id={}", idSalvo));
         return CategoriaResponseDTO.fromEntity(salva);
     }
 
@@ -51,7 +53,9 @@ public class CategoriaService {
         categoria.setDescricao(dto.descricao());
         categoria.setObservacoes(dto.observacoes());
         final Categoria salva = categoriaRepository.save(categoria);
-        log.info("Operação de cadastro concluída: entidade=Categoria operacao=ATUALIZAR id={}", salva.getId());
+        final Long idSalvo = salva.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação de cadastro concluída: entidade=Categoria operacao=ATUALIZAR id={}", idSalvo));
         return CategoriaResponseDTO.fromEntity(salva);
     }
 
@@ -62,7 +66,8 @@ public class CategoriaService {
         }
         categoriaRepository.deleteById(id);
         categoriaRepository.flush();
-        log.info("Operação de cadastro concluída: entidade=Categoria operacao=EXCLUIR id={}", id);
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação de cadastro concluída: entidade=Categoria operacao=EXCLUIR id={}", id));
         return true;
     }
 }

@@ -46,13 +46,6 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
             MDC.put(MDC_REQUEST_ID, requestId);
             MDC.put(MDC_TENANT_ID, ANONYMOUS_TENANT);
 
-            final String method = request != null && request.getMethod() != null && !request.getMethod().isBlank()
-                    ? request.getMethod()
-                    : "UNKNOWN";
-            final String uri = request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
-                    ? request.getRequestURI()
-                    : "/";
-
             final Cookie cookie = request != null ? WebUtils.getCookie(request, "AUREUS_SESSION") : null;
             if (cookie != null) {
                 final String token = cookie.getValue();
@@ -72,21 +65,27 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                     SecurityContextHolder.clearContext();
                     MDC.put(MDC_TENANT_ID, ANONYMOUS_TENANT);
 
+                    final String method = SecurityLogSupport.resolveMethod(request);
+                    final String uri = SecurityLogSupport.resolveUri(request);
                     final String motivo = (e instanceof ExpiredJwtException) ? "token_expirado" : "token_invalido";
                     log.warn(
                             "Token JWT rejeitado na autenticação: method={} uri={} resultado=rejeitado motivo={} excecao={}",
-                            method, uri, motivo, e.getClass().getSimpleName());
+                            method, uri, motivo, SecurityLogSupport.resolveExceptionType(e));
 
-                    final ResponseCookie clearCookie = ResponseCookie.from("AUREUS_SESSION", "")
-                            .maxAge(0)
-                            .path("/")
-                            .httpOnly(true)
-                            .secure(request.isSecure())
-                            .sameSite("Lax")
-                            .build();
-                    response.addHeader(HttpHeaders.SET_COOKIE, clearCookie.toString());
+                    if (response != null) {
+                        final ResponseCookie clearCookie = ResponseCookie.from("AUREUS_SESSION", "")
+                                .maxAge(0)
+                                .path("/")
+                                .httpOnly(true)
+                                .secure(request != null && request.isSecure())
+                                .sameSite("Lax")
+                                .build();
+                        response.addHeader(HttpHeaders.SET_COOKIE, clearCookie.toString());
+                    }
                 }
-            } else {
+            } else if (log.isDebugEnabled()) {
+                final String method = SecurityLogSupport.resolveMethod(request);
+                final String uri = SecurityLogSupport.resolveUri(request);
                 log.debug(
                         "Requisição sem cookie de sessão: method={} uri={} resultado=anonimo motivo=cookie_ausente",
                         method, uri);

@@ -31,7 +31,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 08-17-2026 18:28
-last_updated: '11-15-2026 23:10'
+last_updated: '11-26-2026 21:08'
 project: projeto-aureus
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
@@ -84,7 +84,9 @@ development_status:
   7-4-migração-flyway-v2-índices-de-tenant-obrigatórios-e-redundân: done
   7-5-investigações-técnicas-de-segurança-revogação-jwt-e-ausência: done
   7-6-migracao-direta-rotas-api-e-auth-para-v1: done
-  epic-7-retrospective: done # concluída em 2026-10-25 para 7.1-7.5; Epic 7 estendido para pendências técnicas V1 em 2026-11-14
+  7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit: review
+  7-8-idempotencia-nos-posts-financeiros-com-idempotency-key: backlog
+  epic-7-retrospective: done # concluída em 2026-10-25 para 7.1-7.5; Epic 7 estendido para pendências técnicas V1 em 2026-11-14/2026-11-16 (7.6 -> 7.7 -> 7.8)
 action_items:
   - id: epic-4-retro-item-10-otimizar-agregação-de-transações-no-back
     epic: 4
@@ -201,8 +203,27 @@ action_items:
       e sem log; se confirmado, mover o MDC para filtro anterior ao CsrfFilter e registrar
       essas rejeicoes"
     owner: "Desenvolvedor Backend"
-    status: open
+    status: done
     ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-26'
+    historia: 7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit
+    resultado: implementação verificada
+    evidencia: "Fase Red comprovou ausência de MDC/WARN em CSRF 403 e falha OAuth2 e
+      emissão INFO prematura antes do commit; fase Green antecipou JwtAuthenticationFilter
+      antes de CsrfFilter e adicionou SecurityAccessDeniedHandler, SecurityLogSupport,
+      OAuth2LoginFailureHandler (allowlist) e TransactionAfterCommitExecutor;
+      ./scripts/run-unit-tests.sh --with-integration aprovado pós-patches (244 unitários,
+      23 arquivos / 214 testes Vitest, 80 integrações com Testcontainers incluindo
+      17 SecurityIT e 3 TransactionalLogAfterCommitIT)."
+    revisao: "Code review em 3 camadas (blind-hunter, edge-case-hunter, verification-gap)
+      concluído em 2026-11-26: 0 intent_gap, 0 bad_spec, 6 pacotes de patch aplicados e
+      revalidados (sanitização e teto em SecurityLogSupport, guards isCommitted/causa/allowlist
+      em handlers, resolução lazy em JwtAuthenticationFilter, snapshot MDC + isolamento em
+      TransactionAfterCommitExecutor e ampliação de testes); 2 itens defer registrados em
+      deferred-work.md."
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-26'
   - id: "epic-7-retro-item-8-separar-performanceinvestigationit-e-sec"
     epic: 7
     action: "Separar PerformanceInvestigationIT e SecurityInvestigationIT do verify

@@ -101,8 +101,12 @@ public class DespesaVariavelService {
         despesa.setObservacoes(dto.observacoes());
 
         final DespesaVariavel salva = despesaVariavelRepository.saveAndFlush(despesa);
-        log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=CRIAR id={} contaId={} categoriaId={}",
-                salva.getId(), conta.getId(), categoria.getId());
+        final Long idSalvo = salva.getId();
+        final Long contaId = conta.getId();
+        final Long categoriaId = categoria.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=CRIAR id={} contaId={} categoriaId={}",
+                        idSalvo, contaId, categoriaId));
         return DespesaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -126,8 +130,12 @@ public class DespesaVariavelService {
         existente.setObservacoes(dto.observacoes());
 
         final DespesaVariavel salva = despesaVariavelRepository.saveAndFlush(existente);
-        log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=ATUALIZAR id={} contaId={} categoriaId={}",
-                salva.getId(), conta.getId(), categoria.getId());
+        final Long idSalvo = salva.getId();
+        final Long contaId = conta.getId();
+        final Long categoriaId = categoria.getId();
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=ATUALIZAR id={} contaId={} categoriaId={}",
+                        idSalvo, contaId, categoriaId));
         return DespesaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -138,7 +146,8 @@ public class DespesaVariavelService {
         }
         despesaVariavelRepository.deleteById(id);
         despesaVariavelRepository.flush();
-        log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=EXCLUIR id={}", id);
+        TransactionAfterCommitExecutor.executeAfterCommit(() ->
+                log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=EXCLUIR id={}", id));
         return true;
     }
 }
