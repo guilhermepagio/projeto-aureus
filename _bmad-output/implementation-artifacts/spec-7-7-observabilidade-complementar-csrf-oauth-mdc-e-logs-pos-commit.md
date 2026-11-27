@@ -10,7 +10,7 @@ action_items:
 created: '2026-11-26'
 status: 'done'
 baseline_commit: '9e72466db82aa282fbc9725461d6f130b7be9c14'
-review_loop_iteration: 0
+review_loop_iteration: 1
 context:
   - '_bmad-output/implementation-artifacts/epic-7-context.md'
   - '_bmad-output/specs/spec-epico-7/observabilidade.md'
@@ -65,7 +65,7 @@ context:
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/OAuth2LoginFailureHandler.java` (L14-33) -- Log `WARN` estruturado com allowlist segura de códigos OAuth2 e sem query string.
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/TransactionAfterCommitExecutor.java` *(novo)* -- Registra `TransactionSynchronization.afterCommit()` quando ativo, com fallback direto quando inativo.
 - `backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/{ContaService,CategoriaService,DespesaFixaService,ReceitaFixaService,DespesaVariavelService,ReceitaVariavelService}.java` -- Envolver logs `INFO` de `criar`, `atualizar`, `excluir` com `TransactionAfterCommitExecutor`.
-- `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/{OAuth2LoginFailureHandlerTest,ContextAndMdcLifecycleTest,SecurityIT}.java` -- Cobertura unitária/IT de CSRF `403`, falha OAuth2, ordem `MDC` e sigilo.
+- `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/{OAuth2LoginFailureHandlerTest,ContextAndMdcLifecycleTest,SecurityIT,SecurityCsrfRealFilterChainIT}.java` -- Cobertura unitária/IT de CSRF `403` (na cadeia real sem `.with(csrf())`), falha OAuth2, isolamento do callback OAuth2, ordem `MDC` e sigilo.
 - `backend-api/src/test/java/com/guilhermepagio/aureus/backend/service/TransactionAfterCommitExecutorTest.java` *(novo)* & `backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/TransactionalLogAfterCommitIT.java` *(novo)* -- Provar `afterCommit` com `MDC` e silêncio em rollback nos 6 serviços.
 - `_bmad-output/implementation-artifacts/sprint-status.yaml` (L200-207) -- Marcar `epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e` como `done`.
 
@@ -96,7 +96,26 @@ Revisão de 2026-11-26 sobre o diff desde `9e72466db82aa282fbc9725461d6f130b7be9
 - [x] [Review][Defer] Adotar `SecurityLogSupport` em `OAuth2LoginSuccessHandler`, `AuthController` e `GlobalExceptionHandler` para sanitização uniforme de `method`, `uri` e `excecao` ([OAuth2LoginSuccessHandler.java:74-81](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/OAuth2LoginSuccessHandler.java#L74-L81)) — deferred, pre-existing
 - [x] [Review][Defer] Evitar `Set-Cookie` duplicado de expiração e atualizar `MDC[tenantId]` quando callback OAuth2 bem-sucedido chega com `AUREUS_SESSION` expirado/inválido ([SecurityConfig.java:62](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/SecurityConfig.java#L62)) — deferred, edge interaction outside Story 7.7 scope
 
+#### Revisão independente de 2026-11-27 (`9e72466..HEAD` — 4 camadas: `blind-hunter`, `edge-case-hunter`, `verification-gap`, `acceptance-auditor`)
+
+- [x] [Review][Patch] Isolar callback OAuth2 (`/login/oauth2/code/**`) da leitura e expiração de `AUREUS_SESSION` em `JwtAuthenticationFilter`, mantendo `requestId` e `tenantId=anon` no `MDC` (decisão do usuário em 2026-11-27 para evitar `Set-Cookie` duplicado e `tenantId` alheio em falhas OAuth2) ([JwtAuthenticationFilter.java:49-125](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/JwtAuthenticationFilter.java#L49-L125))
+- [x] [Review][Patch] Adicionar guarda `request == null` e garantir `log.warn` mesmo se `delegate.handle` lançar exceção em `SecurityAccessDeniedHandler` ([SecurityAccessDeniedHandler.java:47-70](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/SecurityAccessDeniedHandler.java#L47-L70))
+- [x] [Review][Patch] Fazer `trim()` antes de remover barras finais, tratar `frontendUrl` composto apenas por barras como fallback e garantir `log.warn` mesmo se `sendRedirect` lançar `IOException` em `OAuth2LoginFailureHandler` (com cobertura em `OAuth2LoginFailureHandlerTest`) ([OAuth2LoginFailureHandler.java:65-105](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/OAuth2LoginFailureHandler.java#L65-L105))
+- [x] [Review][Patch] Verificar `!response.isCommitted()` antes de adicionar `Set-Cookie` de expiração em `JwtAuthenticationFilter` ([JwtAuthenticationFilter.java:90-100](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/JwtAuthenticationFilter.java#L90-L100))
+- [x] [Review][Patch] Filtrar espaços Unicode (`isSpaceChar`) e caracteres `Character.FORMAT` (ex.: BIDI override/ZWSP), truncar sem partir pares substitutos UTF-16 e tornar sanitização de fallback lazy em `SecurityLogSupport` ([SecurityLogSupport.java:25-115](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/SecurityLogSupport.java#L25-L115))
+- [x] [Review][Patch] Isolar `RuntimeException` no ramo sem sincronização ativa, guardar chamada aninhada dentro de `afterCommit()` e usar `SecurityLogSupport.resolveExceptionType(ex)` no erro de `TransactionAfterCommitExecutor` ([TransactionAfterCommitExecutor.java:21-98](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/TransactionAfterCommitExecutor.java#L21-L98))
+- [x] [Review][Patch] Centralizar boilerplate repetido de log pós-commit (`CRIAR`/`ATUALIZAR`/`EXCLUIR`) entre os 6 serviços mantendo loggers e construtores originais ([ContaService.java:42-67](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ContaService.java#L42-L67))
+- [x] [Review][Patch] Adicionar testes diretos em `JwtAuthenticationFilter` para sanitização via `SecurityLogSupport` (ramos `WARN` e `DEBUG`), exceção anônima/`$` e guardas de `response` em `ContextAndMdcLifecycleTest` ([ContextAndMdcLifecycleTest.java:1051-1135](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/ContextAndMdcLifecycleTest.java#L1051-L1135))
+- [x] [Review][Patch] Estender cobertura unitária de `afterCommit`/rollback para os 6 serviços (`criar`/`atualizar`/`excluir`) em `ContextAndMdcLifecycleTest` e cobrir falha no fallback/aninhamento em `TransactionAfterCommitExecutorTest` ([ContextAndMdcLifecycleTest.java:1200-1325](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/ContextAndMdcLifecycleTest.java#L1200-L1325))
+- [x] [Review][Patch] Remover sobrescrita de `CsrfTokenRepository` via `WebTestUtils.setCsrfTokenRepository` em `SecurityIT` (isolando os testes de cadeia real em `SecurityCsrfRealFilterChainIT`), usar tenant único com limpeza `try/finally` e cobrir lacunas CSRF/`AuthorizationFilter`/callback OAuth2 ([SecurityCsrfRealFilterChainIT.java](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityCsrfRealFilterChainIT.java))
+- [x] [Review][Patch] Cobrir ciclo HTTP das demais entidades (`ReceitaFixa`, `DespesaVariavel` com `localCompra`, `ReceitaVariavel`, `Categoria` `PUT`/`DELETE` `400`), falha de restrição no flush do commit e correlação individual por linha de console em `TransactionalLogAfterCommitIT` ([TransactionalLogAfterCommitIT.java:142-661](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/TransactionalLogAfterCommitIT.java#L142-L661))
+- [x] [Review][Patch] Reconciliar status da Story 7.7 (`spec-7-7`, `sprint-status.yaml`, `rastreabilidade.md`, `retomada-v1-pendencias-tecnicas-2026-11-14.md`), adicionar hash do commit avaliado em `epic-7-retro-item-7` e incluir `SecurityAccessDeniedHandler`, `SecurityLogSupport` e `TransactionAfterCommitExecutor` em `observabilidade.md` ([rastreabilidade.md:89-95](../../_bmad-output/specs/spec-epico-7/rastreabilidade.md#L89-L95))
+- [x] [Review][Defer] Adotar `SecurityLogSupport` em `OAuth2LoginSuccessHandler`, `AuthController` e `GlobalExceptionHandler` ([OAuth2LoginSuccessHandler.java:74-81](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/OAuth2LoginSuccessHandler.java#L74-L81)) — deferred, pre-existing (já registrado em `deferred-work.md:1271-1273`)
+- [x] [Review][Defer] Unificar helper de emissão/expiração do cookie `AUREUS_SESSION` entre `JwtAuthenticationFilter`, `AuthController` e `OAuth2LoginSuccessHandler` ([JwtAuthenticationFilter.java:90-99](../../backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/JwtAuthenticationFilter.java#L90-L99)) — deferred, pre-existing (já registrado em `deferred-work.md:1265`)
+
 ## Spec Change Log
+
+- **2026-11-27 (revisão independente `9e72466..HEAD`):** Após revisão em 4 camadas (`blind-hunter`, `edge-case-hunter`, `verification-gap`, `acceptance-auditor`), por decisão explícita de Guilherme (`1`), `JwtAuthenticationFilter` passou a isolar o callback `/login/oauth2/code/**` da leitura/expiração de `AUREUS_SESSION` mantendo `requestId` e `tenantId=anon` no `MDC`; aplicados e verificados 12 itens `patch` (guardas e `try/catch` com log em handlers, sanitização Unicode/surrogates em `SecurityLogSupport`, isolamento de exceção/aninhamento e centralização de logs em `TransactionAfterCommitExecutor`, separação da suíte de cadeia CSRF real em `SecurityCsrfRealFilterChainIT` e reconciliação documental).
 
 ## Design Notes
 
@@ -110,16 +129,21 @@ Revisão de 2026-11-26 sobre o diff desde `9e72466db82aa282fbc9725461d6f130b7be9
 - `./scripts/run-unit-tests.sh --with-integration` -- expected: exit code `0` (unitários backend, lint/Vitest/build frontend e Failsafe `*IT`).
 - `git diff --check` -- expected: saída vazia.
 
-**Results (2026-11-26):**
+**Results (2026-11-26 — entrega inicial):**
 - **Fase Red (antes da implementação de produção):**
   - `./mvnw -B test -Dtest=OAuth2LoginFailureHandlerTest`: `Tests run: 5, Failures: 2` (ausência de log `WARN` na falha OAuth2).
   - `./mvnw -B verify -Pintegration-test -Dit.test=SecurityIT,TransactionalLogAfterCommitIT -Dtest=none`: `Tests run: 19, Failures: 4, Errors: 2` (ausência de `WARN`/`MDC` em CSRF `403` e falha OAuth2; sem expiração de cookie JWT em CSRF `403` com token inválido; emissão prematura de `INFO` antes do commit e durante rollback nos 6 serviços).
-- **Fase Green pós-patches (`./scripts/run-unit-tests.sh --with-integration` — exit code `0`, duração `51s`):**
-  - `[1/5]` Backend unitários (`./mvnw -B test`): `Tests run: 244, Failures: 0, Errors: 0, Skipped: 0` (inclui `OAuth2LoginFailureHandlerTest`: `5`, `ContextAndMdcLifecycleTest`: `12`, `TransactionAfterCommitExecutorTest`: `6`, `GlobalExceptionHandlerTest`: `19`, 6 `*ServiceTest` + `TenantValidationTest` + `ConsolidacaoServiceTest` + controllers/domínio).
-  - `[2/5]` Frontend lint (`npm run lint` / `oxlint`): `Found 0 warnings and 0 errors.` (`82 files`, `104 rules`, `14ms`).
+- **Fase Green inicial (`./scripts/run-unit-tests.sh --with-integration` — exit code `0`, duração `51s`):**
+  - `[1/5]` Backend unitários (`./mvnw -B test`): `Tests run: 244, Failures: 0, Errors: 0, Skipped: 0`.
+  - `[5/5]` Backend integração (`./mvnw -B verify -Pintegration-test`): Failsafe `*IT` `Tests run: 80, Failures: 0, Errors: 0, Skipped: 0`.
+
+**Results (2026-11-27 — pós-patches da revisão em 4 camadas):**
+- `./scripts/run-unit-tests.sh --with-integration` (exit code `0`, duração `60s`):
+  - `[1/5]` Backend unitários (`./mvnw -B test`): `Tests run: 247, Failures: 0, Errors: 0, Skipped: 0` (inclui `OAuth2LoginFailureHandlerTest`: `6`, `ContextAndMdcLifecycleTest`: `13`, `TransactionAfterCommitExecutorTest`: `7`, `GlobalExceptionHandlerTest`: `19`, 6 `*ServiceTest` + `TenantValidationTest` + `ConsolidacaoServiceTest` + controllers/domínio).
+  - `[2/5]` Frontend lint (`npm run lint` / `oxlint`): `Found 0 warnings and 0 errors.`
   - `[3/5]` Frontend Vitest (`npm test`): `Test Files 23 passed (23)`, `Tests 214 passed (214)`.
-  - `[4/5]` Frontend build (`npm run build`): `1912 modules transformed.`, `built in 245ms`.
-  - `[5/5]` Backend integração (`./mvnw -B verify -Pintegration-test` com Testcontainers): Surefire `Tests run: 244, Failures: 0, Errors: 0, Skipped: 0`; Failsafe `*IT` `Tests run: 80, Failures: 0, Errors: 0, Skipped: 0` (`SecurityIT`: `17`, `BackendApplicationIT`: `1`, `TransactionalLogAfterCommitIT`: `3`, `MultiTenancyIT`: `22`, `IndexMigrationIT`: `33`, `RestContractAndIntegrityIT`: `4`).
+  - `[4/5]` Frontend build (`npm run build`): `1912 modules transformed.`, `built in 239ms`.
+  - `[5/5]` Backend integração (`./mvnw -B verify -Pintegration-test` com Testcontainers): Surefire `Tests run: 247, Failures: 0, Errors: 0, Skipped: 0`; Failsafe `*IT` `Tests run: 81, Failures: 0, Errors: 0, Skipped: 0` (`SecurityIT`: `15`, `SecurityCsrfRealFilterChainIT`: `3`, `BackendApplicationIT`: `1`, `TransactionalLogAfterCommitIT`: `3`, `MultiTenancyIT`: `22`, `IndexMigrationIT`: `33`, `RestContractAndIntegrityIT`: `4`).
 - `git diff --check`: saída vazia (exit code `0`).
 
 ## Suggested Review Order
@@ -156,7 +180,8 @@ Revisão de 2026-11-26 sobre o diff desde `9e72466db82aa282fbc9725461d6f130b7be9
 
 **Testes e rastreabilidade**
 
-- Prova CSRF `403` real com `CookieCsrfTokenRepository`, falha OAuth2 e limpeza de `MDC`/contextos.
+- Prova CSRF `403` real com `CookieCsrfTokenRepository` (em cadeia isolada), falha OAuth2 e limpeza de `MDC`/contextos.
+  [`SecurityCsrfRealFilterChainIT.java:53`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityCsrfRealFilterChainIT.java#L53)
   [`SecurityIT.java:602`](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java#L602)
 
 - Valida commit vs rollback real no PostgreSQL (`setRollbackOnly`, exceção e FK) nos 6 serviços.

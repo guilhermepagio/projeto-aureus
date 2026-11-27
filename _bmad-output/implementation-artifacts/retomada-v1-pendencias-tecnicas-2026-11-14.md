@@ -38,7 +38,7 @@ Cada especificação detalhada de execução (`spec-7-*`) deve ser escrita sob d
 
 - Story 7.6 (`done` em `_bmad-output/implementation-artifacts/spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md` — `CAP-11`): migração direta de negócios e `/api/v1/auth/*` para `/api/v1`, mantendo OAuth2 fora de `/v1` e centralizando rotas no backend (`ApiPaths`) e no frontend (`apiEndpoints.ts`).
 - *(Antiga previsão 7.7 — descartada em `2026-11-16`):* trilha de auditoria em tabela de banco descartada por escopo; suprida para a V1 pelos logs estruturados do Logback (`CAP-10`) somados à emissão pós-commit da Story 7.7 (`CAP-12`).
-- Story 7.7 (`backlog` — `CAP-12`, antiga previsão 7.8): observabilidade complementar — provar cobertura e log `WARN` de CSRF `403` e falha OAuth2, antecipar `MDC` para antes do `CsrfFilter` e emitir sucesso operacional nos 6 serviços apenas após commit transacional (`afterCommit`).
+- Story 7.7 (`done` em `_bmad-output/implementation-artifacts/spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md` — `CAP-12`, antiga previsão 7.8): observabilidade complementar — provar cobertura e log `WARN` de CSRF `403` e falha OAuth2, antecipar `MDC` para antes do `CsrfFilter` e emitir sucesso operacional nos 6 serviços apenas após commit transacional (`afterCommit`).
 - Story 7.8 (`backlog` — `CAP-13`, antiga previsão 7.9): idempotência com `Idempotency-Key` nos 6 `POST`s de negócio em `/api/v1` e ciclo de chave no `frontend-web`.
 
 ### Critérios fechados para a Story 7.8 (`Idempotency-Key` — `CAP-13`)
@@ -55,7 +55,7 @@ Decisões fechadas em `2026-11-16`:
 ## Ordem de retomada recomendada
 
 1. *(Story 7.6 — concluída em `spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`)* Migração de rotas para `/api/v1`, incluindo frontend, testes e os limites de OAuth/autenticação.
-2. *(Story 7.7 — `backlog`)* Completar observabilidade (`CAP-12`): antecipar `MDC` para antes do `CsrfFilter` e callback OAuth2, registrar e provar com testes os fluxos CSRF `403` e falha OAuth2 (`epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e`) e emitir sucesso operacional nos 6 serviços apenas após o commit transacional.
+2. *(Story 7.7 — concluída em `spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md`)* Completar observabilidade (`CAP-12`): antecipar `MDC` para antes do `CsrfFilter` e callback OAuth2, registrar e provar com testes os fluxos CSRF `403` e falha OAuth2 (`epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e`) e emitir sucesso operacional nos 6 serviços apenas após o commit transacional.
 3. *(Story 7.8 — `backlog`, depende da 7.7)* Implementar idempotência (`CAP-13`) nos 6 `POST`s de negócio em `/api/v1` e nos formulários/hooks do `frontend-web` conforme os critérios fechados acima.
 4. Tomar a decisão formal sobre desempenho: A10/DW-139 (consolidação), resíduo de A13/DW-155 (índices de FK) e as investigações de N+1/listagens já medidas.
 
@@ -65,7 +65,6 @@ Decisões fechadas em `2026-11-16`:
 - `A13`: índices obrigatórios de tenant foram entregues, mas os oito índices de FK dependem de perfil real de exclusões e orçamento de escrita.
 - Item 5 da retrospectiva do Épico 7: decidir implementar ou renegociar A10 e o resíduo de A13 com gatilho explícito.
 - Item 6: reconciliar os documentos de rastreabilidade do Épico 7.
-- Item 7: provar a cobertura de correlação e log para CSRF 403 e falhas OAuth.
 - Item 9: registrar regra de parada para histórias investigativas e ensaio da Flyway V2 em base com dados reais antes de deploy.
 
 ## Como recomeçar

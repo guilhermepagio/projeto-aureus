@@ -141,10 +141,10 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
     @DisplayName("Deve emitir log INFO nos 6 serviços somente após commit no PostgreSQL preservando MDC e não logar em excluir inexistente")
     void deveEmitirInfoNos6ServicosSomenteAposCommitPreservandoMdc(final CapturedOutput output) {
         final String tenant = "tenant-commit-" + UUID.randomUUID();
-        final String reqId = "req-" + UUID.randomUUID().toString().substring(0, 4);
+        final String reqIdCreate = "reqc" + UUID.randomUUID().toString().substring(0, 4);
+        final String reqIdUpdate = "requ" + UUID.randomUUID().toString().substring(0, 4);
+        final String reqIdDelete = "reqd" + UUID.randomUUID().toString().substring(0, 4);
         TenantContext.setTenantId(tenant);
-        MDC.put("requestId", reqId);
-        MDC.put("tenantId", tenant);
 
         final AtomicLong contaIdRef = new AtomicLong();
         final AtomicLong catIdRef = new AtomicLong();
@@ -154,6 +154,8 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final AtomicLong rvIdRef = new AtomicLong();
 
         // 1. CRIAR nos 6 serviços dentro de TransactionTemplate: log não pode sair antes do commit
+        MDC.put("requestId", reqIdCreate);
+        MDC.put("tenantId", tenant);
         listAppender.list.clear();
         transactionTemplate.executeWithoutResult(status -> {
             final Long cId = contaService.criar(new ContaRequestDTO("Conta Commit", "Obs")).id();
@@ -177,14 +179,15 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
             assertThat(infoEvents()).isEmpty();
         });
 
-        assertInfoEventoComMdc("Conta", "CRIAR", contaIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("Categoria", "CRIAR", catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("DespesaFixa", "CRIAR", dfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("ReceitaFixa", "CRIAR", rfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("DespesaVariavel", "CRIAR", dvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("ReceitaVariavel", "CRIAR", rvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
+        assertInfoEventoComMdc("Conta", "CRIAR", contaIdRef.get(), reqIdCreate, tenant, output);
+        assertInfoEventoComMdc("Categoria", "CRIAR", catIdRef.get(), reqIdCreate, tenant, output);
+        assertInfoEventoComMdc("DespesaFixa", "CRIAR", dfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdCreate, tenant, output);
+        assertInfoEventoComMdc("ReceitaFixa", "CRIAR", rfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdCreate, tenant, output);
+        assertInfoEventoComMdc("DespesaVariavel", "CRIAR", dvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdCreate, tenant, output);
+        assertInfoEventoComMdc("ReceitaVariavel", "CRIAR", rvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdCreate, tenant, output);
 
         // 2. ATUALIZAR nos 6 serviços
+        MDC.put("requestId", reqIdUpdate);
         listAppender.list.clear();
         transactionTemplate.executeWithoutResult(status -> {
             final Long cId = contaIdRef.get();
@@ -207,14 +210,15 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
             assertThat(infoEvents()).isEmpty();
         });
 
-        assertInfoEventoComMdc("Conta", "ATUALIZAR", contaIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("Categoria", "ATUALIZAR", catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("DespesaFixa", "ATUALIZAR", dfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("ReceitaFixa", "ATUALIZAR", rfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("DespesaVariavel", "ATUALIZAR", dvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("ReceitaVariavel", "ATUALIZAR", rvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqId, tenant);
+        assertInfoEventoComMdc("Conta", "ATUALIZAR", contaIdRef.get(), reqIdUpdate, tenant, output);
+        assertInfoEventoComMdc("Categoria", "ATUALIZAR", catIdRef.get(), reqIdUpdate, tenant, output);
+        assertInfoEventoComMdc("DespesaFixa", "ATUALIZAR", dfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdUpdate, tenant, output);
+        assertInfoEventoComMdc("ReceitaFixa", "ATUALIZAR", rfIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdUpdate, tenant, output);
+        assertInfoEventoComMdc("DespesaVariavel", "ATUALIZAR", dvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdUpdate, tenant, output);
+        assertInfoEventoComMdc("ReceitaVariavel", "ATUALIZAR", rvIdRef.get(), contaIdRef.get(), catIdRef.get(), reqIdUpdate, tenant, output);
 
         // 3. Excluir inexistente nos 6 serviços não deve emitir INFO; excluir existente só loga após commit
+        MDC.put("requestId", reqIdDelete);
         listAppender.list.clear();
         final Long idInexistente = 999_999_999L;
         assertThat(contaService.excluir(idInexistente)).isFalse();
@@ -236,15 +240,12 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
             assertThat(infoEvents()).isEmpty();
         });
 
-        assertInfoEventoComMdc("DespesaFixa", "EXCLUIR", dfIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("ReceitaFixa", "EXCLUIR", rfIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("DespesaVariavel", "EXCLUIR", dvIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("ReceitaVariavel", "EXCLUIR", rvIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("Conta", "EXCLUIR", contaIdRef.get(), reqId, tenant);
-        assertInfoEventoComMdc("Categoria", "EXCLUIR", catIdRef.get(), reqId, tenant);
-
-        assertThat(output.getAll())
-                .contains("[req:" + reqId + " tenant:" + tenant + "]");
+        assertInfoEventoComMdc("DespesaFixa", "EXCLUIR", dfIdRef.get(), reqIdDelete, tenant, output);
+        assertInfoEventoComMdc("ReceitaFixa", "EXCLUIR", rfIdRef.get(), reqIdDelete, tenant, output);
+        assertInfoEventoComMdc("DespesaVariavel", "EXCLUIR", dvIdRef.get(), reqIdDelete, tenant, output);
+        assertInfoEventoComMdc("ReceitaVariavel", "EXCLUIR", rvIdRef.get(), reqIdDelete, tenant, output);
+        assertInfoEventoComMdc("Conta", "EXCLUIR", contaIdRef.get(), reqIdDelete, tenant, output);
+        assertInfoEventoComMdc("Categoria", "EXCLUIR", catIdRef.get(), reqIdDelete, tenant, output);
     }
 
     @Test
@@ -334,6 +335,13 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
 
         assertThat(infoEvents()).isEmpty();
 
+        // Rollback no flush de commit após registro de afterCommit (ContaService.atualizar usa save() sem flush imediato)
+        assertThatThrownBy(() -> transactionTemplate.executeWithoutResult(status ->
+                contaService.atualizar(contaBaseId, new ContaRequestDTO("Descricao excedendo vinte chars", "Obs Flush"))
+        )).isInstanceOf(Exception.class);
+
+        assertThat(infoEvents()).isEmpty();
+
         // Garante que nenhuma mutação do rollback foi persistida
         transactionTemplate.executeWithoutResult(status -> {
             assertThat(contaRepository.findByUsuarioId(tenant)).extracting("descricao")
@@ -352,11 +360,11 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Deve omitir log INFO e registrar apenas WARN em violação de integridade (FK), cobrir POST/PUT/DELETE HTTP com MDC e sem dados de negócio")
+    @DisplayName("Deve omitir log INFO e registrar apenas WARN em violação de integridade (FK), cobrir POST/PUT/DELETE HTTP nos 6 recursos com MDC e sem dados de negócio")
     void deveOmitirInfoEmViolacaoDeIntegridadeEPreservarMdcNoCicloHttp(final CapturedOutput output) throws Exception {
         final String tenant = "tenant-http-tx-" + UUID.randomUUID();
 
-        // 1. POSTs HTTP nos serviços
+        // 1. POSTs HTTP nos 6 serviços
         final String contaBody = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
@@ -382,22 +390,53 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new DespesaFixaRequestDTO(
-                        "Desp HTTP", new BigDecimal("300.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
-                        "Obs HTTP", LocalDate.of(2026, 1, 1)))))
+                        "Desp Fixa HTTP", new BigDecimal("300.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
+                        "Obs DF HTTP", LocalDate.of(2026, 1, 1)))))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString();
         assertContextosEMdcLimpos();
         final Long dfId = objectMapper.readTree(dfBody).get("id").asLong();
 
-        assertThat(infoEvents()).hasSize(3);
-        for (final ILoggingEvent ev : infoEvents()) {
-            final String evRequestId = ev.getMDCPropertyMap().get("requestId");
-            assertThat(evRequestId).isNotBlank();
-            assertThat(ev.getMDCPropertyMap()).containsEntry("tenantId", tenant);
-            assertThat(output.getAll()).contains("[req:" + evRequestId + " tenant:" + tenant + "]");
-        }
+        final String rfBody = mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new ReceitaFixaRequestDTO(
+                        "Rec Fixa HTTP", new BigDecimal("400.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
+                        "Obs RF HTTP", LocalDate.of(2026, 1, 1)))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertContextosEMdcLimpos();
+        final Long rfId = objectMapper.readTree(rfBody).get("id").asLong();
 
-        // 2. PUTs HTTP bem-sucedidos (pós-commit + MDC)
+        final String dvBody = mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new DespesaVariavelRequestDTO(
+                        "Desp Var HTTP", "Loja Secreta HTTP", LocalDate.of(2026, 1, 10), new BigDecimal("500.00"), 2,
+                        LocalDate.of(2026, 1, 1), new IdReferenceDTO(contaId), new IdReferenceDTO(catId), "Obs DV HTTP"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertContextosEMdcLimpos();
+        final Long dvId = objectMapper.readTree(dvBody).get("id").asLong();
+
+        final String rvBody = mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new ReceitaVariavelRequestDTO(
+                        "Rec Var HTTP", new BigDecimal("600.00"), 2, LocalDate.of(2026, 1, 1),
+                        new IdReferenceDTO(contaId), new IdReferenceDTO(catId), "Obs RV HTTP"))))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        assertContextosEMdcLimpos();
+        final Long rvId = objectMapper.readTree(rvBody).get("id").asLong();
+
+        assertThat(infoEvents()).hasSize(6);
+        assertCorrelacaoPorLinha(infoEvents(), tenant, output);
+
+        // 2. PUTs HTTP bem-sucedidos nos 6 recursos (pós-commit + MDC)
         listAppender.list.clear();
         mockMvc.perform(put(ApiPaths.V1_CONTAS + "/" + contaId)
                 .cookie(authCookie(tenant))
@@ -407,31 +446,68 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk());
         assertContextosEMdcLimpos();
 
+        mockMvc.perform(put(ApiPaths.V1_CATEGORIAS + "/" + catId)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"descricao\":\"Cat HTTP Att\",\"observacoes\":\"Obs Cat Att\"}"))
+                .andExpect(status().isOk());
+        assertContextosEMdcLimpos();
+
         mockMvc.perform(put(ApiPaths.V1_DESPESAS_FIXAS + "/" + dfId)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new DespesaFixaRequestDTO(
-                        "Desp HTTP Att", new BigDecimal("350.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
-                        "Obs HTTP Att", LocalDate.of(2026, 2, 1)))))
+                        "Desp Fixa Att", new BigDecimal("350.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
+                        "Obs DF Att", LocalDate.of(2026, 2, 1)))))
                 .andExpect(status().isOk());
         assertContextosEMdcLimpos();
 
-        assertThat(infoEvents()).hasSize(2);
-        assertThat(infoEvents().get(0).getFormattedMessage())
-                .contains("entidade=Conta operacao=ATUALIZAR id=" + contaId);
-        assertThat(infoEvents().get(1).getFormattedMessage())
-                .contains("entidade=DespesaFixa operacao=ATUALIZAR id=" + dfId)
-                .contains("contaId=" + contaId)
-                .contains("categoriaId=" + catId);
-        for (final ILoggingEvent ev : infoEvents()) {
-            final String evRequestId = ev.getMDCPropertyMap().get("requestId");
-            assertThat(evRequestId).isNotBlank();
-            assertThat(ev.getMDCPropertyMap()).containsEntry("tenantId", tenant);
-            assertThat(output.getAll()).contains("[req:" + evRequestId + " tenant:" + tenant + "]");
-        }
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/" + rfId)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new ReceitaFixaRequestDTO(
+                        "Rec Fixa Att", new BigDecimal("450.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
+                        "Obs RF Att", LocalDate.of(2026, 2, 1)))))
+                .andExpect(status().isOk());
+        assertContextosEMdcLimpos();
 
-        // 3. Tentativa de excluir conta vinculada dispara DataIntegrityViolationException -> 400 + WARN sem INFO
+        mockMvc.perform(put(ApiPaths.V1_DESPESAS_VARIAVEIS + "/" + dvId)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new DespesaVariavelRequestDTO(
+                        "Desp Var Att", "Loja Secreta Att", LocalDate.of(2026, 2, 10), new BigDecimal("550.00"), 3,
+                        LocalDate.of(2026, 2, 1), new IdReferenceDTO(contaId), new IdReferenceDTO(catId), "Obs DV Att"))))
+                .andExpect(status().isOk());
+        assertContextosEMdcLimpos();
+
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_VARIAVEIS + "/" + rvId)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(new ReceitaVariavelRequestDTO(
+                        "Rec Var Att", new BigDecimal("650.00"), 3, LocalDate.of(2026, 2, 1),
+                        new IdReferenceDTO(contaId), new IdReferenceDTO(catId), "Obs RV Att"))))
+                .andExpect(status().isOk());
+        assertContextosEMdcLimpos();
+
+        assertThat(infoEvents()).hasSize(6);
+        assertThat(infoEvents().get(0).getFormattedMessage()).contains("entidade=Conta operacao=ATUALIZAR id=" + contaId);
+        assertThat(infoEvents().get(1).getFormattedMessage()).contains("entidade=Categoria operacao=ATUALIZAR id=" + catId);
+        assertThat(infoEvents().get(2).getFormattedMessage())
+                .contains("entidade=DespesaFixa operacao=ATUALIZAR id=" + dfId).contains("contaId=" + contaId).contains("categoriaId=" + catId);
+        assertThat(infoEvents().get(3).getFormattedMessage())
+                .contains("entidade=ReceitaFixa operacao=ATUALIZAR id=" + rfId).contains("contaId=" + contaId).contains("categoriaId=" + catId);
+        assertThat(infoEvents().get(4).getFormattedMessage())
+                .contains("entidade=DespesaVariavel operacao=ATUALIZAR id=" + dvId).contains("contaId=" + contaId).contains("categoriaId=" + catId);
+        assertThat(infoEvents().get(5).getFormattedMessage())
+                .contains("entidade=ReceitaVariavel operacao=ATUALIZAR id=" + rvId).contains("contaId=" + contaId).contains("categoriaId=" + catId);
+        assertCorrelacaoPorLinha(infoEvents(), tenant, output);
+
+        // 3. Tentativa de excluir conta e categoria vinculadas dispara DataIntegrityViolationException -> 400 + WARN sem INFO
         listAppender.list.clear();
         mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaId)
                 .cookie(authCookie(tenant))
@@ -439,16 +515,41 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
                 .andExpect(status().isBadRequest());
         assertContextosEMdcLimpos();
 
+        mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/" + catId)
+                .cookie(authCookie(tenant))
+                .with(csrf()))
+                .andExpect(status().isBadRequest());
+        assertContextosEMdcLimpos();
+
         assertThat(infoEvents()).isEmpty();
-        assertThat(listAppender.list)
-                .anyMatch(e -> e.getLevel() == Level.WARN
+        assertThat(listAppender.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN
                         && e.getFormattedMessage().contains("regra=integridade_relacional")
                         && tenant.equals(e.getMDCPropertyMap().get("tenantId"))
-                        && e.getMDCPropertyMap().get("requestId") != null);
+                        && e.getMDCPropertyMap().get("requestId") != null)
+                .count()).isEqualTo(2);
 
-        // 4. DELETEs HTTP bem-sucedidos (pós-commit + MDC)
+        // 4. DELETEs HTTP bem-sucedidos nos 6 recursos (pós-commit + MDC)
         listAppender.list.clear();
         mockMvc.perform(delete(ApiPaths.V1_DESPESAS_FIXAS + "/" + dfId)
+                .cookie(authCookie(tenant))
+                .with(csrf()))
+                .andExpect(status().isNoContent());
+        assertContextosEMdcLimpos();
+
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/" + rfId)
+                .cookie(authCookie(tenant))
+                .with(csrf()))
+                .andExpect(status().isNoContent());
+        assertContextosEMdcLimpos();
+
+        mockMvc.perform(delete(ApiPaths.V1_DESPESAS_VARIAVEIS + "/" + dvId)
+                .cookie(authCookie(tenant))
+                .with(csrf()))
+                .andExpect(status().isNoContent());
+        assertContextosEMdcLimpos();
+
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_VARIAVEIS + "/" + rvId)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isNoContent());
@@ -466,28 +567,22 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
                 .andExpect(status().isNoContent());
         assertContextosEMdcLimpos();
 
-        assertThat(infoEvents()).hasSize(3);
-        assertThat(infoEvents().get(0).getFormattedMessage())
-                .contains("entidade=DespesaFixa operacao=EXCLUIR id=" + dfId);
-        assertThat(infoEvents().get(1).getFormattedMessage())
-                .contains("entidade=Conta operacao=EXCLUIR id=" + contaId);
-        assertThat(infoEvents().get(2).getFormattedMessage())
-                .contains("entidade=Categoria operacao=EXCLUIR id=" + catId);
-        for (final ILoggingEvent ev : infoEvents()) {
-            final String evRequestId = ev.getMDCPropertyMap().get("requestId");
-            assertThat(evRequestId).isNotBlank();
-            assertThat(ev.getMDCPropertyMap()).containsEntry("tenantId", tenant);
-            assertThat(output.getAll()).contains("[req:" + evRequestId + " tenant:" + tenant + "]");
-        }
+        assertThat(infoEvents()).hasSize(6);
+        assertThat(infoEvents().get(0).getFormattedMessage()).contains("entidade=DespesaFixa operacao=EXCLUIR id=" + dfId);
+        assertThat(infoEvents().get(1).getFormattedMessage()).contains("entidade=ReceitaFixa operacao=EXCLUIR id=" + rfId);
+        assertThat(infoEvents().get(2).getFormattedMessage()).contains("entidade=DespesaVariavel operacao=EXCLUIR id=" + dvId);
+        assertThat(infoEvents().get(3).getFormattedMessage()).contains("entidade=ReceitaVariavel operacao=EXCLUIR id=" + rvId);
+        assertThat(infoEvents().get(4).getFormattedMessage()).contains("entidade=Conta operacao=EXCLUIR id=" + contaId);
+        assertThat(infoEvents().get(5).getFormattedMessage()).contains("entidade=Categoria operacao=EXCLUIR id=" + catId);
+        assertCorrelacaoPorLinha(infoEvents(), tenant, output);
 
         // 5. Garante ausência de dados financeiros/negócio nos eventos INFO e no console
         final List<String> forbiddenBusinessValues = List.of(
-                "300.00",
-                "350.00",
-                "Desp HTTP",
-                "Conta HTTP",
-                "Cat HTTP",
-                "Obs HTTP"
+                "300.00", "350.00", "400.00", "450.00", "500.00", "550.00", "600.00", "650.00",
+                "Desp Fixa", "Rec Fixa", "Desp Var", "Rec Var",
+                "Loja Secreta HTTP", "Loja Secreta Att",
+                "Conta HTTP", "Cat HTTP",
+                "Obs HTTP", "Obs Cat Att", "Obs DF", "Obs RF", "Obs DV", "Obs RV"
         );
         for (final ILoggingEvent ev : infoEvents()) {
             for (final String forbidden : forbiddenBusinessValues) {
@@ -499,17 +594,25 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         }
     }
 
-    private void assertContextosEMdcLimpos() {
-        assertThat(MDC.get("requestId")).isNull();
-        assertThat(MDC.get("tenantId")).isNull();
-        assertThat(TenantContext.getTenantId()).isNull();
-        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
-    }
-
     private List<ILoggingEvent> infoEvents() {
         return listAppender.list.stream()
                 .filter(e -> e.getLevel() == Level.INFO)
                 .toList();
+    }
+
+    private void assertCorrelacaoPorLinha(
+            final List<ILoggingEvent> events,
+            final String tenant,
+            final CapturedOutput output) {
+        final List<String> consoleLines = output.getAll().lines().toList();
+        for (final ILoggingEvent ev : events) {
+            final String evRequestId = ev.getMDCPropertyMap().get("requestId");
+            assertThat(evRequestId).isNotBlank().hasSize(8);
+            assertThat(ev.getMDCPropertyMap()).containsEntry("tenantId", tenant);
+            final String prefix = "[req:" + evRequestId + " tenant:" + tenant + "]";
+            assertThat(consoleLines).anyMatch(line ->
+                    line.contains(prefix) && line.contains(ev.getFormattedMessage()));
+        }
     }
 
     private void assertInfoEventoComMdc(
@@ -517,13 +620,19 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
             final String operacao,
             final Long id,
             final String reqId,
-            final String tenant) {
-        assertThat(infoEvents())
-                .anyMatch(e -> e.getFormattedMessage().contains("entidade=" + entidade)
+            final String tenant,
+            final CapturedOutput output) {
+        final ILoggingEvent matched = infoEvents().stream()
+                .filter(e -> e.getFormattedMessage().contains("entidade=" + entidade)
                         && e.getFormattedMessage().contains("operacao=" + operacao)
                         && e.getFormattedMessage().contains("id=" + id)
                         && reqId.equals(e.getMDCPropertyMap().get("requestId"))
-                        && tenant.equals(e.getMDCPropertyMap().get("tenantId")));
+                        && tenant.equals(e.getMDCPropertyMap().get("tenantId")))
+                .findFirst()
+                .orElseThrow();
+        final String prefix = "[req:" + reqId + " tenant:" + tenant + "]";
+        assertThat(output.getAll().lines()).anyMatch(line ->
+                line.contains(prefix) && line.contains(matched.getFormattedMessage()));
     }
 
     private void assertInfoEventoComMdc(
@@ -533,14 +642,20 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
             final Long contaId,
             final Long categoriaId,
             final String reqId,
-            final String tenant) {
-        assertThat(infoEvents())
-                .anyMatch(e -> e.getFormattedMessage().contains("entidade=" + entidade)
+            final String tenant,
+            final CapturedOutput output) {
+        final ILoggingEvent matched = infoEvents().stream()
+                .filter(e -> e.getFormattedMessage().contains("entidade=" + entidade)
                         && e.getFormattedMessage().contains("operacao=" + operacao)
                         && e.getFormattedMessage().contains("id=" + id)
                         && e.getFormattedMessage().contains("contaId=" + contaId)
                         && e.getFormattedMessage().contains("categoriaId=" + categoriaId)
                         && reqId.equals(e.getMDCPropertyMap().get("requestId"))
-                        && tenant.equals(e.getMDCPropertyMap().get("tenantId")));
+                        && tenant.equals(e.getMDCPropertyMap().get("tenantId")))
+                .findFirst()
+                .orElseThrow();
+        final String prefix = "[req:" + reqId + " tenant:" + tenant + "]";
+        assertThat(output.getAll().lines()).anyMatch(line ->
+                line.contains(prefix) && line.contains(matched.getFormattedMessage()));
     }
 }

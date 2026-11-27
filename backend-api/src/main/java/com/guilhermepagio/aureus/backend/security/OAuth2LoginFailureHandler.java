@@ -63,9 +63,8 @@ public class OAuth2LoginFailureHandler extends SimpleUrlAuthenticationFailureHan
     private final String baseFrontendUrl;
 
     public OAuth2LoginFailureHandler(@Value("${app.frontend.url}") final String frontendUrl) {
-        this.baseFrontendUrl = (frontendUrl != null && !frontendUrl.isBlank())
-                ? frontendUrl.replaceAll("/+$", "")
-                : "http://localhost:5173";
+        final String normalized = frontendUrl != null ? frontendUrl.trim().replaceAll("/+$", "") : "";
+        this.baseFrontendUrl = normalized.isEmpty() ? "http://localhost:5173" : normalized;
     }
 
     @Override
@@ -91,7 +90,14 @@ public class OAuth2LoginFailureHandler extends SimpleUrlAuthenticationFailureHan
             return;
         }
 
-        getRedirectStrategy().sendRedirect(request, response, baseFrontendUrl + "/login?error=true");
+        try {
+            getRedirectStrategy().sendRedirect(request, response, baseFrontendUrl + "/login?error=true");
+        } catch (final IOException | RuntimeException ex) {
+            log.warn(
+                    "Falha na autenticação OAuth2 com erro ao redirecionar: status=erro_envio method={} uri={} resultado=falha_autenticacao motivo={} excecao={} excecaoResposta={}",
+                    method, uri, motivo, excecao, SecurityLogSupport.resolveExceptionType(ex));
+            throw ex;
+        }
         log.warn(
                 "Falha na autenticação OAuth2: status=302 method={} uri={} resultado=falha_autenticacao motivo={} excecao={}",
                 method, uri, motivo, excecao);

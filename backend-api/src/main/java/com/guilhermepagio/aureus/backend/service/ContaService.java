@@ -40,9 +40,7 @@ public class ContaService {
         conta.setDescricao(dto.descricao());
         conta.setObservacoes(dto.observacoes());
         final Conta salva = contaRepository.save(conta);
-        final Long idSalvo = salva.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação de cadastro concluída: entidade=Conta operacao=CRIAR id={}", idSalvo));
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Conta", "CRIAR", salva.getId());
         return ContaResponseDTO.fromEntity(salva);
     }
 
@@ -53,9 +51,7 @@ public class ContaService {
         conta.setDescricao(dto.descricao());
         conta.setObservacoes(dto.observacoes());
         final Conta salva = contaRepository.save(conta);
-        final Long idSalvo = salva.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação de cadastro concluída: entidade=Conta operacao=ATUALIZAR id={}", idSalvo));
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Conta", "ATUALIZAR", salva.getId());
         return ContaResponseDTO.fromEntity(salva);
     }
 
@@ -66,8 +62,7 @@ public class ContaService {
         }
         contaRepository.deleteById(id);
         contaRepository.flush();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação de cadastro concluída: entidade=Conta operacao=EXCLUIR id={}", id));
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Conta", "EXCLUIR", id);
         return true;
     }
 }

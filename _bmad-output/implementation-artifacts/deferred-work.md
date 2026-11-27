@@ -1262,7 +1262,7 @@ Todas as decisões abaixo foram aprovadas por Guilherme nos grupos 1 a 6. Não h
 
 ## Deferred from: code review of spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (2026-11-15)
 
-- Unificar helpers duplicados de expiração/emissão do cookie `AUREUS_SESSION` e resolução de `method`/`uri` entre `AuthController`, `JwtAuthenticationFilter` e `OAuth2LoginSuccessHandler` [backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:94-114] — deferred, pre-existing
+- Unificar helpers duplicados de expiração/emissão do cookie `AUREUS_SESSION` entre `AuthController`, `JwtAuthenticationFilter` e `OAuth2LoginSuccessHandler`, bem como a resolução de `method`/`uri` restante entre `AuthController` e `OAuth2LoginSuccessHandler` (`JwtAuthenticationFilter` já adotou `SecurityLogSupport` na Story 7.7) [backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:107-127] — deferred, pre-existing
 - Substituir mock `'[]'` do `fetch` padrão em `App.test.tsx` por payload de `/api/v1/auth/me` para evitar `subjectId` indefinido em background nos 3 primeiros testes [frontend-web/src/App.test.tsx:70-75] — deferred, pre-existing
 
 
@@ -1272,5 +1272,5 @@ Todas as decisões abaixo foram aprovadas por Guilherme nos grupos 1 a 6. Não h
   summary: Adotar `SecurityLogSupport` em `OAuth2LoginSuccessHandler`, `AuthController` e `GlobalExceptionHandler` para sanitização uniforme de `method`, `uri` e `excecao`.
   evidence: Preexistente fora do recorte da Story 7.7 (cujo contrato proíbe alterar fluxo de sucesso OAuth2 e formatos externos de erro); `OAuth2LoginSuccessHandler:74-81`, `AuthController:117-127` e `GlobalExceptionHandler:39-61` mantêm helpers inline sem remoção de CRLF/parâmetros de matriz.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md`
-  summary: Evitar emissão duplicada de `Set-Cookie: AUREUS_SESSION` e atualizar `MDC[tenantId]` quando callback `/login/oauth2/code/google` chega com cookie expirado/inválido e obtém sucesso OAuth2.
-  evidence: Ao mover `JwtAuthenticationFilter` antes de `CsrfFilter` (`SecurityConfig:62`), um cookie `AUREUS_SESSION` expirado na requisição do callback bem-sucedido gera `Set-Cookie` de expiração antes do `Set-Cookie` do novo JWT em `OAuth2LoginSuccessHandler:65-72` e registra o `INFO` de sucesso ainda com `MDC[tenantId]=anon`.
+  summary: Atualizar `MDC[tenantId]` para o `usuarioId` autenticado no log `INFO` de `OAuth2LoginSuccessHandler` (`OAuth2LoginSuccessHandler:80-81`) após o isolamento do callback OAuth2 em `JwtAuthenticationFilter`.
+  evidence: Na revisão de 2026-11-27, o `Set-Cookie` duplicado e o `tenantId` alheio em falhas OAuth2 foram resolvidos em `JwtAuthenticationFilter` (isolando `/login/oauth2/code/**` da leitura/expiração de `AUREUS_SESSION`); permanece apenas o ajuste opcional em `OAuth2LoginSuccessHandler:80-81` (fora do recorte da Story 7.7 por regra `Ask First` sobre o fluxo de sucesso OAuth2), onde o `INFO` de sucesso ainda exibe `tenant:anon` no prefixo do `MDC` embora já registre `usuarioId={}`.

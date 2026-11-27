@@ -5,12 +5,10 @@ import java.util.List;
 import java.util.Map;
 import java.util.UUID;
 
-import org.hamcrest.Matcher;
 import org.junit.jupiter.api.DisplayName;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.slf4j.LoggerFactory;
-import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.actuate.endpoint.EndpointId;
 import org.springframework.boot.actuate.endpoint.web.ExposableWebEndpoint;
@@ -24,13 +22,9 @@ import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
-import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.security.oauth2.client.authentication.OAuth2AuthenticationToken;
 import org.springframework.security.oauth2.core.user.DefaultOAuth2User;
 import org.springframework.security.oauth2.core.user.OAuth2User;
-import org.springframework.security.test.web.support.WebTestUtils;
-import org.springframework.security.web.csrf.CookieCsrfTokenRepository;
-import org.springframework.security.web.csrf.CsrfTokenRepository;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
@@ -598,270 +592,6 @@ public class SecurityIT extends AbstractIntegrationTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    @DisplayName("Rejeição CSRF 403 anônima (ausente e inválida) deve logar WARN correlacionado com MDC tenant:anon, não vazar tokens e limpar contextos")
-    void rejeicaoCsrfAnonimaDeveLogarWarnComMdcELimparContextos(final CapturedOutput output) throws Exception {
-        executarComCookieCsrfTokenRepositoryReal(() -> {
-            final Logger securityLogger = (Logger) LoggerFactory.getLogger("com.guilhermepagio.aureus.backend.security");
-            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            appender.start();
-            securityLogger.addAppender(appender);
-            try {
-                // 1. CSRF ausente (sem cookie XSRF-TOKEN nem header)
-                mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"descricao\":\"Anon Sem CSRF\"}"))
-                        .andExpect(status().isForbidden());
-
-                assertContextosEMdcLimpos();
-
-                final List<ILoggingEvent> missingWarnings = appender.list.stream()
-                        .filter(e -> e.getLevel() == Level.WARN && e.getFormattedMessage().contains("status=403"))
-                        .toList();
-                assertThat(missingWarnings).hasSize(1);
-                final ILoggingEvent missingEvent = missingWarnings.get(0);
-                final String reqIdMissing = missingEvent.getMDCPropertyMap().get("requestId");
-                assertThat(reqIdMissing).isNotBlank().hasSize(8);
-                assertThat(missingEvent.getMDCPropertyMap()).containsEntry("tenantId", "anon");
-                assertThat(missingEvent.getFormattedMessage())
-                        .contains("status=403")
-                        .contains("method=POST")
-                        .contains("uri=" + ApiPaths.V1_CONTAS)
-                        .contains("resultado=acesso_negado")
-                        .contains("motivo=csrf_token_ausente")
-                        .contains("excecao=MissingCsrfTokenException");
-                assertThat(output.getAll()).contains("[req:" + reqIdMissing + " tenant:anon]");
-
-                // 2. CSRF inválido real (cookie XSRF-TOKEN presente, header X-XSRF-TOKEN divergente, sem .with(csrf()))
-                appender.list.clear();
-                final String secretCookieXsrf = "xsrf-cookie-secret-" + UUID.randomUUID();
-                final String secretHeaderXsrf = "xsrf-header-secret-" + UUID.randomUUID();
-                mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                        .cookie(new Cookie("XSRF-TOKEN", secretCookieXsrf))
-                        .header("X-XSRF-TOKEN", secretHeaderXsrf)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"descricao\":\"Anon CSRF Invalido\"}"))
-                        .andExpect(status().isForbidden());
-
-                assertContextosEMdcLimpos();
-
-                final List<ILoggingEvent> invalidWarnings = appender.list.stream()
-                        .filter(e -> e.getLevel() == Level.WARN && e.getFormattedMessage().contains("status=403"))
-                        .toList();
-                assertThat(invalidWarnings).hasSize(1);
-                final ILoggingEvent invalidEvent = invalidWarnings.get(0);
-                final String reqIdInvalid = invalidEvent.getMDCPropertyMap().get("requestId");
-                assertThat(reqIdInvalid).isNotBlank().hasSize(8);
-                assertThat(invalidEvent.getMDCPropertyMap()).containsEntry("tenantId", "anon");
-                assertThat(invalidEvent.getFormattedMessage())
-                        .contains("status=403")
-                        .contains("method=POST")
-                        .contains("uri=" + ApiPaths.V1_CONTAS)
-                        .contains("resultado=acesso_negado")
-                        .contains("motivo=csrf_token_invalido")
-                        .contains("excecao=InvalidCsrfTokenException");
-                assertThat(output.getAll())
-                        .contains("[req:" + reqIdInvalid + " tenant:anon]")
-                        .doesNotContain(secretCookieXsrf)
-                        .doesNotContain(secretHeaderXsrf);
-            } finally {
-                securityLogger.detachAppender(appender);
-                appender.stop();
-            }
-        });
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    @DisplayName("Rejeição CSRF 403 autenticada (ausente e inválida) em POST/PUT/DELETE deve logar WARN com tenantId real no MDC, sem mutação e sem vazar sessão")
-    void rejeicaoCsrfAutenticadaDeveLogarWarnComTenantRealNoMdc(final CapturedOutput output) throws Exception {
-        executarComCookieCsrfTokenRepositoryReal(() -> {
-            final String tenant = "42";
-            final Cookie sessionCookie = authCookie(tenant);
-            final String sessionToken = sessionCookie.getValue();
-            final String validXsrf = "xsrf-valid-" + UUID.randomUUID();
-
-            // Cria registro inicial via double-submit CSRF real para verificar ausência de mutação nas rejeições seguintes
-            final MvcResult createdResult = mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                    .cookie(sessionCookie, new Cookie("XSRF-TOKEN", validXsrf))
-                    .header("X-XSRF-TOKEN", validXsrf)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"descricao\":\"Conta Original 42\",\"observacoes\":\"Obs 42\"}"))
-                    .andExpect(status().isOk())
-                    .andReturn();
-            assertContextosEMdcLimpos();
-            final Long contaId = objectMapper.readValue(createdResult.getResponse().getContentAsString(), ContaResponseDTO.class).id();
-
-            final Logger securityLogger = (Logger) LoggerFactory.getLogger("com.guilhermepagio.aureus.backend.security");
-            final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-            appender.start();
-            securityLogger.addAppender(appender);
-            try {
-                mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                        .cookie(sessionCookie)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"descricao\":\"Auth Sem CSRF\"}"))
-                        .andExpect(status().isForbidden());
-                assertContextosEMdcLimpos();
-
-                mockMvc.perform(put(ApiPaths.V1_CONTAS + "/" + contaId)
-                        .cookie(sessionCookie)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"descricao\":\"Auth Put Sem CSRF\"}"))
-                        .andExpect(status().isForbidden());
-                assertContextosEMdcLimpos();
-
-                mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaId)
-                        .cookie(sessionCookie))
-                        .andExpect(status().isForbidden());
-                assertContextosEMdcLimpos();
-
-                final String secretCookieXsrf = "xsrf-auth-cookie-" + UUID.randomUUID();
-                final String secretHeaderXsrf = "xsrf-auth-header-" + UUID.randomUUID();
-                mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                        .cookie(sessionCookie, new Cookie("XSRF-TOKEN", secretCookieXsrf))
-                        .header("X-XSRF-TOKEN", secretHeaderXsrf)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content("{\"descricao\":\"Auth CSRF Invalido\"}"))
-                        .andExpect(status().isForbidden());
-                assertContextosEMdcLimpos();
-
-                final List<ILoggingEvent> warnings = appender.list.stream()
-                        .filter(e -> e.getLevel() == Level.WARN && e.getFormattedMessage().contains("status=403"))
-                        .toList();
-                assertThat(warnings).hasSize(4);
-
-                assertThat(warnings.get(0).getFormattedMessage())
-                        .contains("method=POST").contains("uri=" + ApiPaths.V1_CONTAS).contains("motivo=csrf_token_ausente");
-                assertThat(warnings.get(1).getFormattedMessage())
-                        .contains("method=PUT").contains("uri=" + ApiPaths.V1_CONTAS + "/" + contaId).contains("motivo=csrf_token_ausente");
-                assertThat(warnings.get(2).getFormattedMessage())
-                        .contains("method=DELETE").contains("uri=" + ApiPaths.V1_CONTAS + "/" + contaId).contains("motivo=csrf_token_ausente");
-                assertThat(warnings.get(3).getFormattedMessage())
-                        .contains("method=POST").contains("uri=" + ApiPaths.V1_CONTAS)
-                        .contains("motivo=csrf_token_invalido").contains("excecao=InvalidCsrfTokenException");
-
-                for (final ILoggingEvent ev : warnings) {
-                    final String reqId = ev.getMDCPropertyMap().get("requestId");
-                    assertThat(reqId).isNotBlank().hasSize(8);
-                    assertThat(ev.getMDCPropertyMap()).containsEntry("tenantId", tenant);
-                    assertThat(ev.getFormattedMessage())
-                            .doesNotContain(sessionToken)
-                            .doesNotContain(secretCookieXsrf)
-                            .doesNotContain(secretHeaderXsrf);
-                    assertThat(output.getAll()).contains("[req:" + reqId + " tenant:" + tenant + "]");
-                }
-                assertThat(output.getAll())
-                        .doesNotContain(sessionToken)
-                        .doesNotContain(secretCookieXsrf)
-                        .doesNotContain(secretHeaderXsrf);
-
-                // Garante ausência de mutação no banco após todas as rejeições CSRF 403
-                mockMvc.perform(get(ApiPaths.V1_CONTAS)
-                        .cookie(sessionCookie))
-                        .andExpect(status().isOk())
-                        .andExpect(jsonPath("$.length()").value(1))
-                        .andExpect(jsonPath("$[0].id").value(contaId))
-                        .andExpect(jsonPath("$[0].descricao").value("Conta Original 42"))
-                        .andExpect(jsonPath("$[0].observacoes").value("Obs 42"));
-                assertContextosEMdcLimpos();
-
-                // Limpeza do registro de teste com CSRF válido
-                mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaId)
-                        .cookie(sessionCookie, new Cookie("XSRF-TOKEN", validXsrf))
-                        .header("X-XSRF-TOKEN", validXsrf))
-                        .andExpect(status().isNoContent());
-                assertContextosEMdcLimpos();
-            } finally {
-                securityLogger.detachAppender(appender);
-                appender.stop();
-            }
-        });
-    }
-
-    @FunctionalInterface
-    private interface ThrowingAction {
-        void run() throws Exception;
-    }
-
-    private void executarComCookieCsrfTokenRepositoryReal(final ThrowingAction action) throws Exception {
-        final MockHttpServletRequest probeRequest = new MockHttpServletRequest(
-                mockMvc.getDispatcherServlet().getServletContext(), "POST", ApiPaths.V1_CONTAS);
-        final CsrfTokenRepository previous = WebTestUtils.getCsrfTokenRepository(probeRequest);
-        WebTestUtils.setCsrfTokenRepository(probeRequest, CookieCsrfTokenRepository.withHttpOnlyFalse());
-        try {
-            action.run();
-        } finally {
-            WebTestUtils.setCsrfTokenRepository(probeRequest, previous);
-        }
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
-    @DisplayName("Rejeição CSRF 403 com JWT expirado ou adulterado deve expirar cookie e correlacionar ambos os logs WARN com mesmo requestId e tenant:anon")
-    void rejeicaoCsrfComJwtInvalidoDeveCorrelacionarLogsComMesmoRequestId(final CapturedOutput output) throws Exception {
-        final Logger securityLogger = (Logger) LoggerFactory.getLogger("com.guilhermepagio.aureus.backend.security");
-        final ListAppender<ILoggingEvent> appender = new ListAppender<>();
-        appender.start();
-        securityLogger.addAppender(appender);
-        try {
-            final Cookie expiredCookie = expiredAuthCookie("user-expired-csrf");
-            mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                    .cookie(expiredCookie)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"descricao\":\"Expirado Sem CSRF\"}"))
-                    .andExpect(status().isForbidden())
-                    .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
-            assertContextosEMdcLimpos();
-
-            final List<ILoggingEvent> expiredWarnings = appender.list.stream()
-                    .filter(e -> e.getLevel() == Level.WARN)
-                    .toList();
-            assertThat(expiredWarnings).hasSize(2);
-            final String reqIdExpired = expiredWarnings.get(0).getMDCPropertyMap().get("requestId");
-            assertThat(reqIdExpired).isNotBlank().hasSize(8);
-            assertThat(expiredWarnings.get(0).getMDCPropertyMap()).containsEntry("tenantId", "anon");
-            assertThat(expiredWarnings.get(0).getFormattedMessage()).contains("motivo=token_expirado");
-            assertThat(expiredWarnings.get(1).getMDCPropertyMap())
-                    .containsEntry("requestId", reqIdExpired)
-                    .containsEntry("tenantId", "anon");
-            assertThat(expiredWarnings.get(1).getFormattedMessage()).contains("motivo=csrf_token_ausente");
-
-            appender.list.clear();
-            final Cookie invalidCookie = invalidAuthCookie();
-            mockMvc.perform(post(ApiPaths.V1_CONTAS)
-                    .cookie(invalidCookie)
-                    .contentType(MediaType.APPLICATION_JSON)
-                    .content("{\"descricao\":\"Adulterado Sem CSRF\"}"))
-                    .andExpect(status().isForbidden())
-                    .andExpect(header().stringValues(HttpHeaders.SET_COOKIE, hasItem(cookieSessaoExpirado(false))));
-            assertContextosEMdcLimpos();
-
-            final List<ILoggingEvent> invalidWarnings = appender.list.stream()
-                    .filter(e -> e.getLevel() == Level.WARN)
-                    .toList();
-            assertThat(invalidWarnings).hasSize(2);
-            final String reqIdInvalid = invalidWarnings.get(0).getMDCPropertyMap().get("requestId");
-            assertThat(reqIdInvalid).isNotBlank().hasSize(8);
-            assertThat(invalidWarnings.get(0).getMDCPropertyMap()).containsEntry("tenantId", "anon");
-            assertThat(invalidWarnings.get(0).getFormattedMessage()).contains("motivo=token_invalido");
-            assertThat(invalidWarnings.get(1).getMDCPropertyMap())
-                    .containsEntry("requestId", reqIdInvalid)
-                    .containsEntry("tenantId", "anon");
-            assertThat(invalidWarnings.get(1).getFormattedMessage()).contains("motivo=csrf_token_ausente");
-
-            assertThat(output.getAll())
-                    .contains("[req:" + reqIdExpired + " tenant:anon]")
-                    .contains("[req:" + reqIdInvalid + " tenant:anon]")
-                    .doesNotContain(expiredCookie.getValue())
-                    .doesNotContain(invalidCookie.getValue());
-        } finally {
-            securityLogger.detachAppender(appender);
-            appender.stop();
-        }
-    }
-
-    @Test
-    @ExtendWith(OutputCaptureExtension.class)
     @DisplayName("Falha OAuth2 no callback deve retornar 302 e logar WARN correlacionado com tenant:anon sem vazar code, state ou query string")
     void falhaOAuth2NoCallbackDeveLogarWarnCorrelacionadoSemVazarCodeOuState(final CapturedOutput output) throws Exception {
         final Logger securityLogger = (Logger) LoggerFactory.getLogger("com.guilhermepagio.aureus.backend.security");
@@ -1004,7 +734,7 @@ public class SecurityIT extends AbstractIntegrationTest {
 
     @Test
     @ExtendWith(OutputCaptureExtension.class)
-    @DisplayName("Acesso autenticado negado por AuthorizationFilter na camada de filtros deve retornar 403 e logar WARN correlacionado")
+    @DisplayName("Acesso autenticado negado por AuthorizationFilter na camada de filtros (GET e POST) deve retornar 403 e logar WARN correlacionado")
     void acessoNegadoPorAuthorizationFilterDeveLogarWarnCorrelacionado(final CapturedOutput output) throws Exception {
         final String tenant = "user-authz-403-" + UUID.randomUUID();
         final Logger securityLogger = (Logger) LoggerFactory.getLogger("com.guilhermepagio.aureus.backend.security");
@@ -1016,32 +746,95 @@ public class SecurityIT extends AbstractIntegrationTest {
                     .andExpect(status().isForbidden());
             assertContextosEMdcLimpos();
 
+            mockMvc.perform(post("/rota-inexistente").cookie(authCookie(tenant)).with(csrf()))
+                    .andExpect(status().isForbidden());
+            assertContextosEMdcLimpos();
+
             final List<ILoggingEvent> warnings = appender.list.stream()
                     .filter(e -> e.getLevel() == Level.WARN)
                     .toList();
-            assertThat(warnings).hasSize(1);
-            final ILoggingEvent deniedEvent = warnings.get(0);
-            final String reqId = deniedEvent.getMDCPropertyMap().get("requestId");
-            assertThat(reqId).isNotBlank().hasSize(8);
-            assertThat(deniedEvent.getMDCPropertyMap()).containsEntry("tenantId", tenant);
-            assertThat(deniedEvent.getFormattedMessage())
+            assertThat(warnings).hasSize(2);
+
+            final ILoggingEvent getDeniedEvent = warnings.get(0);
+            final String getReqId = getDeniedEvent.getMDCPropertyMap().get("requestId");
+            assertThat(getReqId).isNotBlank().hasSize(8);
+            assertThat(getDeniedEvent.getMDCPropertyMap()).containsEntry("tenantId", tenant);
+            assertThat(getDeniedEvent.getFormattedMessage())
                     .contains("status=403")
                     .contains("method=GET")
                     .contains("uri=/rota-inexistente")
                     .contains("resultado=acesso_negado")
                     .contains("motivo=acesso_negado_filtro");
-            assertThat(output.getAll()).contains("[req:" + reqId + " tenant:" + tenant + "]");
+
+            final ILoggingEvent postDeniedEvent = warnings.get(1);
+            final String postReqId = postDeniedEvent.getMDCPropertyMap().get("requestId");
+            assertThat(postReqId).isNotBlank().hasSize(8);
+            assertThat(postDeniedEvent.getMDCPropertyMap()).containsEntry("tenantId", tenant);
+            assertThat(postDeniedEvent.getFormattedMessage())
+                    .contains("status=403")
+                    .contains("method=POST")
+                    .contains("uri=/rota-inexistente")
+                    .contains("resultado=acesso_negado")
+                    .contains("motivo=acesso_negado_filtro");
+
+            assertThat(output.getAll())
+                    .contains("[req:" + getReqId + " tenant:" + tenant + "]")
+                    .contains("[req:" + postReqId + " tenant:" + tenant + "]");
         } finally {
             securityLogger.detachAppender(appender);
             appender.stop();
         }
     }
 
-    private void assertContextosEMdcLimpos() {
-        assertThat(TenantContext.getTenantId()).isNull();
-        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
-        assertThat(MDC.get("requestId")).isNull();
-        assertThat(MDC.get("tenantId")).isNull();
+    @Test
+    @ExtendWith(OutputCaptureExtension.class)
+    @DisplayName("Falha OAuth2 no callback com AUREUS_SESSION expirado ou válido deve manter tenant:anon e não emitir Set-Cookie de expiração")
+    void falhaOAuth2ComCookieSessaoExistenteDeveManterTenantAnonENaoEmitirSetCookieDeExpiracao(final CapturedOutput output)
+            throws Exception {
+        final Logger securityLogger = (Logger) LoggerFactory.getLogger("com.guilhermepagio.aureus.backend.security");
+        final ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        securityLogger.addAppender(appender);
+        try {
+            final Cookie expiredSession = expiredAuthCookie("user-expirado-oauth");
+            mockMvc.perform(get(ApiPaths.OAUTH2_GOOGLE_CALLBACK)
+                    .cookie(expiredSession)
+                    .param("error", "access_denied"))
+                    .andExpect(status().isFound())
+                    .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost:5173/login?error=true"))
+                    .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+            assertContextosEMdcLimpos();
+
+            final String previousUser = "user-anterior-oauth-" + UUID.randomUUID();
+            mockMvc.perform(get(ApiPaths.OAUTH2_GOOGLE_CALLBACK)
+                    .cookie(authCookie(previousUser))
+                    .param("error", "access_denied"))
+                    .andExpect(status().isFound())
+                    .andExpect(header().string(HttpHeaders.LOCATION, "http://localhost:5173/login?error=true"))
+                    .andExpect(header().doesNotExist(HttpHeaders.SET_COOKIE));
+            assertContextosEMdcLimpos();
+
+            final List<ILoggingEvent> warnings = appender.list.stream()
+                    .filter(e -> e.getLevel() == Level.WARN)
+                    .toList();
+            assertThat(warnings).hasSize(2);
+            for (final ILoggingEvent ev : warnings) {
+                final String reqId = ev.getMDCPropertyMap().get("requestId");
+                assertThat(reqId).isNotBlank().hasSize(8);
+                assertThat(ev.getMDCPropertyMap()).containsEntry("tenantId", "anon");
+                assertThat(ev.getFormattedMessage())
+                        .contains("status=302")
+                        .contains("resultado=falha_autenticacao")
+                        .doesNotContain("Token JWT rejeitado");
+                assertThat(output.getAll()).contains("[req:" + reqId + " tenant:anon]");
+            }
+            assertThat(output.getAll())
+                    .doesNotContain("tenant:" + previousUser)
+                    .doesNotContain(expiredSession.getValue());
+        } finally {
+            securityLogger.detachAppender(appender);
+            appender.stop();
+        }
     }
 
     private String extrairQueryParam(final String url, final String name) {
@@ -1070,17 +863,6 @@ public class SecurityIT extends AbstractIntegrationTest {
                 .andExpect(status().isUnauthorized());
         mockMvc.perform(request(method, path).cookie(authCookie(usuarioId)).with(csrf()))
                 .andExpect(status().isNotFound());
-    }
-
-    private Matcher<String> cookieSessaoExpirado(final boolean expectSecure) {
-        return allOf(
-                containsString("AUREUS_SESSION=;"),
-                containsString("Max-Age=0"),
-                containsString("Path=/"),
-                containsString("HttpOnly"),
-                containsString("SameSite=Lax"),
-                expectSecure ? containsString("; Secure") : not(containsString("; Secure"))
-        );
     }
 
     private Usuario criarUsuarioTeste() {

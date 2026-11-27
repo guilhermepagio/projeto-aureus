@@ -16,6 +16,7 @@ import org.springframework.security.authentication.InternalAuthenticationService
 import org.springframework.security.oauth2.core.OAuth2AuthenticationException;
 import org.springframework.security.oauth2.core.OAuth2Error;
 import org.springframework.security.oauth2.core.OAuth2ErrorCodes;
+import org.springframework.security.web.RedirectStrategy;
 
 import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 
@@ -26,6 +27,11 @@ import ch.qos.logback.core.read.ListAppender;
 import jakarta.servlet.ServletException;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 
 class OAuth2LoginFailureHandlerTest {
 
@@ -217,5 +223,60 @@ class OAuth2LoginFailureHandlerTest {
                 .contains("status=skipped_committed")
                 .contains("uri=" + ApiPaths.OAUTH2_GOOGLE_CALLBACK)
                 .doesNotContain("status=302");
+    }
+
+    @Test
+    @DisplayName("Deve normalizar espaços com barras, usar fallback para valor só com barras, guardar response nulo e respeitar limite de profundidade de causa")
+    void deveTratarNormalizacaoDeUrlResponseNuloProfundidadeECatchRedirect() throws IOException, ServletException {
+        final MockHttpServletRequest request = new MockHttpServletRequest("GET", ApiPaths.OAUTH2_GOOGLE_CALLBACK);
+
+        final OAuth2LoginFailureHandler handlerComEspacos = new OAuth2LoginFailureHandler("  https://app.aureus.com///  ");
+        final MockHttpServletResponse responseEspacos = new MockHttpServletResponse();
+        handlerComEspacos.onAuthenticationFailure(request, responseEspacos, new BadCredentialsException("Falha"));
+        assertThat(responseEspacos.getRedirectedUrl()).isEqualTo("https://app.aureus.com/login?error=true");
+
+        final OAuth2LoginFailureHandler handlerSoBarras = new OAuth2LoginFailureHandler(" /// ");
+        final MockHttpServletResponse responseSoBarras = new MockHttpServletResponse();
+        handlerSoBarras.onAuthenticationFailure(request, responseSoBarras, new BadCredentialsException("Falha"));
+        assertThat(responseSoBarras.getRedirectedUrl()).isEqualTo("http://localhost:5173/login?error=true");
+
+        // response == null e cadeia de causa acima de MAX_CAUSE_DEPTH (8)
+        Throwable profunda = new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.ACCESS_DENIED));
+        for (int i = 0; i < 8; i++) {
+            profunda = new RuntimeException("nivel-" + i, profunda);
+        }
+        handlerComEspacos.onAuthenticationFailure(
+                request,
+                null,
+                new InternalAuthenticationServiceException("topo", profunda));
+
+        // Falha de IO ao enviar redirect ainda deve emitir WARN estruturado antes de propagar
+        final RedirectStrategy failingRedirect = mock(RedirectStrategy.class);
+        doThrow(new IOException("broken-pipe-secreto")).when(failingRedirect).sendRedirect(any(), any(), anyString());
+        handlerComEspacos.setRedirectStrategy(failingRedirect);
+
+        assertThatThrownBy(() -> handlerComEspacos.onAuthenticationFailure(
+                request,
+                new MockHttpServletResponse(),
+                new OAuth2AuthenticationException(new OAuth2Error(OAuth2ErrorCodes.INVALID_REQUEST))))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("broken-pipe-secreto");
+
+        final List<ILoggingEvent> warnings = listAppender.list.stream()
+                .filter(e -> e.getLevel() == Level.WARN)
+                .toList();
+        assertThat(warnings).hasSize(4);
+
+        assertThat(warnings.get(2).getFormattedMessage())
+                .contains("status=skipped_invalid_context")
+                .contains("motivo=falha_autenticacao_oauth2")
+                .contains("excecao=InternalAuthenticationServiceException");
+
+        assertThat(warnings.get(3).getFormattedMessage())
+                .contains("status=erro_envio")
+                .contains("motivo=oauth2_invalid_request")
+                .contains("excecao=OAuth2AuthenticationException")
+                .contains("excecaoResposta=IOException")
+                .doesNotContain("broken-pipe-secreto");
     }
 }

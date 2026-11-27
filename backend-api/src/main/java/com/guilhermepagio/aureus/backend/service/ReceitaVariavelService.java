@@ -99,12 +99,8 @@ public class ReceitaVariavelService {
         receita.setObservacoes(dto.observacoes());
 
         final ReceitaVariavel salva = receitaVariavelRepository.saveAndFlush(receita);
-        final Long idSalvo = salva.getId();
-        final Long contaId = conta.getId();
-        final Long categoriaId = categoria.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=CRIAR id={} contaId={} categoriaId={}",
-                        idSalvo, contaId, categoriaId));
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaVariavel", "CRIAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -126,12 +122,8 @@ public class ReceitaVariavelService {
         existente.setObservacoes(dto.observacoes());
 
         final ReceitaVariavel salva = receitaVariavelRepository.saveAndFlush(existente);
-        final Long idSalvo = salva.getId();
-        final Long contaId = conta.getId();
-        final Long categoriaId = categoria.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=ATUALIZAR id={} contaId={} categoriaId={}",
-                        idSalvo, contaId, categoriaId));
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaVariavel", "ATUALIZAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -142,8 +134,7 @@ public class ReceitaVariavelService {
         }
         receitaVariavelRepository.deleteById(id);
         receitaVariavelRepository.flush();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=ReceitaVariavel operacao=EXCLUIR id={}", id));
+        TransactionAfterCommitExecutor.logFinanceiraExclusaoAfterCommit(log, "ReceitaVariavel", id);
         return true;
     }
 }

@@ -6,6 +6,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.concurrent.atomic.AtomicBoolean;
+import java.util.concurrent.atomic.AtomicInteger;
 import java.util.concurrent.atomic.AtomicReference;
 
 import org.junit.jupiter.api.AfterEach;
@@ -155,6 +156,37 @@ class TransactionAfterCommitExecutorTest {
         TransactionSynchronizationManager.clearSynchronization();
 
         assertThat(executed).isFalse();
+    }
+
+    @Test
+    @DisplayName("Deve isolar RuntimeException sem sincronização ativa, executar callback aninhado em afterCommit e resolver exceção anônima")
+    void deveIsolarRuntimeExceptionSemSincronizacaoEExecutarAninhado() {
+        MDC.put("requestId", "req-fallback");
+        MDC.put("tenantId", "tenant-fallback");
+
+        // 1. Sem sincronização ativa: RuntimeException anônima não deve vazar e deve logar tipo resolvido
+        final RuntimeException anonymousEx = new IllegalStateException("falha-fallback") {};
+        TransactionAfterCommitExecutor.executeAfterCommit(() -> {
+            throw anonymousEx;
+        });
+
+        assertThat(listAppender.list)
+                .anyMatch(e -> e.getLevel() == Level.ERROR
+                        && e.getFormattedMessage().contains("excecao=IllegalStateException")
+                        && "req-fallback".equals(e.getMDCPropertyMap().get("requestId"))
+                        && "tenant-fallback".equals(e.getMDCPropertyMap().get("tenantId")));
+
+        // 2. Chamada aninhada a executeAfterCommit dentro de afterCommit ativo deve executar imediatamente sem ser descartada
+        listAppender.list.clear();
+        TransactionSynchronizationManager.initSynchronization();
+        final AtomicInteger nestedCounter = new AtomicInteger(0);
+        TransactionAfterCommitExecutor.executeAfterCommit(() -> {
+            nestedCounter.incrementAndGet();
+            TransactionAfterCommitExecutor.executeAfterCommit(nestedCounter::incrementAndGet);
+        });
+
+        TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
+        assertThat(nestedCounter.get()).isEqualTo(2);
     }
 
     @Test

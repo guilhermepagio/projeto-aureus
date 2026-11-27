@@ -44,14 +44,27 @@ public class SecurityAccessDeniedHandler implements AccessDeniedHandler {
                 ? "Rejeição CSRF na camada de filtros"
                 : "Acesso negado na camada de filtros";
 
-        if (response == null || response.isCommitted()) {
+        if (request == null || response == null) {
+            log.warn(
+                    "{} ignorada: status=skipped_invalid_context method={} uri={} resultado=acesso_negado motivo={} excecao={}",
+                    logPrefix, method, uri, motivo, excecao);
+            return;
+        }
+        if (response.isCommitted()) {
             log.warn(
                     "{} ignorada: status=skipped_committed method={} uri={} resultado=acesso_negado motivo={} excecao={}",
                     logPrefix, method, uri, motivo, excecao);
             return;
         }
 
-        delegate.handle(request, response, accessDeniedException);
+        try {
+            delegate.handle(request, response, accessDeniedException);
+        } catch (final IOException | ServletException | RuntimeException ex) {
+            log.warn(
+                    "{} com falha ao enviar resposta: status=erro_envio method={} uri={} resultado=acesso_negado motivo={} excecao={} excecaoResposta={}",
+                    logPrefix, method, uri, motivo, excecao, SecurityLogSupport.resolveExceptionType(ex));
+            throw ex;
+        }
         log.warn(
                 "{}: status=403 method={} uri={} resultado=acesso_negado motivo={} excecao={}",
                 logPrefix, method, uri, motivo, excecao);

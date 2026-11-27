@@ -101,12 +101,8 @@ public class DespesaVariavelService {
         despesa.setObservacoes(dto.observacoes());
 
         final DespesaVariavel salva = despesaVariavelRepository.saveAndFlush(despesa);
-        final Long idSalvo = salva.getId();
-        final Long contaId = conta.getId();
-        final Long categoriaId = categoria.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=CRIAR id={} contaId={} categoriaId={}",
-                        idSalvo, contaId, categoriaId));
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "DespesaVariavel", "CRIAR", salva.getId(), conta.getId(), categoria.getId());
         return DespesaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -130,12 +126,8 @@ public class DespesaVariavelService {
         existente.setObservacoes(dto.observacoes());
 
         final DespesaVariavel salva = despesaVariavelRepository.saveAndFlush(existente);
-        final Long idSalvo = salva.getId();
-        final Long contaId = conta.getId();
-        final Long categoriaId = categoria.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=ATUALIZAR id={} contaId={} categoriaId={}",
-                        idSalvo, contaId, categoriaId));
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "DespesaVariavel", "ATUALIZAR", salva.getId(), conta.getId(), categoria.getId());
         return DespesaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -146,8 +138,7 @@ public class DespesaVariavelService {
         }
         despesaVariavelRepository.deleteById(id);
         despesaVariavelRepository.flush();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=DespesaVariavel operacao=EXCLUIR id={}", id));
+        TransactionAfterCommitExecutor.logFinanceiraExclusaoAfterCommit(log, "DespesaVariavel", id);
         return true;
     }
 }

@@ -88,12 +88,8 @@ public class ReceitaFixaService {
         receita.setDataInicio(dto.dataInicio());
 
         final ReceitaFixa salva = receitaFixaRepository.saveAndFlush(receita);
-        final Long idSalvo = salva.getId();
-        final Long contaId = conta.getId();
-        final Long categoriaId = categoria.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=CRIAR id={} contaId={} categoriaId={}",
-                        idSalvo, contaId, categoriaId));
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaFixa", "CRIAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaFixaResponseDTO.fromEntity(salva);
     }
 
@@ -113,12 +109,8 @@ public class ReceitaFixaService {
         existente.setDataInicio(dto.dataInicio());
 
         final ReceitaFixa salva = receitaFixaRepository.saveAndFlush(existente);
-        final Long idSalvo = salva.getId();
-        final Long contaId = conta.getId();
-        final Long categoriaId = categoria.getId();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=ATUALIZAR id={} contaId={} categoriaId={}",
-                        idSalvo, contaId, categoriaId));
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaFixa", "ATUALIZAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaFixaResponseDTO.fromEntity(salva);
     }
 
@@ -129,8 +121,7 @@ public class ReceitaFixaService {
         }
         receitaFixaRepository.deleteById(id);
         receitaFixaRepository.flush();
-        TransactionAfterCommitExecutor.executeAfterCommit(() ->
-                log.info("Operação financeira concluída: entidade=ReceitaFixa operacao=EXCLUIR id={}", id));
+        TransactionAfterCommitExecutor.logFinanceiraExclusaoAfterCommit(log, "ReceitaFixa", id);
         return true;
     }
 }

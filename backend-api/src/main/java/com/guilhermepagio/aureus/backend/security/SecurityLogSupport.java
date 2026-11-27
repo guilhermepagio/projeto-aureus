@@ -23,13 +23,14 @@ public final class SecurityLogSupport {
     }
 
     public static String resolveMethod(final HttpServletRequest request, final String fallback) {
-        final String sanitizedFallback = sanitizeAndTruncate(fallback, MAX_METHOD_LENGTH);
-        final String effectiveFallback = sanitizedFallback.isBlank() ? DEFAULT_METHOD : sanitizedFallback;
-        if (request == null) {
-            return effectiveFallback;
+        if (request != null) {
+            final String sanitized = sanitizeAndTruncate(request.getMethod(), MAX_METHOD_LENGTH);
+            if (!sanitized.isBlank()) {
+                return sanitized;
+            }
         }
-        final String sanitized = sanitizeAndTruncate(request.getMethod(), MAX_METHOD_LENGTH);
-        return sanitized.isBlank() ? effectiveFallback : sanitized;
+        final String sanitizedFallback = sanitizeAndTruncate(fallback, MAX_METHOD_LENGTH);
+        return sanitizedFallback.isBlank() ? DEFAULT_METHOD : sanitizedFallback;
     }
 
     public static String resolveUri(final HttpServletRequest request) {
@@ -37,13 +38,14 @@ public final class SecurityLogSupport {
     }
 
     public static String resolveUri(final HttpServletRequest request, final String fallback) {
-        final String sanitizedFallback = sanitizeUriValue(fallback);
-        final String effectiveFallback = sanitizedFallback.isBlank() ? DEFAULT_URI : sanitizedFallback;
-        if (request == null || request.getRequestURI() == null) {
-            return effectiveFallback;
+        if (request != null && request.getRequestURI() != null) {
+            final String sanitized = sanitizeUriValue(request.getRequestURI());
+            if (!sanitized.isBlank()) {
+                return sanitized;
+            }
         }
-        final String sanitized = sanitizeUriValue(request.getRequestURI());
-        return sanitized.isBlank() ? effectiveFallback : sanitized;
+        final String sanitizedFallback = sanitizeUriValue(fallback);
+        return sanitizedFallback.isBlank() ? DEFAULT_URI : sanitizedFallback;
     }
 
     public static String resolveExceptionType(final Throwable ex) {
@@ -92,12 +94,26 @@ public final class SecurityLogSupport {
             return "";
         }
         final StringBuilder sb = new StringBuilder(Math.min(value.length(), maxLength));
-        for (int i = 0; i < value.length() && sb.length() < maxLength; i++) {
-            final char ch = value.charAt(i);
-            if (!Character.isISOControl(ch) && !Character.isWhitespace(ch) && ch != '=') {
-                sb.append(ch);
+        for (int i = 0; i < value.length(); ) {
+            final int cp = value.codePointAt(i);
+            final int charCount = Character.charCount(cp);
+            i += charCount;
+            if (!isAllowedCodePoint(cp)) {
+                continue;
             }
+            if (sb.length() + charCount > maxLength) {
+                break;
+            }
+            sb.appendCodePoint(cp);
         }
         return sb.toString();
+    }
+
+    private static boolean isAllowedCodePoint(final int cp) {
+        return !Character.isISOControl(cp)
+                && !Character.isWhitespace(cp)
+                && !Character.isSpaceChar(cp)
+                && Character.getType(cp) != Character.FORMAT
+                && cp != '=';
     }
 }

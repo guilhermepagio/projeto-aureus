@@ -3,6 +3,7 @@ package com.guilhermepagio.aureus.backend.security;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
@@ -10,6 +11,7 @@ import static org.mockito.Mockito.when;
 
 import jakarta.servlet.http.HttpServletRequest;
 
+import java.io.IOException;
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.LocalDate;
@@ -1001,10 +1003,22 @@ class ContextAndMdcLifecycleTest {
 
         delegatingHandler.handle(genericReq, null, new AccessDeniedException("segredo-null-res"));
 
+        delegatingHandler.handle(null, new MockHttpServletResponse(), new AccessDeniedException("segredo-null-req"));
+
+        final AccessDeniedHandler throwingDelegate = mock(AccessDeniedHandler.class);
+        doThrow(new IOException("falha-io-secreta")).when(throwingDelegate).handle(any(), any(), any());
+        final SecurityAccessDeniedHandler throwingHandler = new SecurityAccessDeniedHandler(throwingDelegate);
+        assertThatThrownBy(() -> throwingHandler.handle(
+                genericReq,
+                new MockHttpServletResponse(),
+                new MissingCsrfTokenException("token-io-secreto")))
+                .isInstanceOf(IOException.class)
+                .hasMessageContaining("falha-io-secreta");
+
         final List<ILoggingEvent> delegateWarnings = listAppender.list.stream()
                 .filter(e -> e.getLevel() == Level.WARN)
                 .toList();
-        assertThat(delegateWarnings).hasSize(3);
+        assertThat(delegateWarnings).hasSize(5);
         assertThat(delegateWarnings.get(0).getFormattedMessage())
                 .contains("status=403")
                 .contains("motivo=csrf_rejeitado")
@@ -1016,10 +1030,106 @@ class ContextAndMdcLifecycleTest {
                 .doesNotContain("status=403")
                 .doesNotContain("segredo-csrf-generico");
         assertThat(delegateWarnings.get(2).getFormattedMessage())
-                .contains("status=skipped_committed")
+                .contains("status=skipped_invalid_context")
                 .contains("motivo=acesso_negado_filtro")
                 .doesNotContain("status=403")
                 .doesNotContain("segredo-null-res");
+        assertThat(delegateWarnings.get(3).getFormattedMessage())
+                .contains("status=skipped_invalid_context")
+                .contains("motivo=acesso_negado_filtro")
+                .doesNotContain("status=403")
+                .doesNotContain("segredo-null-req");
+        assertThat(delegateWarnings.get(4).getFormattedMessage())
+                .contains("status=erro_envio")
+                .contains("motivo=csrf_token_ausente")
+                .contains("excecao=MissingCsrfTokenException")
+                .contains("excecaoResposta=IOException")
+                .doesNotContain("token-io-secreto")
+                .doesNotContain("falha-io-secreta");
+    }
+
+    @Test
+    @DisplayName("JwtAuthenticationFilter deve sanitizar logs WARN/DEBUG, guardar response nulo/committed e isolar callback OAuth2")
+    void jwtAuthenticationFilterDeveSanitizarLogsGuardarResponseEIsolarCallbackOAuth2(final CapturedOutput output)
+            throws Exception {
+        final JwtUtil mockJwtUtil = mock(JwtUtil.class);
+        doThrow(new $ProxySimulatedException()).when(mockJwtUtil).validateToken("tok-anon-secreto");
+        final JwtAuthenticationFilter customFilter = new JwtAuthenticationFilter(mockJwtUtil);
+
+        // 1. WARN com método/URI sujos, exceção $ e response == null via doFilterInternal
+        final MockHttpServletRequest dirtyWarnReq = new MockHttpServletRequest(
+                "POST\r\n\u202E=\u00A0",
+                "/api/v1/contas;jsessionid=sid-secreto?token=qs-secreto#frag");
+        dirtyWarnReq.setCookies(new Cookie("AUREUS_SESSION", "tok-anon-secreto"));
+        customFilter.doFilterInternal(dirtyWarnReq, null, (req, res) -> {
+            assertThat(TenantContext.getTenantId()).isNull();
+            assertThat(MDC.get("tenantId")).isEqualTo("anon");
+        });
+        assertThat(MDC.get("requestId")).isNull();
+
+        // 2. WARN com response já committed não deve adicionar Set-Cookie
+        final MockHttpServletResponse committedRes = new MockHttpServletResponse();
+        committedRes.setCommitted(true);
+        customFilter.doFilter(dirtyWarnReq, committedRes, (req, res) -> {});
+        assertThat(committedRes.getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+
+        // 3. DEBUG (sem cookie) com método/URI sujos
+        final MockHttpServletRequest dirtyDebugReq = new MockHttpServletRequest(
+                "GET\u200B\u00A0=",
+                "/api/v1/categorias;matrix=secreto#frag");
+        customFilter.doFilter(dirtyDebugReq, new MockHttpServletResponse(), (req, res) -> {});
+
+        // 4. Callback OAuth2 com cookie inválido e com cookie válido: mantém MDC anon e não emite Set-Cookie nem WARN JWT
+        final List<ILoggingEvent> beforeOAuth = List.copyOf(listAppender.list);
+        listAppender.list.clear();
+
+        final MockHttpServletRequest oauthInvalidCookieReq = new MockHttpServletRequest(
+                "GET", ApiPaths.OAUTH2_GOOGLE_CALLBACK + ";jsessionid=123");
+        oauthInvalidCookieReq.setCookies(new Cookie("AUREUS_SESSION", "tok-anon-secreto"));
+        final MockHttpServletResponse oauthInvalidRes = new MockHttpServletResponse();
+        customFilter.doFilter(oauthInvalidCookieReq, oauthInvalidRes, (req, res) -> {
+            assertThat(TenantContext.getTenantId()).isNull();
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+            assertThat(MDC.get("tenantId")).isEqualTo("anon");
+            assertThat(MDC.get("requestId")).isNotBlank();
+        });
+        assertThat(oauthInvalidRes.getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+
+        final MockHttpServletRequest oauthValidCookieReq = new MockHttpServletRequest(
+                "GET", ApiPaths.OAUTH2_GOOGLE_CALLBACK);
+        oauthValidCookieReq.setCookies(new Cookie("AUREUS_SESSION", jwtUtil.generateToken("user-anterior-77")));
+        final MockHttpServletResponse oauthValidRes = new MockHttpServletResponse();
+        filter.doFilter(oauthValidCookieReq, oauthValidRes, (req, res) -> {
+            assertThat(TenantContext.getTenantId()).isNull();
+            assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+            assertThat(MDC.get("tenantId")).isEqualTo("anon");
+            assertThat(MDC.get("requestId")).isNotBlank();
+        });
+        assertThat(oauthValidRes.getHeaders(HttpHeaders.SET_COOKIE)).isEmpty();
+        assertThat(listAppender.list).isEmpty();
+        assertThat(TenantContext.getTenantId()).isNull();
+        assertThat(SecurityContextHolder.getContext().getAuthentication()).isNull();
+        assertThat(MDC.get("requestId")).isNull();
+        assertThat(MDC.get("tenantId")).isNull();
+
+        assertThat(beforeOAuth)
+                .anyMatch(e -> e.getLevel() == Level.WARN
+                        && e.getFormattedMessage().contains("method=POST")
+                        && e.getFormattedMessage().contains("uri=/api/v1/contas")
+                        && e.getFormattedMessage().contains("excecao=IllegalStateException")
+                        && !e.getFormattedMessage().contains("sid-secreto")
+                        && !e.getFormattedMessage().contains("qs-secreto")
+                        && !e.getFormattedMessage().contains("tok-anon-secreto"))
+                .anyMatch(e -> e.getLevel() == Level.DEBUG
+                        && e.getFormattedMessage().contains("method=GET")
+                        && e.getFormattedMessage().contains("uri=/api/v1/categorias")
+                        && e.getFormattedMessage().contains("motivo=cookie_ausente")
+                        && !e.getFormattedMessage().contains("matrix"));
+
+        assertThat(output.getAll())
+                .doesNotContain("sid-secreto")
+                .doesNotContain("qs-secreto")
+                .doesNotContain("tok-anon-secreto");
     }
 
     @Test
@@ -1059,6 +1169,18 @@ class ContextAndMdcLifecycleTest {
         assertThat(SecurityLogSupport.resolveMethod(longReq)).hasSize(SecurityLogSupport.MAX_METHOD_LENGTH);
         assertThat(SecurityLogSupport.resolveUri(longReq)).hasSize(SecurityLogSupport.MAX_URI_LENGTH);
 
+        final MockHttpServletRequest unicodeSpoofReq = new MockHttpServletRequest(
+                "POST\u00A0\u200B\u202E",
+                "/api/v1/contas\u00A0\u200B\u202E");
+        assertThat(SecurityLogSupport.resolveMethod(unicodeSpoofReq)).isEqualTo("POST");
+        assertThat(SecurityLogSupport.resolveUri(unicodeSpoofReq)).isEqualTo("/api/v1/contas");
+
+        final String surrogateAtBoundary = "M".repeat(SecurityLogSupport.MAX_METHOD_LENGTH - 1) + "\uD83D\uDE00Z";
+        final String sanitizedSurrogate = SecurityLogSupport.resolveMethod(
+                new MockHttpServletRequest(surrogateAtBoundary, "/"));
+        assertThat(sanitizedSurrogate).hasSize(SecurityLogSupport.MAX_METHOD_LENGTH - 1);
+        assertThat(Character.isHighSurrogate(sanitizedSurrogate.charAt(sanitizedSurrogate.length() - 1))).isFalse();
+
         final AccessDeniedException anonymousEx = new AccessDeniedException("msg") {};
         final AccessDeniedException nestedAnonymousEx = new AccessDeniedException("msg") {
             final AccessDeniedException inner = new AccessDeniedException("inner") {};
@@ -1081,34 +1203,124 @@ class ContextAndMdcLifecycleTest {
     }
 
     @Test
-    @DisplayName("Serviço deve aguardar afterCommit quando sincronização transacional estiver ativa e omitir INFO em rollback")
+    @DisplayName("Todos os 6 serviços devem aguardar afterCommit (criar/atualizar/excluir) com MDC e omitir INFO em rollback")
     void servicoDeveAguardarAfterCommitQuandoSincronizacaoAtiva() {
+        TenantContext.setTenantId("user-sync");
+
         final ContaRepository contaRepository = mock(ContaRepository.class);
-        when(contaRepository.save(any(Conta.class))).thenReturn(new Conta(55L, "Conta Sync", "Obs"));
+        final CategoriaRepository categoriaRepository = mock(CategoriaRepository.class);
+        final DespesaFixaRepository despesaFixaRepository = mock(DespesaFixaRepository.class);
+        final ReceitaFixaRepository receitaFixaRepository = mock(ReceitaFixaRepository.class);
+        final DespesaVariavelRepository despesaVariavelRepository = mock(DespesaVariavelRepository.class);
+        final ReceitaVariavelRepository receitaVariavelRepository = mock(ReceitaVariavelRepository.class);
+
+        final Conta conta = new Conta(55L, "Conta Sync", "Obs");
+        final Categoria categoria = new Categoria(66L, "Cat Sync", "Obs");
+        final DespesaFixa df = new DespesaFixa(101L, "DF Sync", new BigDecimal("10.00"), conta, categoria, "Obs", LocalDate.of(2026, 1, 1));
+        final ReceitaFixa rf = new ReceitaFixa(202L, "RF Sync", new BigDecimal("20.00"), conta, categoria, "Obs", LocalDate.of(2026, 1, 1));
+        final DespesaVariavel dv = new DespesaVariavel(303L, "DV Sync", "Loja", LocalDate.of(2026, 1, 2), new BigDecimal("30.00"), 1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1), categoria, conta, "Obs");
+        final ReceitaVariavel rv = new ReceitaVariavel(404L, "RV Sync", new BigDecimal("40.00"), 1, LocalDate.of(2026, 1, 1), LocalDate.of(2026, 1, 1), categoria, conta, "Obs");
+
+        when(contaRepository.save(any(Conta.class))).thenReturn(conta);
+        when(contaRepository.findById(55L)).thenReturn(Optional.of(conta));
+        when(contaRepository.existsById(55L)).thenReturn(true);
+        when(contaRepository.findOwnerUsuarioId(55L)).thenReturn(Optional.of("user-sync"));
+
+        when(categoriaRepository.save(any(Categoria.class))).thenReturn(categoria);
+        when(categoriaRepository.findById(66L)).thenReturn(Optional.of(categoria));
+        when(categoriaRepository.existsById(66L)).thenReturn(true);
+        when(categoriaRepository.findOwnerUsuarioId(66L)).thenReturn(Optional.of("user-sync"));
+
+        when(despesaFixaRepository.saveAndFlush(any(DespesaFixa.class))).thenReturn(df);
+        when(despesaFixaRepository.findById(101L)).thenReturn(Optional.of(df));
+        when(despesaFixaRepository.existsById(101L)).thenReturn(true);
+
+        when(receitaFixaRepository.saveAndFlush(any(ReceitaFixa.class))).thenReturn(rf);
+        when(receitaFixaRepository.findById(202L)).thenReturn(Optional.of(rf));
+        when(receitaFixaRepository.existsById(202L)).thenReturn(true);
+
+        when(despesaVariavelRepository.saveAndFlush(any(DespesaVariavel.class))).thenReturn(dv);
+        when(despesaVariavelRepository.findById(303L)).thenReturn(Optional.of(dv));
+        when(despesaVariavelRepository.existsById(303L)).thenReturn(true);
+
+        when(receitaVariavelRepository.saveAndFlush(any(ReceitaVariavel.class))).thenReturn(rv);
+        when(receitaVariavelRepository.findById(404L)).thenReturn(Optional.of(rv));
+        when(receitaVariavelRepository.existsById(404L)).thenReturn(true);
+
         final ContaService contaService = new ContaService(contaRepository);
+        final CategoriaService categoriaService = new CategoriaService(categoriaRepository);
+        final DespesaFixaService despesaFixaService = new DespesaFixaService(despesaFixaRepository, contaRepository, categoriaRepository);
+        final ReceitaFixaService receitaFixaService = new ReceitaFixaService(receitaFixaRepository, contaRepository, categoriaRepository);
+        final DespesaVariavelService despesaVariavelService = new DespesaVariavelService(despesaVariavelRepository, contaRepository, categoriaRepository);
+        final ReceitaVariavelService receitaVariavelService = new ReceitaVariavelService(receitaVariavelRepository, contaRepository, categoriaRepository);
+
+        final ContaRequestDTO contaDto = new ContaRequestDTO("Conta Sync", "Obs");
+        final CategoriaRequestDTO catDto = new CategoriaRequestDTO("Cat Sync", "Obs");
+        final DespesaFixaRequestDTO dfDto = new DespesaFixaRequestDTO("DF Sync", new BigDecimal("10.00"), new IdReferenceDTO(55L), new IdReferenceDTO(66L), "Obs", LocalDate.of(2026, 1, 1));
+        final ReceitaFixaRequestDTO rfDto = new ReceitaFixaRequestDTO("RF Sync", new BigDecimal("20.00"), new IdReferenceDTO(55L), new IdReferenceDTO(66L), "Obs", LocalDate.of(2026, 1, 1));
+        final DespesaVariavelRequestDTO dvDto = new DespesaVariavelRequestDTO("DV Sync", "Loja", LocalDate.of(2026, 1, 2), new BigDecimal("30.00"), 1, LocalDate.of(2026, 1, 1), new IdReferenceDTO(55L), new IdReferenceDTO(66L), "Obs");
+        final ReceitaVariavelRequestDTO rvDto = new ReceitaVariavelRequestDTO("RV Sync", new BigDecimal("40.00"), 1, LocalDate.of(2026, 1, 1), new IdReferenceDTO(55L), new IdReferenceDTO(66L), "Obs");
 
         MDC.put("requestId", "req-sync");
         MDC.put("tenantId", "user-sync");
         TransactionSynchronizationManager.initSynchronization();
 
-        contaService.criar(new ContaRequestDTO("Conta Sync", "Obs"));
+        contaService.criar(contaDto);
+        contaService.atualizar(55L, contaDto);
+        contaService.excluir(55L);
+        categoriaService.criar(catDto);
+        categoriaService.atualizar(66L, catDto);
+        categoriaService.excluir(66L);
+        despesaFixaService.criar(dfDto);
+        despesaFixaService.atualizar(101L, dfDto);
+        despesaFixaService.excluir(101L);
+        receitaFixaService.criar(rfDto);
+        receitaFixaService.atualizar(202L, rfDto);
+        receitaFixaService.excluir(202L);
+        despesaVariavelService.criar(dvDto);
+        despesaVariavelService.atualizar(303L, dvDto);
+        despesaVariavelService.excluir(303L);
+        receitaVariavelService.criar(rvDto);
+        receitaVariavelService.atualizar(404L, rvDto);
+        receitaVariavelService.excluir(404L);
 
         assertThat(listAppender.list).isEmpty();
 
         TransactionSynchronizationManager.getSynchronizations().forEach(TransactionSynchronization::afterCommit);
         TransactionSynchronizationManager.clearSynchronization();
 
-        assertThat(listAppender.list)
-                .hasSize(1)
-                .anyMatch(e -> e.getLevel() == Level.INFO
-                        && e.getFormattedMessage().contains("entidade=Conta operacao=CRIAR id=55")
-                        && "req-sync".equals(e.getMDCPropertyMap().get("requestId"))
-                        && "user-sync".equals(e.getMDCPropertyMap().get("tenantId")));
+        assertThat(listAppender.list).hasSize(18);
+        for (final String entidade : List.of("Conta", "Categoria", "DespesaFixa", "ReceitaFixa", "DespesaVariavel", "ReceitaVariavel")) {
+            for (final String operacao : List.of("CRIAR", "ATUALIZAR", "EXCLUIR")) {
+                assertThat(listAppender.list)
+                        .anyMatch(e -> e.getLevel() == Level.INFO
+                                && e.getFormattedMessage().contains("entidade=" + entidade + " operacao=" + operacao)
+                                && "req-sync".equals(e.getMDCPropertyMap().get("requestId"))
+                                && "user-sync".equals(e.getMDCPropertyMap().get("tenantId")));
+            }
+        }
 
-        // Caminho de rollback na sincronização manual não deve emitir INFO
+        // Caminho de rollback na sincronização manual para os 6 serviços não deve emitir INFO
         listAppender.list.clear();
         TransactionSynchronizationManager.initSynchronization();
-        contaService.criar(new ContaRequestDTO("Conta Rollback", "Obs"));
+        contaService.criar(contaDto);
+        contaService.atualizar(55L, contaDto);
+        contaService.excluir(55L);
+        categoriaService.criar(catDto);
+        categoriaService.atualizar(66L, catDto);
+        categoriaService.excluir(66L);
+        despesaFixaService.criar(dfDto);
+        despesaFixaService.atualizar(101L, dfDto);
+        despesaFixaService.excluir(101L);
+        receitaFixaService.criar(rfDto);
+        receitaFixaService.atualizar(202L, rfDto);
+        receitaFixaService.excluir(202L);
+        despesaVariavelService.criar(dvDto);
+        despesaVariavelService.atualizar(303L, dvDto);
+        despesaVariavelService.excluir(303L);
+        receitaVariavelService.criar(rvDto);
+        receitaVariavelService.atualizar(404L, rvDto);
+        receitaVariavelService.excluir(404L);
         assertThat(listAppender.list).isEmpty();
 
         TransactionSynchronizationManager.getSynchronizations()
