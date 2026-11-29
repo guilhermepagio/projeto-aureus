@@ -1,12 +1,13 @@
 import ActionMenu from '../../components/ui/ActionMenu';
 import React, { useState } from 'react';
-import { useDespesasFixas, type DespesaFixa } from '../../hooks/useDespesasFixas';
+import { useDespesasFixas, useDeleteDespesaFixa, type DespesaFixa } from '../../hooks/useDespesasFixas';
 import DespesaFixaFormModal from './components/DespesaFixaFormModal';
-import DeleteConfirmModal from './components/DeleteConfirmModal';
+import DeleteConfirmModal from '../../components/ui/DeleteConfirmModal';
 import EmptyState from '../../components/ui/EmptyState';
 
 const DespesasFixasPage: React.FC = () => {
   const { data: despesas, isLoading, isError } = useDespesasFixas();
+  const deleteMutation = useDeleteDespesaFixa();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedDespesa, setSelectedDespesa] = useState<DespesaFixa | null>(null);
@@ -132,7 +133,19 @@ const DespesasFixasPage: React.FC = () => {
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        despesaToDelete={selectedDespesa}
+        title="Excluir Despesa Fixa"
+        itemArticleAndLabel="a despesa fixa"
+        itemDescription={selectedDespesa?.descricao}
+        onConfirm={() => {
+          if (selectedDespesa) {
+            deleteMutation.mutate(selectedDespesa.id, {
+              onSuccess: () => setIsDeleteModalOpen(false),
+            });
+          }
+        }}
+        onReset={deleteMutation.reset}
+        isPending={deleteMutation.isPending}
+        errorMessage={deleteMutation.isError ? deleteMutation.error?.message : null}
       />
     </div>
   );

@@ -2,8 +2,9 @@
  * @vitest-environment jsdom
  */
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { render, screen, fireEvent, cleanup, waitFor } from '@testing-library/react';
 import React, { useState } from 'react';
+import { QueryClient, QueryClientProvider, QueryErrorResetBoundary, useQuery } from '@tanstack/react-query';
 import { ErrorBoundary } from './ErrorBoundary';
 
 describe('ErrorBoundary', () => {
@@ -171,5 +172,59 @@ describe('ErrorBoundary', () => {
 
     expect(throwingOnError).toHaveBeenCalled();
     expect(screen.getByText('Ops! Algo deu errado')).toBeDefined();
+  });
+
+  it('deve limpar estado de erro do QueryErrorResetBoundary e cache de query ao acionar Tentar Novamente', async () => {
+    const queryClient = new QueryClient({
+      defaultOptions: {
+        queries: {
+          retry: false,
+        },
+      },
+    });
+    let attempts = 0;
+
+    const QueryConsumer = () => {
+      const { data } = useQuery({
+        queryKey: ['error-boundary-recovery'],
+        queryFn: async () => {
+          attempts += 1;
+          if (attempts === 1) {
+            throw new Error('Dado inválido na primeira tentativa');
+          }
+          return 'Dados recuperados';
+        },
+        throwOnError: true,
+      });
+      return <div>{data}</div>;
+    };
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <QueryErrorResetBoundary>
+          {({ reset }) => (
+            <ErrorBoundary
+              onReset={() => {
+                reset();
+                queryClient.resetQueries();
+              }}
+            >
+              <QueryConsumer />
+            </ErrorBoundary>
+          )}
+        </QueryErrorResetBoundary>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect(screen.getByText('Dado inválido na primeira tentativa')).toBeDefined();
+    });
+
+    fireEvent.click(screen.getByRole('button', { name: /tentar novamente/i }));
+
+    await waitFor(() => {
+      expect(screen.getByText('Dados recuperados')).toBeDefined();
+    });
+    expect(attempts).toBe(2);
   });
 });

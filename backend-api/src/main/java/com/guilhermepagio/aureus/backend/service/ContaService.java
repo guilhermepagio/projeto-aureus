@@ -13,9 +13,11 @@ import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
 import com.guilhermepagio.aureus.backend.repository.ContaRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ContaService {
 
     private final ContaRepository contaRepository;
@@ -38,6 +40,7 @@ public class ContaService {
         conta.setDescricao(dto.descricao());
         conta.setObservacoes(dto.observacoes());
         final Conta salva = contaRepository.save(conta);
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Conta", "CRIAR", salva.getId());
         return ContaResponseDTO.fromEntity(salva);
     }
 
@@ -48,6 +51,7 @@ public class ContaService {
         conta.setDescricao(dto.descricao());
         conta.setObservacoes(dto.observacoes());
         final Conta salva = contaRepository.save(conta);
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Conta", "ATUALIZAR", salva.getId());
         return ContaResponseDTO.fromEntity(salva);
     }
 
@@ -58,6 +62,7 @@ public class ContaService {
         }
         contaRepository.deleteById(id);
         contaRepository.flush();
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Conta", "EXCLUIR", id);
         return true;
     }
 }

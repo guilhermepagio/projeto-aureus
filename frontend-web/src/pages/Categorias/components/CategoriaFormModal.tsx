@@ -1,6 +1,8 @@
 import React, { useState, useEffect } from 'react';
 import Modal from '../../../components/ui/Modal';
 import { useCreateCategoria, useUpdateCategoria, type Categoria } from '../../../hooks/useCategorias';
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey';
+import { useFormSubmissionSession } from '../../../hooks/useFormSubmissionSession';
 
 interface CategoriaFormModalProps {
   isOpen: boolean;
@@ -15,6 +17,9 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
 
   const createMutation = useCreateCategoria();
   const updateMutation = useUpdateCategoria();
+  const scope = categoriaToEdit?.id ?? null;
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(isOpen, scope);
+  const { canClose, beginSubmission } = useFormSubmissionSession(isOpen, scope);
 
   useEffect(() => {
     if (isOpen) {
@@ -29,45 +34,92 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
     }
   }, [isOpen, categoriaToEdit]);
 
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
+  const handleRequestClose = () => {
+    if (!canClose(isPending)) {
+      return;
+    }
+    onClose();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (!canClose(isPending)) {
+      return;
+    }
     if (!descricao.trim()) {
       setError('A descrição é obrigatória.');
       return;
     }
 
-    if (categoriaToEdit) {
-      updateMutation.mutate(
-        { id: categoriaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
-        { 
-          onSuccess: () => onClose(),
-          onError: (err) => setError(err.message)
-        }
-      );
-    } else {
-      createMutation.mutate(
-        { descricao: descricao.trim(), observacoes: observacoes.trim() },
-        { 
-          onSuccess: () => onClose(),
-          onError: (err) => setError(err.message)
-        }
-      );
+    const submission = beginSubmission(isPending);
+    if (!submission) {
+      return;
+    }
+    try {
+      if (categoriaToEdit) {
+        updateMutation.mutate(
+          { id: categoriaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
+          {
+            onSuccess: () => {
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
+              onClose();
+            },
+            onError: (err) => {
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
+              setError(err.message);
+            },
+            onSettled: () => {
+              submission.finish();
+            },
+          }
+        );
+      } else {
+        const idempotencyKey = getKey();
+        createMutation.mutate(
+          {
+            data: { descricao: descricao.trim(), observacoes: observacoes.trim() },
+            idempotencyKey,
+          },
+          {
+            onSuccess: () => {
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
+              handleSuccess(idempotencyKey);
+              onClose();
+            },
+            onError: (err) => {
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
+              handleError(err, idempotencyKey);
+              setError(err.message);
+            },
+            onSettled: () => {
+              submission.finish();
+            },
+          }
+        );
+      }
+    } catch (err) {
+      submission.finish();
+      throw err;
     }
   };
-
-  const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title={categoriaToEdit ? 'Editar Categoria' : 'Nova Categoria'}
       disableClose={isPending}
       maxWidth="max-w-lg"
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="descricao" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="categoria-descricao" className="block text-sm font-medium text-gray-700">
             Descrição *
           </label>
           <input
@@ -76,8 +128,14 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
             autoFocus
             value={descricao}
             onChange={(e) => {
-              setDescricao(e.target.value);
-              if (error && e.target.value.trim()) setError('');
+              const nextValue = e.target.value;
+              if (nextValue !== descricao) {
+                setDescricao(nextValue);
+                if (nextValue.trim() !== descricao.trim()) {
+                  onFieldChange();
+                }
+              }
+              if (error && nextValue.trim()) setError('');
             }}
             onBlur={(e) => {
               if (!e.target.value.trim()) setError('A descrição é obrigatória.');
@@ -87,7 +145,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
             placeholder="Ex: Alimentação, Transporte, Salário"
             maxLength={20}
           />
-          {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="mt-1 text-sm text-red-600">{error}</p>}
         </div>
 
         <div>
@@ -97,7 +155,15 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
           <textarea
             id="observacoes"
             value={observacoes}
-            onChange={(e) => setObservacoes(e.target.value)}
+            onChange={(e) => {
+              const nextValue = e.target.value;
+              if (nextValue !== observacoes) {
+                setObservacoes(nextValue);
+                if (nextValue.trim() !== observacoes.trim()) {
+                  onFieldChange();
+                }
+              }
+            }}
             disabled={isPending}
             rows={12}
             className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-600 focus:ring-blue-600 sm:text-sm p-2 border disabled:opacity-50 disabled:bg-gray-100 resize-none overflow-y-auto"
@@ -108,7 +174,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
         <div className="flex justify-end space-x-3 mt-6">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             className="cursor-pointer px-4 h-8 inline-flex items-center justify-center text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none"
             disabled={isPending}
           >

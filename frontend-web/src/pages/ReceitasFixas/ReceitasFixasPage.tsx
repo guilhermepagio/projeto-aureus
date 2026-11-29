@@ -1,12 +1,13 @@
 import ActionMenu from '../../components/ui/ActionMenu';
 import React, { useState } from 'react';
-import { useReceitasFixas, type ReceitaFixa } from '../../hooks/useReceitasFixas';
+import { useReceitasFixas, useDeleteReceitaFixa, type ReceitaFixa } from '../../hooks/useReceitasFixas';
 import ReceitaFixaFormModal from './components/ReceitaFixaFormModal';
-import DeleteConfirmModal from './components/DeleteConfirmModal';
+import DeleteConfirmModal from '../../components/ui/DeleteConfirmModal';
 import EmptyState from '../../components/ui/EmptyState';
 
 const ReceitasFixasPage: React.FC = () => {
   const { data: receitas, isLoading, isError } = useReceitasFixas();
+  const deleteMutation = useDeleteReceitaFixa();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedReceita, setSelectedReceita] = useState<ReceitaFixa | null>(null);
@@ -132,7 +133,19 @@ const ReceitasFixasPage: React.FC = () => {
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        receitaToDelete={selectedReceita}
+        title="Excluir Receita Fixa"
+        itemArticleAndLabel="a receita fixa"
+        itemDescription={selectedReceita?.descricao}
+        onConfirm={() => {
+          if (selectedReceita) {
+            deleteMutation.mutate(selectedReceita.id, {
+              onSuccess: () => setIsDeleteModalOpen(false),
+            });
+          }
+        }}
+        onReset={deleteMutation.reset}
+        isPending={deleteMutation.isPending}
+        errorMessage={deleteMutation.isError ? deleteMutation.error?.message : null}
       />
     </div>
   );

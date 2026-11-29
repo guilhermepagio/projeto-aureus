@@ -76,7 +76,7 @@ public class ConsolidacaoControllerTest {
         when(consolidacaoService.calcularConsolidacaoPorConta("usuario1", "2024-01"))
                 .thenReturn(new ConsolidacaoPorContaDTO(Collections.emptyList(), Collections.emptyList()));
 
-        mockMvc.perform(get("/api/consolidacao/por-conta")
+        mockMvc.perform(get(ApiPaths.V1_CONSOLIDACAO_POR_CONTA)
                 .param("mesAno", "2024-01"))
                 .andExpect(status().isOk());
 
@@ -88,7 +88,7 @@ public class ConsolidacaoControllerTest {
         when(consolidacaoService.calcularConsolidacaoPorConta("usuario1", "2024-01"))
                 .thenReturn(new ConsolidacaoPorContaDTO(Collections.emptyList(), Collections.emptyList(), new BigDecimal("150.00")));
 
-        mockMvc.perform(get("/api/consolidacao/por-conta")
+        mockMvc.perform(get(ApiPaths.V1_CONSOLIDACAO_POR_CONTA)
                 .param("mesAno", "2024-01"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.saldoHistoricoPreGrade").value(150.00));
@@ -122,7 +122,7 @@ public class ConsolidacaoControllerTest {
         when(consolidacaoService.calcularConsolidacaoPorConta("usuario1", "2024-01"))
                 .thenReturn(new ConsolidacaoPorContaDTO(Collections.emptyList(), Collections.emptyList()));
 
-        mockMvc.perform(get("/api/consolidacao/por-conta")
+        mockMvc.perform(get(ApiPaths.V1_CONSOLIDACAO_POR_CONTA)
                 .param("mesAno", "2024-01"))
                 .andExpect(status().isOk());
 
@@ -134,7 +134,7 @@ public class ConsolidacaoControllerTest {
         when(consolidacaoService.calcularConsolidacaoPorCategoria("usuario1", "2024-01"))
                 .thenReturn(new ConsolidacaoPorCategoriaDTO(Collections.emptyList()));
 
-        mockMvc.perform(get("/api/consolidacao/por-categoria")
+        mockMvc.perform(get(ApiPaths.V1_CONSOLIDACAO_POR_CATEGORIA)
                 .param("mesAno", "2024-01"))
                 .andExpect(status().isOk());
 

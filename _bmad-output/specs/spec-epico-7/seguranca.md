@@ -8,7 +8,7 @@ Companion de `SPEC.md`, derivado do recorte final aprovado. Os critérios abaixo
 
 - **SEG-01:** Inventariar as rotas públicas necessárias e registrar allowlist explícita, incluindo início/callback OAuth e política do Actuator. Decidir quais endpoints operacionais ficam públicos, protegidos ou indisponíveis; não presumir exposição de todos eles.
 - **SEG-02:** Restringir o fallback conforme essa política, verificando chamadas anônimas/autenticadas à API, a rotas fora da allowlist e aos endpoints operacionais selecionados. Não aplicar `denyAll` indiscriminadamente sobre rotas OAuth legítimas.
-- **SEG-03:** Demonstrar que início/callback OAuth continuam alcançáveis, `/api/auth/me` anônimo responde 401 e logout mantém seu contrato com CSRF. A allowlist não deve tornar dados financeiros públicos nem dispensar CSRF em mutações.
+- **SEG-03:** Demonstrar que início/callback OAuth continuam alcançáveis, `/api/auth/me` anônimo responde 401 e logout mantém seu contrato com CSRF. A allowlist não deve tornar dados financeiros públicos nem dispensar CSRF em mutações. *(Nota de supersessão — Story 7.6 / CAP-11: com o corte direto para `/api/v1`, as rotas ativas passam a ser `/api/v1/auth/me` e `/api/v1/auth/logout`, preservando `204` com CSRF no logout; `GET /api/v1/auth/me` também retorna `401` e expira o cookie `AUREUS_SESSION` quando o principal é não numérico ou o usuário não existe no banco.)*
 
 **Decisão pendente:** Q-1. A história precisa definir a política antes de implementar a restrição; a evidência do aceite deve identificar as rotas verificadas.
 
@@ -68,8 +68,8 @@ Renovação automática não foi aprovada. Refresh token, tabela de sessões ou 
 
 Os caminhos abaixo são relativos à raiz do repositório e localizam a evidência estática; o futuro aceite precisa registrar revisão e resultados efetivamente executados.
 
-- Backend: `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/{SecurityConfig,OAuth2LoginSuccessHandler,JwtAuthenticationFilter,CurrentTenantIdentifierResolverImpl}.java`, `controller/AuthController.java` no mesmo pacote base e `backend-api/src/main/resources/application.yaml`.
-- Frontend: `frontend-web/src/components/Header/Header.tsx`, `frontend-web/src/App.tsx`, `frontend-web/src/services/apiClient.ts`.
+- Backend: `backend-api/src/main/java/com/guilhermepagio/aureus/backend/security/{SecurityConfig,OAuth2LoginSuccessHandler,JwtAuthenticationFilter,CurrentTenantIdentifierResolverImpl}.java`, `controller/{ApiPaths,AuthController}.java` no mesmo pacote base e `backend-api/src/main/resources/application.yaml`.
+- Frontend: `frontend-web/src/components/Header/Header.tsx`, `frontend-web/src/components/Login/Login.tsx`, `frontend-web/src/App.tsx`, `frontend-web/src/services/{apiClient,apiEndpoints}.ts`.
 - Testes existentes: `backend-api/src/test/java/com/guilhermepagio/aureus/backend/security/SecurityIT.java` e `backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/{MultiTenancyIT,RestContractAndIntegrityIT}.java`.
 
 Cada história aplica também o protocolo de atualização/encerramento de `rastreabilidade.md`.

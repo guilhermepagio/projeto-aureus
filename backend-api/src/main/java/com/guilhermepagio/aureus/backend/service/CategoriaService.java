@@ -13,9 +13,11 @@ import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
 import com.guilhermepagio.aureus.backend.repository.CategoriaRepository;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class CategoriaService {
 
     private final CategoriaRepository categoriaRepository;
@@ -38,6 +40,7 @@ public class CategoriaService {
         categoria.setDescricao(dto.descricao());
         categoria.setObservacoes(dto.observacoes());
         final Categoria salva = categoriaRepository.save(categoria);
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Categoria", "CRIAR", salva.getId());
         return CategoriaResponseDTO.fromEntity(salva);
     }
 
@@ -48,6 +51,7 @@ public class CategoriaService {
         categoria.setDescricao(dto.descricao());
         categoria.setObservacoes(dto.observacoes());
         final Categoria salva = categoriaRepository.save(categoria);
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Categoria", "ATUALIZAR", salva.getId());
         return CategoriaResponseDTO.fromEntity(salva);
     }
 
@@ -58,6 +62,7 @@ public class CategoriaService {
         }
         categoriaRepository.deleteById(id);
         categoriaRepository.flush();
+        TransactionAfterCommitExecutor.logCadastroAfterCommit(log, "Categoria", "EXCLUIR", id);
         return true;
     }
 }

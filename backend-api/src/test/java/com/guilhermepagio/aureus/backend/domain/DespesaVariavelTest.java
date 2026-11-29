@@ -115,4 +115,20 @@ class DespesaVariavelTest {
         assertEquals(conta, despesa.getConta());
         assertEquals("Compras do mês", despesa.getObservacoes());
     }
+
+    @Test
+    @DisplayName("Deve normalizar dataInicio para dia 1 e preencher dataFim via MovimentacaoParcelada")
+    void deveNormalizarPeriodoParcelamento() {
+        DespesaVariavel despesa = new DespesaVariavel();
+        despesa.setDataInicio(LocalDate.of(2024, 3, 18));
+        despesa.setQuantidadeParcelas(4);
+        despesa.normalizarPeriodoParcelamento();
+
+        assertEquals(LocalDate.of(2024, 3, 1), despesa.getDataInicio());
+        assertEquals(LocalDate.of(2024, 6, 1), despesa.getDataFim());
+
+        despesa.setQuantidadeParcelas(0);
+        despesa.normalizarPeriodoParcelamento();
+        assertNull(despesa.getDataFim());
+    }
 }

@@ -19,9 +19,11 @@ import com.guilhermepagio.aureus.backend.repository.DespesaVariavelRepository;
 import com.guilhermepagio.aureus.backend.security.TenantContext;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class DespesaVariavelService {
 
     private final DespesaVariavelRepository despesaVariavelRepository;
@@ -40,15 +42,6 @@ public class DespesaVariavelService {
         return despesaVariavelRepository.findById(id).map(DespesaVariavelResponseDTO::fromEntity);
     }
 
-    private void preencherDataFim(final DespesaVariavel despesaVariavel) {
-        if (despesaVariavel.getDataInicio() != null && despesaVariavel.getQuantidadeParcelas() != null && despesaVariavel.getQuantidadeParcelas() > 0) {
-            despesaVariavel.setDataInicio(despesaVariavel.getDataInicio().withDayOfMonth(1));
-            despesaVariavel.setDataFim(despesaVariavel.getUltimaParcela());
-        } else {
-            despesaVariavel.setDataFim(null);
-        }
-    }
-
     private Conta validarEObterConta(final Long contaId) {
         if (contaId == null) {
             throw new ResourceNotFoundException("Conta não encontrada: null");
@@ -57,6 +50,8 @@ public class DespesaVariavelService {
                 .orElseThrow(() -> new ResourceNotFoundException("Conta não encontrada: " + contaId));
         final String currentTenant = TenantContext.getTenantId();
         if (currentTenant == null || !ownerUsuarioId.equals(currentTenant)) {
+            log.warn("Rejeição de titularidade: entidade=DespesaVariavel operacao=VALIDAR_CONTA contaId={} motivo=tenant_incompativel",
+                    contaId);
             throw new AccessDeniedException("Acesso negado: a conta informada não pertence ao usuário autenticado");
         }
         return contaRepository.findById(contaId)
@@ -71,6 +66,8 @@ public class DespesaVariavelService {
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada: " + categoriaId));
         final String currentTenant = TenantContext.getTenantId();
         if (currentTenant == null || !ownerUsuarioId.equals(currentTenant)) {
+            log.warn("Rejeição de titularidade: entidade=DespesaVariavel operacao=VALIDAR_CATEGORIA categoriaId={} motivo=tenant_incompativel",
+                    categoriaId);
             throw new AccessDeniedException("Acesso negado: a categoria informada não pertence ao usuário autenticado");
         }
         return categoriaRepository.findById(categoriaId)
@@ -89,12 +86,14 @@ public class DespesaVariavelService {
         despesa.setValorParcela(dto.valorParcela());
         despesa.setQuantidadeParcelas(dto.quantidadeParcelas());
         despesa.setDataInicio(dto.dataInicio());
-        preencherDataFim(despesa);
+        despesa.normalizarPeriodoParcelamento();
         despesa.setConta(conta);
         despesa.setCategoria(categoria);
         despesa.setObservacoes(dto.observacoes());
 
         final DespesaVariavel salva = despesaVariavelRepository.saveAndFlush(despesa);
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "DespesaVariavel", "CRIAR", salva.getId(), conta.getId(), categoria.getId());
         return DespesaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -112,12 +111,14 @@ public class DespesaVariavelService {
         existente.setValorParcela(dto.valorParcela());
         existente.setQuantidadeParcelas(dto.quantidadeParcelas());
         existente.setDataInicio(dto.dataInicio());
-        preencherDataFim(existente);
+        existente.normalizarPeriodoParcelamento();
         existente.setConta(conta);
         existente.setCategoria(categoria);
         existente.setObservacoes(dto.observacoes());
 
         final DespesaVariavel salva = despesaVariavelRepository.saveAndFlush(existente);
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "DespesaVariavel", "ATUALIZAR", salva.getId(), conta.getId(), categoria.getId());
         return DespesaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -128,6 +129,7 @@ public class DespesaVariavelService {
         }
         despesaVariavelRepository.deleteById(id);
         despesaVariavelRepository.flush();
+        TransactionAfterCommitExecutor.logFinanceiraExclusaoAfterCommit(log, "DespesaVariavel", id);
         return true;
     }
 }

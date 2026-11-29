@@ -4,7 +4,8 @@ import { useQueryClient } from '@tanstack/react-query';
 import { useAuthStore } from '../../store/authStore';
 import toast from 'react-hot-toast';
 import { Landmark, Tags, LogOut } from 'lucide-react';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, ApiError } from '../../services/apiClient';
+import { API_ENDPOINTS } from '../../services/apiEndpoints';
 
 interface HeaderProps {
   children?: React.ReactNode;
@@ -24,10 +25,15 @@ const Header: React.FC<HeaderProps> = ({ children }) => {
     if (isLoggingOut) return;
     setIsLoggingOut(true);
     try {
-      await apiClient.post('/api/auth/logout');
-    } catch {
-      toast.error('Sessão encerrada localmente. (Erro de rede)');
+      await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, undefined, { skipUnauthorizedHandler: true });
+    } catch (err) {
+      if (err instanceof ApiError && err.status > 0) {
+        toast.error(`Sessão encerrada localmente. (Erro HTTP ${err.status})`);
+      } else {
+        toast.error('Sessão encerrada localmente. (Erro de rede)');
+      }
     } finally {
+      await queryClient.cancelQueries();
       queryClient.clear();
       logout();
       setIsLoggingOut(false);

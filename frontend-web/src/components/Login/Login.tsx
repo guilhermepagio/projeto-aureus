@@ -1,11 +1,12 @@
 import React, { useEffect } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
+import { API_ENDPOINTS } from '../../services/apiEndpoints';
 const Login: React.FC = () => {
     const { isAuthenticated, isLoading } = useAuthStore();
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     useEffect(() => {
         if (!isLoading && isAuthenticated) {
@@ -16,11 +17,14 @@ const Login: React.FC = () => {
     useEffect(() => {
         if (searchParams.get('error')) {
             toast.error('Autorização falhou ou foi cancelada.');
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('error');
+            setSearchParams(nextParams, { replace: true });
         }
-    }, [searchParams]);
+    }, [searchParams, setSearchParams]);
 
     const handleLogin = () => {
-        window.location.href = '/api/oauth2/authorization/google';
+        window.location.href = API_ENDPOINTS.OAUTH2.GOOGLE_LOGIN;
     };
 
     if (isLoading) {
@@ -29,7 +33,6 @@ const Login: React.FC = () => {
 
     return (
         <div className="flex justify-center items-center min-h-screen bg-[#f5f5f5]">
-            <Toaster position="top-right" />
             <div className="bg-surface p-8 rounded-md shadow-md text-center w-full max-w-[400px]">
                 <h1 className="text-primary text-[2rem] mb-2">Aureus</h1>
                 <p className="text-[#666666] mb-8">Acesse sua conta para continuar</p>

@@ -1,52 +1,54 @@
 package com.guilhermepagio.aureus.backend.controller;
 
 import java.util.List;
+import java.util.Optional;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaFixaResponseDTO;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.DespesaFixaService;
 
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @RestController
-@RequestMapping("/api/despesas-fixas")
-@RequiredArgsConstructor
-public class DespesaFixaController {
+@RequestMapping(ApiPaths.V1_DESPESAS_FIXAS)
+public class DespesaFixaController extends AbstractIdempotentCrudController<DespesaFixaRequestDTO, DespesaFixaResponseDTO> {
 
     private final DespesaFixaService despesaFixaService;
 
-    @GetMapping
-    public List<DespesaFixaResponseDTO> listar() {
+    public DespesaFixaController(final DespesaFixaService despesaFixaService, final IdempotencyService idempotencyService) {
+        super(idempotencyService, ApiPaths.V1_DESPESAS_FIXAS, "DespesaFixa", "Despesa fixa não encontrada");
+        this.despesaFixaService = despesaFixaService;
+    }
+
+    @Override
+    protected List<DespesaFixaResponseDTO> doListar() {
         return despesaFixaService.listar();
     }
 
-    @PostMapping
-    public ResponseEntity<DespesaFixaResponseDTO> criar(final @Valid @RequestBody DespesaFixaRequestDTO dto) {
-        return ResponseEntity.ok(despesaFixaService.criar(dto));
+    @Override
+    protected Optional<DespesaFixaResponseDTO> doBuscarPorId(final Long id) {
+        return despesaFixaService.buscarPorId(id);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<DespesaFixaResponseDTO> atualizar(final @PathVariable Long id, final @Valid @RequestBody DespesaFixaRequestDTO dto) {
-        return ResponseEntity.ok(despesaFixaService.atualizar(id, dto));
+    @Override
+    protected DespesaFixaResponseDTO doCriar(final DespesaFixaRequestDTO dto) {
+        return despesaFixaService.criar(dto);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(final @PathVariable Long id) {
-        final boolean excluido = despesaFixaService.excluir(id);
-        if (!excluido) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.noContent().build();
+    @Override
+    protected DespesaFixaResponseDTO doAtualizar(final Long id, final DespesaFixaRequestDTO dto) {
+        return despesaFixaService.atualizar(id, dto);
+    }
+
+    @Override
+    protected boolean doExcluir(final Long id) {
+        return despesaFixaService.excluir(id);
+    }
+
+    @Override
+    protected Long extractId(final DespesaFixaResponseDTO response) {
+        return response.id();
     }
 }

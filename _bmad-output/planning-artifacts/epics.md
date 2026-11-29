@@ -154,6 +154,9 @@ FR48: Epic 7 - Isolamento de Contexto, Correlação MDC e Logs Estruturados de T
 FR49: Epic 7 - Tratamento de Sessão Inválida (401 em Uso) e Limpeza de Estado Privado no Logout
 FR50: Epic 7 - Migração Flyway V2 (Índices de Tenant Obrigatórios e Redundâncias) e Avaliação de Índices/FKs
 FR51: Epic 7 - Investigações Técnicas de Segurança e Desempenho
+FR52: Epic 7 - Versionamento Direto da API de Negócio e Sessão (`/api/v1`) Preservando OAuth2
+FR53: Epic 7 - Observabilidade Complementar (Cobertura de Rejeições CSRF 403 e Falha OAuth, Correlação MDC Pré-CsrfFilter e Emissão de Sucesso Operacional Pós-Commit)
+FR54: Epic 7 - Idempotência nos 6 POSTs de Negócio em `/api/v1` com `Idempotency-Key` Isolada por Tenant e Ciclo de Chave no Frontend
 
 ## Epic List
 
@@ -163,7 +166,7 @@ FR51: Epic 7 - Investigações Técnicas de Segurança e Desempenho
 * **Epic 4: Consolidação e Projeção Mensal (Painel de 24 Meses)** — Matriz analítica de projeção de 24 meses com subtotais por conta, despesas por categoria (R$ e %), resumo mensal, saldo histórico acumulado e navegação por Swipe mobile.
 * **Epic 5: Saneamento Arquitetural e Resolução de Débitos Técnicos (Hardening)** — Resolução definitiva dos débitos técnicos acumulados: Service Layer e DTOs Records no backend, `@RestControllerAdvice` global, validação de propriedade multi-tenant em relacionamentos, índices de banco, cliente HTTP centralizado no frontend e abstração compartilhada de formulários (DRY).
 * **Epic 6: Testes Automatizados e Qualidade Contínua (Testing Strategy)** — Suíte robusta de testes em 3 camadas sobre a base saneada (Unitários Backend com JUnit 5/Mockito, Integração com Testcontainers e Failsafe, e Componentes Frontend com Vitest), complementada por pipeline unificado e documentação canônica.
-* **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho e instrumentação de observabilidade: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, e investigações técnicas reproduzíveis de sessão e banco de dados.
+* **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho, instrumentação de observabilidade e preparação técnica V1: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, investigações técnicas reproduzíveis de sessão e banco de dados, e extensão V1 em sequência (`7.6 → 7.7 → 7.8`): corte direto para `/api/v1` preservando OAuth2, observabilidade complementar (CSRF 403, falha OAuth, `MDC` pré-`CsrfFilter` e emissão de sucesso operacional apenas após commit transacional) e idempotência nos 6 `POST`s de negócio com `Idempotency-Key` e ciclo de chave no frontend.
 
 ---
 
@@ -575,7 +578,7 @@ So that qualquer desenvolvedor compreenda a arquitetura de testes, consiga rodar
 
 ## Epic 7: Segurança, Desempenho e Observabilidade da Aplicação
 
-Consolidar as garantias operacionais de segurança, desempenho e observabilidade do Aureus a partir do contrato canônico `_bmad-output/specs/spec-epico-7/SPEC.md`: restringir o fallback de autorização à allowlist pública explícita, validar atributos de cookies e matriz residual de CSRF/vínculos cruzados, instrumentar correlação por requisição (`MDC`) e logs estruturados sem vazamento de dados sensíveis, limpar o estado privado do frontend ao detectar `401` em uso ou falha de rede no logout, garantir índices de `usuario_id` em todas as tabelas filtradas por `TenantContext` via migração Flyway V2 e produzir relatórios reproduzíveis para as investigações técnicas de segurança e banco de dados.
+Consolidar as garantias operacionais de segurança, desempenho e observabilidade do Aureus a partir do contrato canônico `_bmad-output/specs/spec-epico-7/SPEC.md` (e sua extensão V1 a partir de `_bmad-output/implementation-artifacts/retomada-v1-pendencias-tecnicas-2026-11-14.md`): restringir o fallback de autorização à allowlist pública explícita, validar atributos de cookies e matriz residual de CSRF/vínculos cruzados, instrumentar correlação por requisição (`MDC`) e logs estruturados sem vazamento de dados sensíveis, limpar o estado privado do frontend ao detectar `401` em uso ou falha de rede no logout, garantir índices de `usuario_id` em todas as tabelas filtradas por `TenantContext` via migração Flyway V2, produzir relatórios reproduzíveis para as investigações técnicas e executar em sequência (`7.6 → 7.7 → 7.8`) as histórias técnicas de preparação da V1: corte direto de rotas de negócio e sessão para `/api/v1` (preservando OAuth2 fora de `/v1`), observabilidade complementar (cobertura de CSRF 403 e falha OAuth, `MDC` pré-`CsrfFilter` e emissão de sucesso operacional somente após commit transacional, suprindo a necessidade de auditoria da V1 sem tabela dedicada no banco) e idempotência nos 6 `POST`s de negócio com `Idempotency-Key` isolada por tenant e ciclo de chave no `frontend-web`.
 
 ### Story 7.1: Hardening de Autorização, Cookies de Sessão e Matriz Residual CSRF/Multi-Tenancy (Backend)
 
@@ -667,5 +670,96 @@ So that qualquer decisão futura de mudança arquitetural ou otimização de con
 - **Investigações `DW-117`, `DW-147` e `DW-153`:** medição de volume/bytes/latência das listagens preservando opções completas dos seletores (`PERF-12`), contagem de SQL real no caminho completo dos DTOs que acessam descrição/observações LAZY de conta/categoria (`PERF-13`), e medição de custo da validação de propriedade + `findById` com prioridade menor preservando contratos `403`/`404` (`PERF-14`)
 - Respeito estrito ao limite investigativo: não aplicar refatorações de código/queries não autorizadas nesta história nem encerrar `A10` como implementação concluída sem decisão explícita; atualizar `DW-2`, `DW-160`, `DW-139`, `DW-117`, `DW-147`, `DW-153` em `deferred-work.md` e `A10` em `sprint-status.yaml` antes de marcar a história como `done`
 
+---
 
+### Story 7.6: Migração Direta de Rotas da API de Negócio e Sessão (`/api/v1`) Preservando OAuth2
+
+As a equipe de engenharia preparando o Aureus V1 desktop,
+I want migrar diretamente todos os recursos de negócio e os endpoints de sessão (`/api/v1/auth/me` e `/api/v1/auth/logout`) para o prefixo `/api/v1`, mantendo OAuth2 fora de `/v1` e eliminando duplicação de literais de rota no backend e no frontend,
+So that a V1 tenha contrato versionado estável desde a largada, preservando o fluxo Google OAuth2 já homologado e permitindo evoluir para `/api/v2` sem compatibilidade legada.
+
+**Acceptance Criteria:**
+
+**Given** os 7 controllers de negócio (`ContaController`, `CategoriaController`, `DespesaFixaController`, `DespesaVariavelController`, `ReceitaFixaController`, `ReceitaVariavelController`, `ConsolidacaoController`) e o `AuthController`,
+**When** uma requisição válida autenticada (ou pública permitida para `GET /api/v1/auth/me` e `POST /api/v1/auth/logout`) é enviada para `/api/v1/...`,
+**Then** os recursos de negócio respondem pelos novos caminhos versionados mantendo integralmente status HTTP, payloads de resposta e formato `ApiErrorResponse` (e `ConsolidacaoController` preserva `/por-conta` e `/por-categoria` sob `/api/v1/consolidacao`), enquanto `AuthController` retorna `204 No Content` expirando `AUREUS_SESSION` no logout e `401` expirando `AUREUS_SESSION` em `/api/v1/auth/me` para sessão ausente, principal inválido/não canônico ou usuário inexistente (`DW-177`),
+**And** caminhos e prefixos compartilhados no backend estão centralizados em constantes Java estáticas de compilação (`ApiPaths`) reutilizadas por `@RequestMapping`, `SecurityConfig`, logs/fallbacks do `AuthController` e testes unitários sem contexto Spring.
+
+**Given** a decisão de corte direto e a preservação das rotas OAuth2 fora de `/v1`,
+**When** requisições atingem `/api/oauth2/authorization/**`, `/login/oauth2/code/**`, `/actuator/health` ou `/error`,
+**Then** os endpoints OAuth2 e operacionais permanecem inalterados e acessíveis conforme a política vigente,
+**And** requisições às rotas antigas aposentadas (`/api/contas`, `/api/categorias`, `/api/despesas-fixas`, `/api/despesas-variaveis`, `/api/receitas-fixas`, `/api/receitas-variaveis`, `/api/consolidacao/**`, `/api/auth/me`, `/api/auth/logout`) são rejeitadas pela cadeia padrão (`401` anônima, `403` em mutação sem CSRF, `404` autenticada GET ou com CSRF válido) sem manter aliases paralelos.
+
+**Given** o `frontend-web` consumindo o backend via proxy `/api`,
+**When** o usuário autentica, consulta sessão inicial (`/api/v1/auth/me`), navega pelas telas de negócio ou executa logout (`/api/v1/auth/logout`),
+**Then** todas as chamadas aos 8 hooks de negócio e aos endpoints de sessão usam o módulo centralizado de endpoints `/api/v1/...`, enquanto `Login.tsx` mantém `/api/oauth2/authorization/google` sem `/v1`,
+**And** os testes unitários e de integração do backend (unitários + Failsafe IT) e os testes Vitest do frontend (incluindo verificação explícita das URIs `/api/v1/...` chamadas por todos os 8 hooks) passam integralmente após o corte.
+
+**Escopo e limites da extensão V1 (`CAP-11`):**
+- **Escopo rastreado:** `CAP-11`, `DW-177`, `DW-178` | **Action items:** `nenhum`
+- Não incluir nesta história trilha de auditoria persistente, MDC/observabilidade pré-`CsrfFilter`, tabela/fluxo de idempotência (`Idempotency-Key`), nem alterações dos itens `A10` e `A13`.
+
+---
+
+### Story 7.7: Observabilidade Complementar — Cobertura de Rejeições CSRF 403 e Falha OAuth, Correlação MDC Pré-CsrfFilter e Emissão de Sucesso Operacional Pós-Commit (Backend)
+
+As a Desenvolvedor / Operador do Sistema preparando o Aureus V1,
+I want garantir que o `MDC` (`requestId` e `tenantId`) seja populado antes do `CsrfFilter` e do filtro de callback OAuth2, registrar em log estruturado as rejeições CSRF `403` e as falhas de login OAuth2, e emitir os logs `INFO` de sucesso das operações mutantes nos 6 serviços de negócio somente após a confirmação do commit transacional no PostgreSQL,
+So that nenhuma rejeição de segurança na cadeia de filtros saia sem correlação ou rastro de diagnóstico e nenhum log operacional de criação, atualização ou exclusão afirme sucesso caso a transação sofra rollback, suprindo integralmente a rastreabilidade operacional da V1 sem necessidade de tabela de auditoria separada no banco.
+
+**Acceptance Criteria:**
+
+**Given** uma requisição mutante (`POST`, `PUT` ou `DELETE` em `/api/v1/...`) sem token CSRF válido ou uma tentativa de autenticação OAuth2 que falha no callback (`/login/oauth2/code/google`),
+**When** o `CsrfFilter` rejeita a requisição com `403 Forbidden` ou o `OAuth2LoginFailureHandler` trata a falha de autenticação e redireciona para `<app.frontend.url>/login?error=true`,
+**Then** o `MDC` já está populado com `requestId` (e `tenantId` resolvido ou `"anon"`) antes da execução do `CsrfFilter` e do `OAuth2LoginAuthenticationFilter`, sendo limpo integralmente em bloco `finally` ao término da requisição junto com `TenantContext` e `SecurityContextHolder`,
+**And** a rejeição CSRF `403` e a falha OAuth2 produzem eventos `WARN` estruturados contendo rota/URI, método HTTP, status/resultado e motivo técnico seguro (sem expor tokens JWT, códigos/states OAuth2, cookies `AUREUS_SESSION`/`XSRF-TOKEN` ou dados pessoais de perfil), comprovados por testes automatizados unitários e de integração (`OBS-06`, `OBS-07`).
+
+**Given** os 6 serviços de negócio com operações mutantes (`ContaService`, `CategoriaService`, `DespesaFixaService`, `DespesaVariavelService`, `ReceitaFixaService`, `ReceitaVariavelService`),
+**When** uma operação `criar`, `atualizar` ou `excluir` é executada dentro de uma transação `@Transactional`,
+**Then** o evento `INFO` de operação concluída (`entidade`, `operacao=CRIAR|ATUALIZAR|EXCLUIR`, `id` e, nas movimentações, `contaId` e `categoriaId`) é emitido exclusivamente após a confirmação do commit transacional (`afterCommit`), preservando `requestId` e `tenantId` no `MDC` no momento do disparo (`OBS-08`),
+**And** caso a transação sofra rollback (por exemplo, `DataIntegrityViolationException` ao excluir conta/categoria vinculada ou falha antes/durante o commit), nenhum log `INFO` de sucesso operacional é emitido para aquela tentativa, registrando-se apenas o log de erro/rejeição correspondente no `GlobalExceptionHandler`.
+
+**Escopo, dependências e limites da extensão V1 (`CAP-12`):**
+- **Ordem e dependências:** Depende da conclusão da **Story 7.6** (`/api/v1` e `ApiPaths` ativos); precede a **Story 7.8** (`Idempotency-Key`), que se apoia no contrato de log pós-commit.
+- **Escopo rastreado:** `CAP-12` (`OBS-06` a `OBS-08`) | **DW vinculados:** `nenhum` | **Action items:** `epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e`
+- Atualizar obrigatoriamente `epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e` para `done` em `_bmad-output/implementation-artifacts/sprint-status.yaml` com data ISO, evidência e revisão antes de marcar a história como `done`.
+- Não criar tabela de auditoria no banco (descartada por decisão de escopo em 2026-11-16 em favor dos logs estruturados de `CAP-10` + `CAP-12`), nem incluir idempotência (`Story 7.8`) ou alterações de `A10`/`A13`.
+
+---
+
+### Story 7.8: Idempotência nos 6 POSTs de Negócio em `/api/v1` com `Idempotency-Key` e Ciclo de Chave no Frontend
+
+As a Usuário do Aureus e equipe de engenharia preparando a V1,
+I want exigir e validar o cabeçalho `Idempotency-Key` nos 6 endpoints `POST` de criação sob `/api/v1` com controle persistente isolado por tenant no backend e ciclo determinístico de geração/reuso de UUID no `frontend-web`,
+So that reenvios após oscilação de rede ou timeout na criação de contas, categorias, despesas ou receitas nunca dupliquem lançamentos financeiros nem exponham ou retenham valores monetários na tabela de idempotência.
+
+**Acceptance Criteria:**
+
+**Given** os 6 endpoints `POST` de negócio (`/api/v1/contas`, `/api/v1/categorias`, `/api/v1/despesas-fixas`, `/api/v1/despesas-variaveis`, `/api/v1/receitas-fixas`, `/api/v1/receitas-variaveis`),
+**When** uma requisição `POST` autenticada com CSRF válido chega sem o cabeçalho `Idempotency-Key`, com valor em branco ou com valor que não seja um UUID válido,
+**Then** o backend rejeita a requisição com `400 Bad Request` no formato padrão `ApiErrorResponse` antes de criar qualquer registro,
+**And** `POST /api/v1/auth/logout`, todos os endpoints `GET`, `PUT /api/v1/{recurso}/{id}` e `DELETE /api/v1/{recurso}/{id}` permanecem isentos de `Idempotency-Key` (mantendo a idempotência natural HTTP, onde `PUT` aplica o estado enviado e o segundo `DELETE` continua respondendo `404 Not Found`).
+
+**Given** uma requisição `POST` válida em um dos 6 endpoints de negócio com `Idempotency-Key` em formato UUID e migração incremental Flyway `V3` aplicada (mantendo `V1` e `V2` imutáveis),
+**When** a chave composta `(usuario_id, metodo, rota, idempotency_key)` ainda não existe (ou seu registro anterior já expirou conforme o TTL parametrizado em `application.yaml`, padrão `24h`),
+**Then** o backend registra a operação sob a chave composta isolada por tenant com hash SHA-256 canônico do corpo da requisição (`request_hash`), executa a criação e, ao concluir com sucesso, grava apenas o tipo e o `id` técnico do recurso criado (`recurso_tipo`, `recurso_id`) e os carimbos UTC (`criado_em`, `expira_em = criado_em + ttl`) sem persistir payload JSON, valores monetários, descrições ou observações na tabela de idempotência,
+**And** caso a execução original falhe (validação `400`, vínculo recusado `403`/`404` ou erro `500`), a chave não fica retida como concluída, permitindo nova tentativa corrigida.
+
+**Given** uma chave composta `(usuario_id, metodo, rota, idempotency_key)` já registrada e dentro da janela de validade configurada para o mesmo tenant,
+**When** o cliente reenvia a requisição,
+**Then** o backend aplica a semântica IETF do `Idempotency-Key`:
+- se o `request_hash` for idêntico e a primeira requisição já tiver concluído, não cria novo registro, consulta o recurso atual (`recurso_id`) do próprio tenant e retorna `200 OK` com seu `ResponseDTO` (ou `404 Not Found` se o recurso tiver sido excluído nesse meio-tempo), emitindo log `INFO` específico de replay sem disparar novo log de criação e sem expor o valor bruto da `Idempotency-Key` nos logs (`OBS-09`);
+- se o `request_hash` divergir do corpo original para a mesma chave composta, rejeita com `422 Unprocessable Content` (`ApiErrorResponse`) sem criar nem alterar registros;
+- se a primeira requisição com a mesma chave composta ainda estiver em processamento concorrente, rejeita a requisição concorrente com `409 Conflict` (`ApiErrorResponse`);
+- se o mesmo valor de `Idempotency-Key` for enviado por outro `usuario_id` ou em outra `rota`, é tratado de forma independente sem colisão nem vazamento entre tenants;
+**And** tanto o TTL de expiração das chaves quanto o intervalo entre execuções da rotina de limpeza ficam parametrizados em `application.yaml` (com suporte a variáveis de ambiente e valor padrão de `24h`, sem constantes fixas no código Java), e a rotina interna do Spring Boot remove automaticamente os registros expirados (`expira_em <= agora`) na inicialização da aplicação (após o Flyway) e periodicamente conforme o intervalo configurado.
+
+**Given** os formulários de criação das 6 entidades no `frontend-web` (`ContaFormModal`, `CategoriaFormModal` e os modais de despesas/receitas fixas e variáveis) e os respectivos hooks `useCreate*` consumindo `apiClient.post`,
+**When** o usuário abre o modal de criação e submete o formulário,
+**Then** o cliente envia `Idempotency-Key` com um UUID gerado no ciclo da submissão, gera um novo UUID ao abrir o formulário, ao alterar qualquer campo, após sucesso (`200`) ou após qualquer resposta HTTP de erro definitivo do servidor (`4xx`/`5xx`, exceto `408`/`409`/`502`/`503`/`504`), e reaproveita o mesmo UUID exclusivamente quando a submissão anterior falhou por erro de transporte ou falha transitória (`408`/`409`/`502`/`503`/`504`/falha de `fetch`) e o usuário clica em Salvar novamente sem ter alterado os dados, sem retentativa automática silenciosa no `apiClient`.
+
+**Escopo, dependências e limites da extensão V1 (`CAP-13`):**
+- **Ordem e dependências:** Depende da conclusão das **Stories 7.6** (`/api/v1`) e **7.7** (observabilidade complementar e logs pós-commit).
+- **Escopo rastreado:** `CAP-13`, `OBS-09` | **DW vinculados:** `nenhum` | **Action items:** `nenhum`
+- Atualizar todos os testes existentes de controller/integração no backend e Vitest no frontend que exercitam os 6 `POST`s de negócio para incluir o cabeçalho `Idempotency-Key`, além da suíte dedicada cobrindo primeira execução, replay `200`, replay após exclusão `404`, payload divergente `422`, concorrência `409`, ausência/UUID inválido `400`, isolamento multi-tenant, expiração/limpeza de 24h e ciclo de chave no frontend.
 

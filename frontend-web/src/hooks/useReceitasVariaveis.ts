@@ -1,6 +1,11 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
+import { API_ENDPOINTS } from '../services/apiEndpoints';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  type IdempotentMutationVariables,
+} from '../utils/idempotencyKey';
 import type { Conta } from './useContas';
 import type { Categoria } from './useCategorias';
 
@@ -27,14 +32,18 @@ export interface ReceitaVariavelInput {
   observacoes?: string;
 }
 
-const API_URL = '/api/receitas-variaveis';
+export type CreateReceitaVariavelVariables = IdempotentMutationVariables<ReceitaVariavelInput>;
+
+const API_URL = API_ENDPOINTS.RECEITAS_VARIAVEIS;
 
 const fetchReceitasVariaveis = async (): Promise<ReceitaVariavel[]> => {
   return apiClient.get<ReceitaVariavel[]>(API_URL);
 };
 
-const createReceitaVariavel = async (receita: ReceitaVariavelInput): Promise<ReceitaVariavel> => {
-  return apiClient.post<ReceitaVariavel>(API_URL, receita);
+const createReceitaVariavel = async ({ data, idempotencyKey }: CreateReceitaVariavelVariables): Promise<ReceitaVariavel> => {
+  return apiClient.post<ReceitaVariavel>(API_URL, data, {
+    headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+  });
 };
 
 const updateReceitaVariavel = async (receita: ReceitaVariavelInput): Promise<ReceitaVariavel> => {

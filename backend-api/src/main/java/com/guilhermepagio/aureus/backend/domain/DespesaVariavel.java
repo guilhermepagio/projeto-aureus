@@ -1,7 +1,6 @@
 package com.guilhermepagio.aureus.backend.domain;
 
 import java.math.BigDecimal;
-import java.math.RoundingMode;
 import java.time.LocalDate;
 
 import com.fasterxml.jackson.annotation.JsonIgnore;
@@ -38,7 +37,7 @@ import lombok.Setter;
 })
 @NoArgsConstructor
 @AllArgsConstructor
-public class DespesaVariavel extends TenantAwareEntity {
+public class DespesaVariavel extends TenantAwareEntity implements MovimentacaoParcelada {
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -121,10 +120,7 @@ public class DespesaVariavel extends TenantAwareEntity {
     @Transient
     @JsonIgnore
     public BigDecimal getValorTotal() {
-        if (valorParcela == null || quantidadeParcelas == null || quantidadeParcelas <= 0) {
-            return BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
-        }
-        return valorParcela.multiply(BigDecimal.valueOf(quantidadeParcelas)).setScale(2, RoundingMode.HALF_UP);
+        return MovimentacaoParcelada.super.calcularValorTotal();
     }
 
     /**
@@ -134,9 +130,6 @@ public class DespesaVariavel extends TenantAwareEntity {
     @Transient
     @JsonIgnore
     public LocalDate getUltimaParcela() {
-        if (dataInicio == null || quantidadeParcelas == null || quantidadeParcelas <= 0) {
-            return null;
-        }
-        return dataInicio.withDayOfMonth(1).plusMonths(quantidadeParcelas - 1);
+        return MovimentacaoParcelada.super.calcularUltimaParcela();
     }
 }

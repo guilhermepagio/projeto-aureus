@@ -2,12 +2,12 @@ spring:
   application:
     name: backend
   datasource:
-    url: jdbc:postgresql://localhost:5432/aureus
-    username: ${DB_USER:postgres}
-    password: ${DB_PASS:postgres}
+    url: ${DB_URL}
+    username: ${DB_USER}
+    password: ${DB_PASS}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -21,17 +21,37 @@ spring:
       client:
         registration:
           google:
-            client-id: ${GOOGLE_CLIENT_ID:fake-client-id}
-            client-secret: ${GOOGLE_CLIENT_SECRET:fake-client-secret}
+            client-id: ${GOOGLE_CLIENT_ID}
+            client-secret: ${GOOGLE_CLIENT_SECRET}
             scope:
               - openid
               - profile
               - email
 
 jwt:
-  secret: ${JWT_SECRET:8f8a8473822a4d70b33b006a6b82b9937b8b4abcf35e408dbb0a1d4a04791e84}
+  secret: ${JWT_SECRET}
   expiration: 86400000
 
 app:
   frontend:
-    url: ${FRONTEND_URL:http://localhost:5173}
+    url: ${FRONTEND_URL}
+  idempotency:
+    ttl: ${IDEMPOTENCY_TTL:24h}
+    cleanup-interval: ${IDEMPOTENCY_CLEANUP_INTERVAL:24h}
+    in-progress-lease: ${IDEMPOTENCY_IN_PROGRESS_LEASE:5m}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health
+  endpoint:
+    health:
+      show-details: never
+
+server:
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
+
+logging:
+  pattern:
+    level: "%5p [req:%X{requestId:-} tenant:%X{tenantId:-}]"

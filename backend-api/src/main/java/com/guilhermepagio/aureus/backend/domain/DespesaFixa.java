@@ -15,7 +15,8 @@ import jakarta.persistence.Index;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.ManyToOne;
 import jakarta.persistence.Table;
-import jakarta.validation.constraints.Max;
+import jakarta.validation.constraints.DecimalMax;
+import jakarta.validation.constraints.Digits;
 import jakarta.validation.constraints.NotBlank;
 import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Positive;
@@ -49,7 +50,8 @@ public class DespesaFixa extends TenantAwareEntity {
 
     @NotNull(message = "O valor é obrigatório")
     @Positive(message = "O valor deve ser maior que zero")
-    @Max(value = 9999999, message = "O valor deve ser de no máximo R$ 9.999.999,99")
+    @DecimalMax(value = "9999999.99", message = "O valor deve ser de no máximo R$ 9.999.999,99")
+    @Digits(integer = 7, fraction = 2, message = "Formato numérico inválido")
     @Column(nullable = false, precision = 9, scale = 2)
     @Getter
     @Setter

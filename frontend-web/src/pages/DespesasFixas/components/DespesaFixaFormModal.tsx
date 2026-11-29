@@ -14,7 +14,8 @@ const DespesaFixaFormModal: React.FC<DespesaFixaFormModalProps> = ({ isOpen, onC
 
   const handleSubmit = (
     data: MovimentacaoFixaData,
-    callbacks: { onSuccess: () => void; onError: (err: Error) => void }
+    callbacks: { onSuccess: () => void; onError: (err: Error) => void; onSettled?: () => void },
+    idempotencyKey: string
   ) => {
     if (despesaToEdit) {
       updateMutation.mutate(
@@ -23,7 +24,7 @@ const DespesaFixaFormModal: React.FC<DespesaFixaFormModalProps> = ({ isOpen, onC
       );
     } else {
       createMutation.mutate(
-        data,
+        { data, idempotencyKey },
         callbacks
       );
     }

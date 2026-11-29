@@ -19,9 +19,11 @@ import com.guilhermepagio.aureus.backend.repository.ReceitaVariavelRepository;
 import com.guilhermepagio.aureus.backend.security.TenantContext;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ReceitaVariavelService {
 
     private final ReceitaVariavelRepository receitaVariavelRepository;
@@ -40,15 +42,6 @@ public class ReceitaVariavelService {
         return receitaVariavelRepository.findById(id).map(ReceitaVariavelResponseDTO::fromEntity);
     }
 
-    private void preencherDataFim(final ReceitaVariavel receitaVariavel) {
-        if (receitaVariavel.getDataInicio() != null && receitaVariavel.getQuantidadeParcelas() != null && receitaVariavel.getQuantidadeParcelas() > 0) {
-            receitaVariavel.setDataInicio(receitaVariavel.getDataInicio().withDayOfMonth(1));
-            receitaVariavel.setDataFim(receitaVariavel.getUltimaParcela());
-        } else {
-            receitaVariavel.setDataFim(null);
-        }
-    }
-
     private Conta validarEObterConta(final Long contaId) {
         if (contaId == null) {
             throw new ResourceNotFoundException("Conta não encontrada: null");
@@ -57,6 +50,8 @@ public class ReceitaVariavelService {
                 .orElseThrow(() -> new ResourceNotFoundException("Conta não encontrada: " + contaId));
         final String currentTenant = TenantContext.getTenantId();
         if (currentTenant == null || !ownerUsuarioId.equals(currentTenant)) {
+            log.warn("Rejeição de titularidade: entidade=ReceitaVariavel operacao=VALIDAR_CONTA contaId={} motivo=tenant_incompativel",
+                    contaId);
             throw new AccessDeniedException("Acesso negado: a conta informada não pertence ao usuário autenticado");
         }
         return contaRepository.findById(contaId)
@@ -71,6 +66,8 @@ public class ReceitaVariavelService {
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada: " + categoriaId));
         final String currentTenant = TenantContext.getTenantId();
         if (currentTenant == null || !ownerUsuarioId.equals(currentTenant)) {
+            log.warn("Rejeição de titularidade: entidade=ReceitaVariavel operacao=VALIDAR_CATEGORIA categoriaId={} motivo=tenant_incompativel",
+                    categoriaId);
             throw new AccessDeniedException("Acesso negado: a categoria informada não pertence ao usuário autenticado");
         }
         return categoriaRepository.findById(categoriaId)
@@ -87,12 +84,14 @@ public class ReceitaVariavelService {
         receita.setValorParcela(dto.valorParcela());
         receita.setQuantidadeParcelas(dto.quantidadeParcelas());
         receita.setDataInicio(dto.dataInicio());
-        preencherDataFim(receita);
+        receita.normalizarPeriodoParcelamento();
         receita.setConta(conta);
         receita.setCategoria(categoria);
         receita.setObservacoes(dto.observacoes());
 
         final ReceitaVariavel salva = receitaVariavelRepository.saveAndFlush(receita);
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaVariavel", "CRIAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -108,12 +107,14 @@ public class ReceitaVariavelService {
         existente.setValorParcela(dto.valorParcela());
         existente.setQuantidadeParcelas(dto.quantidadeParcelas());
         existente.setDataInicio(dto.dataInicio());
-        preencherDataFim(existente);
+        existente.normalizarPeriodoParcelamento();
         existente.setConta(conta);
         existente.setCategoria(categoria);
         existente.setObservacoes(dto.observacoes());
 
         final ReceitaVariavel salva = receitaVariavelRepository.saveAndFlush(existente);
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaVariavel", "ATUALIZAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaVariavelResponseDTO.fromEntity(salva);
     }
 
@@ -124,6 +125,7 @@ public class ReceitaVariavelService {
         }
         receitaVariavelRepository.deleteById(id);
         receitaVariavelRepository.flush();
+        TransactionAfterCommitExecutor.logFinanceiraExclusaoAfterCommit(log, "ReceitaVariavel", id);
         return true;
     }
 }

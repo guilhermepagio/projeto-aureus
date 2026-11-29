@@ -81,3 +81,16 @@ data_da_resolucao: <preencher somente no encerramento integral>
 ## Limite desta entrega
 
 Especificação e companions criados; política ativa de branch corrigida. Os 16 DW, A10/A13, 13 action items históricos e 35 entradas de `development_status` permanecem inalterados. Não há `stories.yaml`, histórias de execução, atualização de sprint, arquitetura nova, código, testes de aplicação, benchmark ou migração produzidos nesta etapa.
+
+## Extensão V1 — Retomada técnica (pós-CAP-10)
+
+Fonte de entrada: `_bmad-output/implementation-artifacts/retomada-v1-pendencias-tecnicas-2026-11-14.md` (consolidada após o encerramento de `CAP-1`..`CAP-10` e atualizada no correct course de `2026-11-16`).
+
+Ordem obrigatória de execução: `7.6 (done) → 7.7 (done) → 7.8 (done)`.
+
+| Capacidade / Item | História associada | DW / Action items vinculados | Escopo resumido | Status |
+| --- | --- | --- | --- | --- |
+| `CAP-11` — Migração direta das rotas REST e Auth para `/api/v1` | `7-6-migracao-direta-rotas-api-e-auth-para-v1` (Story 7.6) | `DW-177`, `DW-178` \| Action items: `nenhum` | Prefixo `/api/v1` em negócios e sessão (`/api/v1/auth/me`, `/api/v1/auth/logout`), retirada das rotas legadas `/api/*`, `401` com expiração de `AUREUS_SESSION` para principal não numérico ou usuário ausente (`DW-177`) e reconciliação documental (`DW-178`) | Implementada (`done` em `spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md`) |
+| Auditoria operacional persistente em banco *(antiga previsão 7.7)* | — *(descartada por escopo)* | — | Trilha separada em tabela PostgreSQL descartada em `2026-11-16` para a V1: os logs estruturados de `CAP-10` somados à emissão pós-commit de `CAP-12` suprem a rastreabilidade operacional da V1 sem duplicar persistência nos 6 serviços | Descartada por decisão de escopo (`2026-11-16`) |
+| `CAP-12` — Observabilidade complementar *(antiga previsão 7.8)* | `7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit` (Story 7.7) | DW: `nenhum` \| Action item: `epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e` | Popular `MDC` (`requestId` + `tenantId`) antes de `CsrfFilter` e callback OAuth2, logar `WARN` estruturado em rejeições CSRF `403` e falhas OAuth2 (`OAuth2LoginFailureHandler`) e emitir sucesso operacional (`INFO`) nos 6 serviços apenas após commit transacional (`OBS-06`..`OBS-08`) | Implementada (`done` em `spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md`) |
+| `CAP-13` — Idempotência com `Idempotency-Key` *(antiga previsão 7.9)* | `7-8-idempotencia-nos-posts-financeiros-com-idempotency-key` (Story 7.8) | DW: `nenhum` \| Action items: `nenhum` | Cabeçalho obrigatório `Idempotency-Key` (UUID) nos 6 `POST`s de negócio em `/api/v1` (`GET`/`PUT`/`DELETE` e `/logout` isentos), chave composta `(usuario_id, metodo, rota, idempotency_key)` em Flyway `V3` sem reter valores financeiros, TTL/limpeza (`24h`) e lease em processamento (`5m`) parametrizados em `application.yaml` (rodando na inicialização e periodicamente), replay `200`/`404` (`OBS-09`), conflitos `422`/`409`, liberação em falha e ciclo de chave no `frontend-web` (reuso em `0`/`TypeError`/`408`/`409`/`502`-`504` sem edição) | Implementada (`done` em `spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md`) |

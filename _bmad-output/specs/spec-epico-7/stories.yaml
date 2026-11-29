@@ -53,3 +53,40 @@
     Escopo: CAP-4 investigação (DW-160, absorvendo DW-38), CAP-6 (DW-2), CAP-7 (DW-139) e CAP-9 (DW-117, DW-147, DW-153); action items: A10 (epic-4-retro-item-10-otimizar-agregação-de-transações-no-back).
     História estritamente investigativa: produzir evidências e recomendações sem implementar otimizações não autorizadas nem declarar A10 como código entregue.
     Antes de marcar a história done, atualizar DW-2, DW-160, DW-139, DW-117, DW-147 e DW-153 em deferred-work.md e A10 em sprint-status.yaml conforme rastreabilidade.md.
+- id: "7-6"
+  title: Migração Direta de Rotas da API de Negócio e Sessão (`/api/v1`) Preservando OAuth2
+  description: >-
+    Migrar em corte direto os 7 recursos de negócio e os endpoints de sessão (/api/v1/auth/me e /api/v1/auth/logout) para /api/v1,
+    centralizando constantes de rota no backend (ApiPaths estático) e no frontend, preservando /api/oauth2/authorization/**,
+    /login/oauth2/code/**, /actuator/health e /error fora de /v1 (CAP-11).
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-11 em SPEC.md e spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (extensão V1 em feature/epico-7 / PR #60).
+    DW vinculados: DW-177 e DW-178 (abertos e resolvidos na Story 7.6); action items: nenhum (não misturar trilha de auditoria, MDC pré-CsrfFilter, idempotência, A10 ou A13 nesta história).
+    Antes de marcar done, validar suíte unitária backend, Failsafe IT (--with-integration) e Vitest frontend incluindo cobertura de URIs /api/v1/... dos 8 hooks.
+- id: "7-7"
+  title: Observabilidade Complementar — Cobertura de Rejeições CSRF 403 e Falha OAuth, Correlação MDC Pré-CsrfFilter e Emissão de Sucesso Operacional Pós-Commit (Backend)
+  description: >-
+    Garantir que o MDC (requestId + tenantId) seja populado antes do CsrfFilter e do filtro de callback OAuth2,
+    registrar eventos WARN estruturados sem dados sensíveis para rejeições CSRF 403 e falhas em OAuth2LoginFailureHandler,
+    e emitir os logs INFO de sucesso das operações mutantes nos 6 serviços de negócio exclusivamente após o commit transacional (CAP-12 / OBS-06..08).
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Ordem: depende da Story 7.6 (done) e precede a Story 7.8.
+    Escopo: CAP-12 (OBS-06..08) em SPEC.md e observabilidade.md; DW vinculados: nenhum; action items: epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e.
+    Não criar tabela de auditoria em banco (descartada em 2026-11-16 em favor dos logs estruturados + pós-commit) nem antecipar Idempotency-Key desta etapa.
+    Antes de marcar done, validar ./scripts/run-unit-tests.sh --with-integration e atualizar epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e em sprint-status.yaml com data ISO, evidência e revisão conforme rastreabilidade.md.
+- id: "7-8"
+  title: Idempotência nos 6 POSTs de Negócio em `/api/v1` com `Idempotency-Key` e Ciclo de Chave no Frontend
+  description: >-
+    Exigir e validar cabeçalho obrigatório Idempotency-Key (UUID) nos 6 POSTs de criação em /api/v1 com controle persistente isolado por tenant (Flyway V3: usuario_id, metodo, rota, idempotency_key),
+    TTL e intervalo de limpeza parametrizados em application.yaml (padrão 24h, com limpeza automática na subida da aplicação e periódica), semântica IETF de replay/conflito (200 estado atual ou 404 se excluído, 422 payload divergente, 409 em processamento, liberação em falha),
+    ausência de valores financeiros persistidos na tabela de idempotência, log INFO de replay sem expor a chave (OBS-09) e ciclo de chave nos formulários e hooks useCreate* do frontend-web (CAP-13).
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Ordem: depende da conclusão das Stories 7.6 e 7.7.
+    Escopo: CAP-13 e OBS-09 em SPEC.md, observabilidade.md e retomada-v1-pendencias-tecnicas-2026-11-14.md; DW vinculados: nenhum; action items: nenhum.
+    Manter V1 e V2 imutáveis (usar Flyway V3), manter GET/PUT/DELETE e /api/v1/auth/logout fora de Idempotency-Key, atualizar testes existentes dos 6 POSTs para enviar Idempotency-Key e validar ./scripts/run-unit-tests.sh --with-integration antes de marcar done.

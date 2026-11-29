@@ -1,52 +1,54 @@
 package com.guilhermepagio.aureus.backend.controller;
 
 import java.util.List;
+import java.util.Optional;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaVariavelRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaVariavelResponseDTO;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.DespesaVariavelService;
 
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @RestController
-@RequestMapping("/api/despesas-variaveis")
-@RequiredArgsConstructor
-public class DespesaVariavelController {
+@RequestMapping(ApiPaths.V1_DESPESAS_VARIAVEIS)
+public class DespesaVariavelController extends AbstractIdempotentCrudController<DespesaVariavelRequestDTO, DespesaVariavelResponseDTO> {
 
     private final DespesaVariavelService despesaVariavelService;
 
-    @GetMapping
-    public List<DespesaVariavelResponseDTO> listar() {
+    public DespesaVariavelController(final DespesaVariavelService despesaVariavelService, final IdempotencyService idempotencyService) {
+        super(idempotencyService, ApiPaths.V1_DESPESAS_VARIAVEIS, "DespesaVariavel", "Despesa variável não encontrada");
+        this.despesaVariavelService = despesaVariavelService;
+    }
+
+    @Override
+    protected List<DespesaVariavelResponseDTO> doListar() {
         return despesaVariavelService.listar();
     }
 
-    @PostMapping
-    public ResponseEntity<DespesaVariavelResponseDTO> criar(final @Valid @RequestBody DespesaVariavelRequestDTO dto) {
-        return ResponseEntity.ok(despesaVariavelService.criar(dto));
+    @Override
+    protected Optional<DespesaVariavelResponseDTO> doBuscarPorId(final Long id) {
+        return despesaVariavelService.buscarPorId(id);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<DespesaVariavelResponseDTO> atualizar(final @PathVariable Long id, final @Valid @RequestBody DespesaVariavelRequestDTO dto) {
-        return ResponseEntity.ok(despesaVariavelService.atualizar(id, dto));
+    @Override
+    protected DespesaVariavelResponseDTO doCriar(final DespesaVariavelRequestDTO dto) {
+        return despesaVariavelService.criar(dto);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(final @PathVariable Long id) {
-        final boolean excluido = despesaVariavelService.excluir(id);
-        if (!excluido) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.noContent().build();
+    @Override
+    protected DespesaVariavelResponseDTO doAtualizar(final Long id, final DespesaVariavelRequestDTO dto) {
+        return despesaVariavelService.atualizar(id, dto);
+    }
+
+    @Override
+    protected boolean doExcluir(final Long id) {
+        return despesaVariavelService.excluir(id);
+    }
+
+    @Override
+    protected Long extractId(final DespesaVariavelResponseDTO response) {
+        return response.id();
     }
 }

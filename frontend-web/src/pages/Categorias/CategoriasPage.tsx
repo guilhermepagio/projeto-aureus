@@ -1,13 +1,14 @@
 import ActionMenu from '../../components/ui/ActionMenu';
 import React, { useState } from 'react';
-import { useCategorias, type Categoria } from '../../hooks/useCategorias';
+import { useCategorias, useDeleteCategoria, type Categoria } from '../../hooks/useCategorias';
 import CategoriaFormModal from './components/CategoriaFormModal';
-import DeleteConfirmModal from './components/DeleteConfirmModal';
+import DeleteConfirmModal from '../../components/ui/DeleteConfirmModal';
 import EmptyState from '../../components/ui/EmptyState';
 import PlusIcon from '../../components/ui/PlusIcon';
 
 const CategoriasPage: React.FC = () => {
   const { data: categorias, isLoading, isError } = useCategorias();
+  const deleteMutation = useDeleteCategoria();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedCategoria, setSelectedCategoria] = useState<Categoria | null>(null);
@@ -100,7 +101,19 @@ const CategoriasPage: React.FC = () => {
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        categoriaToDelete={selectedCategoria}
+        title="Excluir Categoria"
+        itemArticleAndLabel="a categoria"
+        itemDescription={selectedCategoria?.descricao}
+        onConfirm={() => {
+          if (selectedCategoria) {
+            deleteMutation.mutate(selectedCategoria.id, {
+              onSuccess: () => setIsDeleteModalOpen(false),
+            });
+          }
+        }}
+        onReset={deleteMutation.reset}
+        isPending={deleteMutation.isPending}
+        errorMessage={deleteMutation.isError ? deleteMutation.error?.message : null}
       />
     </div>
   );

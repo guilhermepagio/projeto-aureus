@@ -111,4 +111,20 @@ class ReceitaVariavelTest {
         assertEquals(conta, receita.getConta());
         assertEquals("Trabalho pontual", receita.getObservacoes());
     }
+
+    @Test
+    @DisplayName("Deve normalizar dataInicio para dia 1 e preencher dataFim via MovimentacaoParcelada")
+    void deveNormalizarPeriodoParcelamento() {
+        ReceitaVariavel receita = new ReceitaVariavel();
+        receita.setDataInicio(LocalDate.of(2024, 7, 25));
+        receita.setQuantidadeParcelas(3);
+        receita.normalizarPeriodoParcelamento();
+
+        assertEquals(LocalDate.of(2024, 7, 1), receita.getDataInicio());
+        assertEquals(LocalDate.of(2024, 9, 1), receita.getDataFim());
+
+        receita.setDataInicio(null);
+        receita.normalizarPeriodoParcelamento();
+        assertNull(receita.getDataFim());
+    }
 }

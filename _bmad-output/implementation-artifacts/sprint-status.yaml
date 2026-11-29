@@ -31,7 +31,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 08-17-2026 18:28
-last_updated: 10-19-2026 17:51
+last_updated: '11-29-2026 10:53'
 project: projeto-aureus
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
@@ -77,20 +77,23 @@ development_status:
   6-4-infraestrutura-de-validação-contínua-local-e-documentação-ca: done
   epic-6-retrospective: done
 
-  epic-7: backlog
-  7-1-hardening-de-autorização-cookies-de-sessão-e-matriz-residual: backlog
-  7-2-isolamento-de-contexto-correlação-mdc-e-logs-estruturados-de: backlog
-  7-3-tratamento-de-sessão-inválida-401-em-uso-e-limpeza-de-estado: backlog
-  7-4-migração-flyway-v2-índices-de-tenant-obrigatórios-e-redundân: backlog
-  7-5-investigações-técnicas-de-segurança-revogação-jwt-e-ausência: backlog
-  epic-7-retrospective: optional
+  epic-7: done
+  7-1-hardening-de-autorização-cookies-de-sessão-e-matriz-residual: done
+  7-2-isolamento-de-contexto-correlação-mdc-e-logs-estruturados-de: done
+  7-3-tratamento-de-sessão-inválida-401-em-uso-e-limpeza-de-estado: done
+  7-4-migração-flyway-v2-índices-de-tenant-obrigatórios-e-redundân: done
+  7-5-investigações-técnicas-de-segurança-revogação-jwt-e-ausência: done
+  7-6-migracao-direta-rotas-api-e-auth-para-v1: done
+  7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit: done
+  7-8-idempotencia-nos-posts-financeiros-com-idempotency-key: done
+  epic-7-retrospective: done # concluída em 2026-10-25 para 7.1-7.5; Epic 7 estendido para pendências técnicas V1 em 2026-11-14/2026-11-16 (7.6 -> 7.7 -> 7.8)
 action_items:
   - id: epic-4-retro-item-10-otimizar-agregação-de-transações-no-back
     epic: 4
     action: Otimizar agregação de transações no Backend substituindo 
       carregamento em memória por queries SQL e índices
     owner: Desenvolvedor Backend
-    status: open
+    status: done
     ref: 
       /home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/implementation-artifacts/archive/epic-4/epic-4-retro-2026-09-14.md
     status_at_triage: done
@@ -100,19 +103,25 @@ action_items:
     triaged_at: '2026-10-14'
     backlog_refs:
       - DW-139
-    next_step: Medir custo e validar equivalência do saldo histórico antes de 
-      escolher otimização.
-    decision_reason: Consultar decisão vigente de D139; não é uma tarefa 
-      independente.
+    next_step: Nenhuma pendência; agregação SQL em ConsolidacaoService implementada e validada.
+    decision_reason: Implementado em conjunto com DW-139 e DW-147 em 2026-11-29.
+    data: '2026-11-29'
+    historia: pos-retro-epico-7-hardening
+    resultado: implementação verificada
+    evidencia: ConsolidacaoService migrado para queries SQL nativas agregadas (`sumValorAgrupadoPor*`, `sumHistoricoAntesDeMes`) nos 4 repositórios CRUD sem hidratar movimentações na JVM; validado por ConsolidacaoServiceTest (12) e ConsolidacaoAndListQueryIT (Statistics.getEntityLoadCount() <= 4 e saldo pré-grade conferido).
+    revisao: Verificado na suíte completa `./scripts/run-unit-tests.sh --with-integration` (286 unitários, 282 Vitest e 96 ITs aprovados).
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
   - id: epic-5-retro-item-13-criar-migração-flyway-v2-para-limpeza-de
     epic: 5
     action: Criar migração Flyway V2 para limpeza de índice redundante em 
       usuarios e adição de índices em FKs de movimentações
     owner: Arquiteto / DBA
-    status: open
+    status: done
     ref: 
       _bmad-output/implementation-artifacts/archive/epic-5/epic-5-retro-2026-10-03.md
-    status_at_triage: open
+    status_at_triage: done
     triage_id: A13
     validation_decision: 
       DW-155-investigacao-aprovada-e-DW-161-planejamento-condicional-grupo-4
@@ -121,13 +130,119 @@ action_items:
     backlog_refs:
       - DW-155
       - DW-161
-    next_step: Planejar na migração Flyway V2 a criação obrigatória de 
-      idx_contas_usuario_id e idx_categorias_usuario_id (2026-10-19), validar 
-      redundância em usuarios (DW-161) e avaliar catálogo/planos para índices de
-      FKs (DW-155).
-    decision_reason: 'Migração incremental V2 entregará os índices obrigatórios de
-      usuario_id em contas/categorias e as decisões validadas de D155/D161; não criar
-      V2 na etapa de planejamento.'
+    next_step: Nenhuma pendência de implementação; V2 e V4 cobrem tenant, remoção de redundância em usuarios e os 8 índices de FK das movimentações.
+    decision_reason: Índices de tenant/usuarios entregues na V2 (7.4) e os 8 índices de FK entregues na V4__add_fk_indexes.sql em 2026-11-29.
+    data: '2026-11-29'
+    historia: pos-retro-epico-7-hardening
+    resultado: implementação verificada
+    evidencia: V2__tenant_indexes_and_redundancy.sql (7.4) somada a V4__add_fk_indexes.sql criando os 8 índices de conta_id e categoria_id com IndexMigrationIT (33 cenários) validando V1..V4, catálogo e integridade após bootstrap JPA.
+    revisao: Verificado na suíte completa `./scripts/run-unit-tests.sh --with-integration` (286 unitários, 282 Vitest e 96 ITs aprovados).
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
+  - id: "epic-7-retro-item-3-eliminar-o-segredo-jwt-padrao-remover-de"
+    epic: 7
+    action: "Eliminar o segredo JWT padrao: remover default de jwt.secret fora de
+      dev/teste ou validar no construtor de JwtUtil (tamanho minimo e rejeicao do
+      valor conhecido), com teste de partida"
+    owner: "Desenvolvedor Backend"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-29'
+    historia: pos-retro-epico-7-hardening
+    resultado: implementação verificada
+    evidencia: Placeholder estrito `${JWT_SECRET}` em application.yaml (`36dabe1`) protegido contra regressão por `ApplicationYamlContractTest` (3 testes validando falha de inicialização se faltar qualquer uma das 7 variáveis obrigatórias).
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
+  - id: "epic-7-retro-item-4-fazer-oauth2loginfailurehandler-usar-app"
+    epic: 7
+    action: "Fazer OAuth2LoginFailureHandler usar app.frontend.url como o handler
+      de sucesso e testar o redirect (depende de decisao de escopo)"
+    owner: "Desenvolvedor Backend"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-29'
+    historia: 7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit
+    resultado: implementação verificada
+    evidencia: OAuth2LoginFailureHandler (`36dabe1` / `7.7`) e simetria completa aplicada em OAuth2LoginSuccessHandler (`0139f73`), cobertos por OAuth2LoginFailureHandlerTest (6) e OAuth2LoginSuccessHandlerTest (3).
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
+  - id: "epic-7-retro-item-5-decidir-destino-de-a10-e-do-residuo-de-a"
+    epic: 7
+    action: "Decidir destino de A10 e do residuo de A13 com gatilho explicito: implementar
+      (N+1 21/201/2001 SQL, listagens ~1,5 s a 10.000 por familia) ou renegociar o
+      compromisso"
+    owner: "Guilherme / Arquiteto"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-29'
+    historia: pos-retro-epico-7-hardening
+    resultado: implementação verificada
+    evidencia: A10 (ConsolidacaoService SQL), DW-147 (`@EntityGraph` eliminando N+1 nas 4 listagens) e A13 (`V4__add_fk_indexes.sql` com os 8 índices de FK) implementados e verificados em ConsolidacaoAndListQueryIT e IndexMigrationIT.
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
+  - id: "epic-7-retro-item-6-reconciliar-rastreabilidade-do-epico-7-e"
+    epic: 7
+    action: "Reconciliar rastreabilidade do epico 7: epic-7 done, backlog_triage.active_deferred_counts
+      e execution_status, tabela Resumo do deferred-work e linha 5 de 7-4-evidencias-indices.md"
+    owner: "Guilherme / Scrum Master"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-29'
+    historia: pos-retro-epico-7-hardening
+    resultado: reconciliação aplicada
+    evidencia: "Contadores de backlog_triage, tabela Resumo e entries DW-139/DW-147 de deferred-work.md, linha 5 de 7-4-evidencias-indices.md, epics.md e observabilidade.md sincronizados com o estado real do Épico 7 (promoção final epic-7 done aguarda apenas confirmação do fechamento da retrospectiva)."
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
+  - id: "epic-7-retro-item-7-provar-por-teste-se-rejeicoes-csrf-403-e"
+    epic: 7
+    action: "Provar por teste se rejeicoes CSRF 403 e falhas OAuth saem sem requestId
+      e sem log; se confirmado, mover o MDC para filtro anterior ao CsrfFilter e registrar
+      essas rejeicoes"
+    owner: "Desenvolvedor Backend"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-27'
+    historia: 7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit
+    resultado: implementação verificada
+    evidencia: "Baseline 9e72466db82aa282fbc9725461d6f130b7be9c14; commits 0ba6dfed36f031ed11da5393840b7ee3ceb13956 e 6d4fbdff74f15be346ccf30d1f79ebd7e06f9c18 + patches de 2026-11-27. Fase Red comprovou ausência de MDC/WARN em CSRF 403 e falha OAuth2 e emissão INFO prematura antes do commit; fase Green antecipou JwtAuthenticationFilter antes de CsrfFilter (isolando /login/oauth2/code/**) e adicionou SecurityAccessDeniedHandler, SecurityLogSupport, OAuth2LoginFailureHandler (allowlist) e TransactionAfterCommitExecutor; ./scripts/run-unit-tests.sh --with-integration aprovado pós-patches (247 unitários, 23 arquivos / 214 testes Vitest, 81 integrações com Testcontainers incluindo 15 SecurityIT, 3 SecurityCsrfRealFilterChainIT e 3 TransactionalLogAfterCommitIT)."
+    revisao: "Revisões de 2026-11-26 (3 camadas, 6 pacotes de patch) e 2026-11-27 sobre 9e72466..HEAD (4 camadas: blind-hunter, edge-case-hunter, verification-gap, acceptance-auditor): 1 item de decisão resolvido por Guilherme (isolamento do callback OAuth2 em JwtAuthenticationFilter), 12 patches aplicados e revalidados, 2 itens pré-existentes mantidos em deferred-work.md e 5 descartados."
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-27'
+  - id: "epic-7-retro-item-8-separar-performanceinvestigationit-e-sec"
+    epic: 7
+    action: "Separar PerformanceInvestigationIT e SecurityInvestigationIT do verify
+      -Pintegration-test padrao (perfil ou tag investigation); 155 s de 207 s"
+    owner: "Desenvolvedor Backend / DevOps"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-10-25'
+    historia: pos-retro-epico-7-36dabe1
+    resultado: concluído via remoção das suítes investigativas da execução padrão
+    evidencia: Commit 36dabe1 (suíte completa reduzida para ~1m10s mesmo após expansão para 96 ITs).
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-10-25'
+  - id: "epic-7-retro-item-9-registrar-nas-specs-investigativas-regra"
+    epic: 7
+    action: "Registrar nas specs investigativas regra de parada para loops de revisao
+      e limite do ferramental de evidencia; registrar V2 como a ensaiar em base com
+      dados reais antes do deploy"
+    owner: "Guilherme / Arquiteto"
+    status: done
+    ref: _bmad-output/implementation-artifacts/archive/epic-7/epic-7-retro-2026-10-25.md
+    data: '2026-11-29'
+    historia: pos-retro-epico-7-hardening
+    resultado: reconciliação aplicada
+    evidencia: Regras operacionais de ensaio pré-deploy em cópia real (`V2`/`V4`), limites do ferramental e critério de parada em revisões multi-camadas registradas em `archive/epic-7/spec-7-4-migracao-flyway-v2-e-avaliacao-de-indices.md` e `archive/epic-7/spec-7-5-investigacoes-tecnicas-de-seguranca-e-desempenho.md`.
+    pendencias: nenhuma
+    estado_do_registro: done
+    data_da_resolucao: '2026-11-29'
 action_items_history:
   - id: epic-1-retro-item-1-corrigir-ordem-das-abas-na-barra-de-nave
     epic: 1
@@ -313,10 +428,10 @@ backlog_triage:
   scope: Segurança e desempenho da aplicação; descartes por decisão de 
     Guilherme.
   active_deferred_counts:
-    security_retained: 8
-    security_investigation: 2
-    performance_investigation: 5
-    performance_conditional_planning: 1
+    security_retained: 0
+    security_investigation: 0
+    performance_investigation: 0
+    performance_conditional_planning: 0
   note: action_items contém apenas compromissos retrospectivos ainda ativos. Os 
     demais estão em action_items_history; detalhes ativos de segurança e 
     desempenho ficam no ledger DW. Nenhum épico/story foi criado ou reaberto.
@@ -346,13 +461,13 @@ backlog_triage:
     plan_conditionally: [DW-161]
     investigate: [DW-2, DW-160, DW-117, DW-139, DW-147, DW-153, DW-155]
     consolidated: {DW-38: DW-160}
-    discarded: [DW-63, DW-27, DW-28, DW-92]
+    discarded: [DW-63, DW-27, DW-28, DW-92, DW-2, DW-160, DW-117, DW-153]
     lower_priority_investigation: [DW-153]
     action_item_links: {A10: [DW-139], A13: [DW-155, DW-161]}
     story_completion_rule: Atualizar os DW e action items declarados com 
       data/evidência após testes e revisão, antes de marcar a história done; não
       encerrar escopo parcial nem tratar investigação como implementação.
-    execution_status: not-started
+    execution_status: resolved-and-remaining-discarded
   branch_policy:
     housekeeping_branch: planning/organizacao-backlog
     next_planning_branch: planning/epico-7

@@ -1,8 +1,13 @@
 package com.guilhermepagio.aureus.backend.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +40,8 @@ import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaResponseDTO;
 import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
 import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.ReceitaFixaService;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,6 +52,9 @@ public class ReceitaFixaControllerTest {
     @Mock
     private ReceitaFixaService receitaFixaService;
 
+    @Mock
+    private IdempotencyService idempotencyService;
+
     @InjectMocks
     private ReceitaFixaController receitaFixaController;
 
@@ -50,6 +63,9 @@ public class ReceitaFixaControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(receitaFixaController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+        lenient().when(idempotencyService.execute(
+                anyString(), anyString(), anyString(), any(), anyString(), any(), any(), any()))
+                .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(5)).get());
     }
 
     @Test
@@ -60,7 +76,7 @@ public class ReceitaFixaControllerTest {
 
         when(receitaFixaService.listar()).thenReturn(List.of(response));
 
-        mockMvc.perform(get("/api/receitas-fixas"))
+        mockMvc.perform(get(ApiPaths.V1_RECEITAS_FIXAS))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$[0].id").value(10L))
                 .andExpect(jsonPath("$[0].descricao").value("Salário"))
@@ -85,23 +101,75 @@ public class ReceitaFixaControllerTest {
         ReceitaFixaResponseDTO response = new ReceitaFixaResponseDTO(10L, "Salário", new BigDecimal("5000.00"), conta, categoria, "Obs", LocalDate.of(2024, 1, 1));
 
         when(receitaFixaService.criar(any(ReceitaFixaRequestDTO.class))).thenReturn(response);
+        String key = UUID.randomUUID().toString();
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "  " + key.toUpperCase(Locale.ROOT) + "  ")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10L))
                 .andExpect(jsonPath("$.descricao").value("Salário"));
+
+        verify(idempotencyService).execute(
+                eq("POST"),
+                eq(ApiPaths.V1_RECEITAS_FIXAS),
+                eq(key),
+                any(ReceitaFixaRequestDTO.class),
+                eq("ReceitaFixa"),
+                any(),
+                any(),
+                any());
+    }
+
+    @Test
+    public void deveRejeitarCriarReceitaFixaSemOuComIdempotencyKeyInvalida() throws Exception {
+        String json = """
+        {
+            "descricao": "Salário",
+            "valor": 5000.00,
+            "conta": { "id": 1 },
+            "categoria": { "id": 2 },
+            "observacoes": "Obs",
+            "dataInicio": "2024-01-01"
+        }
+        """;
+
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "   ")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "nao-uuid")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", not(containsString("nao-uuid"))));
+
+        verifyNoInteractions(idempotencyService, receitaFixaService);
     }
 
     @Test
     public void deveRejeitarCriarReceitaFixaInvalida() throws Exception {
         String json = "{\"descricao\":\"\",\"valor\":-10}";
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(idempotencyService, receitaFixaService);
     }
 
     @Test
@@ -120,7 +188,8 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.criar(any(ReceitaFixaRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(post("/api/receitas-fixas")
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -145,7 +214,7 @@ public class ReceitaFixaControllerTest {
 
         when(receitaFixaService.atualizar(eq(10L), any(ReceitaFixaRequestDTO.class))).thenReturn(response);
 
-        mockMvc.perform(put("/api/receitas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -168,7 +237,7 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.atualizar(eq(999L), any(ReceitaFixaRequestDTO.class)))
                 .thenThrow(new ResourceNotFoundException("Receita fixa não encontrada: 999"));
 
-        mockMvc.perform(put("/api/receitas-fixas/999")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/999")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isNotFound());
@@ -186,7 +255,7 @@ public class ReceitaFixaControllerTest {
         }
         """;
 
-        mockMvc.perform(put("/api/receitas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -208,7 +277,7 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.atualizar(eq(10L), any(ReceitaFixaRequestDTO.class)))
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
-        mockMvc.perform(put("/api/receitas-fixas/10")
+        mockMvc.perform(put(ApiPaths.V1_RECEITAS_FIXAS + "/10")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())
@@ -219,7 +288,7 @@ public class ReceitaFixaControllerTest {
     public void deveExcluirReceitaFixaComSucesso() throws Exception {
         when(receitaFixaService.excluir(10L)).thenReturn(true);
 
-        mockMvc.perform(delete("/api/receitas-fixas/10"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/10"))
                 .andExpect(status().isNoContent());
 
         verify(receitaFixaService).excluir(10L);
@@ -229,15 +298,17 @@ public class ReceitaFixaControllerTest {
     public void deveRetornar404AoExcluirReceitaFixaInexistente() throws Exception {
         when(receitaFixaService.excluir(999L)).thenReturn(false);
 
-        mockMvc.perform(delete("/api/receitas-fixas/999"))
-                .andExpect(status().isNotFound());
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/999"))
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Receita fixa não encontrada: 999"));
     }
 
     @Test
     public void deveRetornar400AoExcluirReceitaFixaEmUso() throws Exception {
         when(receitaFixaService.excluir(10L)).thenThrow(new DataIntegrityViolationException("Em uso"));
 
-        mockMvc.perform(delete("/api/receitas-fixas/10"))
+        mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/10"))
                 .andExpect(status().isBadRequest())
                 .andExpect(jsonPath("$.status").value(400));
     }

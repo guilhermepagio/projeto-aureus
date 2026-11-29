@@ -1,13 +1,14 @@
 import ActionMenu from '../../components/ui/ActionMenu';
 import React, { useState } from 'react';
-import { useDespesasVariaveis, type DespesaVariavel } from '../../hooks/useDespesasVariaveis';
+import { useDespesasVariaveis, useDeleteDespesaVariavel, type DespesaVariavel } from '../../hooks/useDespesasVariaveis';
 import DespesaVariavelFormModal from './components/DespesaVariavelFormModal';
-import DeleteConfirmModal from './components/DeleteConfirmModal';
+import DeleteConfirmModal from '../../components/ui/DeleteConfirmModal';
 import { useMonthStore } from '../../store/monthStore';
 import EmptyState from '../../components/ui/EmptyState';
 
 const DespesasVariaveisPage: React.FC = () => {
   const { data: despesas, isLoading, isError } = useDespesasVariaveis();
+  const deleteMutation = useDeleteDespesaVariavel();
   const { selectedMonth, isGlobalFilterActive, toggleGlobalFilter } = useMonthStore();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -204,7 +205,19 @@ const DespesasVariaveisPage: React.FC = () => {
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        despesaToDelete={selectedDespesa}
+        title="Excluir Despesa Variável"
+        itemArticleAndLabel="a despesa variável"
+        itemDescription={selectedDespesa?.descricao}
+        onConfirm={() => {
+          if (selectedDespesa) {
+            deleteMutation.mutate(selectedDespesa.id, {
+              onSuccess: () => setIsDeleteModalOpen(false),
+            });
+          }
+        }}
+        onReset={deleteMutation.reset}
+        isPending={deleteMutation.isPending}
+        errorMessage={deleteMutation.isError ? deleteMutation.error?.message : null}
       />
     </div>
   );

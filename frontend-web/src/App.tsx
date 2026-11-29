@@ -1,5 +1,6 @@
-import { Routes, Route, Navigate, useLocation } from 'react-router-dom';
+import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
+import { QueryErrorResetBoundary, useQueryClient } from '@tanstack/react-query';
 import Header from './components/Header/Header';
 import Navigation from './components/Navigation/Navigation';
 import Login from './components/Login/Login';
@@ -9,7 +10,8 @@ import ContasPage from './pages/Contas/ContasPage';
 import CategoriasPage from './pages/Categorias/CategoriasPage';
 import RequiresDependencies from './components/RequiresDependencies';
 import ErrorBoundary from './components/ErrorBoundary/ErrorBoundary';
-import { apiClient } from './services/apiClient';
+import { apiClient, setUnauthorizedHandler } from './services/apiClient';
+import { API_ENDPOINTS } from './services/apiEndpoints';
 
 import DespesasFixasPage from './pages/DespesasFixas/DespesasFixasPage';
 import ReceitasFixasPage from './pages/ReceitasFixas/ReceitasFixasPage';
@@ -38,19 +40,44 @@ const ProtectedRoute = ({ children }: { children: React.ReactNode }) => {
 };
 
 function App() {
-  const { setAuth, setLoading } = useAuthStore();
+  const navigate = useNavigate();
+  const queryClient = useQueryClient();
+  const { setAuth, setLoading, logout } = useAuthStore();
   const location = useLocation();
+
+  useEffect(() => {
+    setUnauthorizedHandler(() => {
+      queryClient.cancelQueries();
+      queryClient.clear();
+      logout();
+      navigate('/login', { replace: true });
+    });
+
+    return () => {
+      setUnauthorizedHandler(null);
+    };
+  }, [navigate, queryClient, logout]);
 
   useEffect(() => {
     const controller = new AbortController();
 
     apiClient
-      .get<{ subjectId: string; fotoPerfil?: string }>('/api/auth/me', {
+      .get<{ subjectId: string; fotoPerfil?: string }>(API_ENDPOINTS.AUTH.ME, {
         signal: controller.signal,
         timeout: 5000,
+        skipUnauthorizedHandler: true,
       })
       .then((data) => {
-        setAuth(true, data.subjectId, data.fotoPerfil);
+        if (
+          data &&
+          typeof data === 'object' &&
+          typeof data.subjectId === 'string' &&
+          data.subjectId.trim().length > 0
+        ) {
+          setAuth(true, data.subjectId, data.fotoPerfil);
+        } else {
+          setAuth(false, null, null);
+        }
       })
       .catch((err: any) => {
         if (err?.name === 'AbortError' || err?.message === 'AbortError') return;
@@ -69,22 +96,32 @@ function App() {
 
   return (
     <>
-      <Toaster position="top-right" />
-      <ErrorBoundary resetKeys={[location.pathname]}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          
-          <Route path="/" element={<ProtectedRoute><RequiresDependencies><ConsolidacaoPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/despesas-variaveis" element={<ProtectedRoute><RequiresDependencies><DespesasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/despesas-fixas" element={<ProtectedRoute><RequiresDependencies><DespesasFixasPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/receitas-variaveis" element={<ProtectedRoute><RequiresDependencies><ReceitasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/receitas-fixas" element={<ProtectedRoute><RequiresDependencies><ReceitasFixasPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/contas" element={<ProtectedRoute><ContasPage /></ProtectedRoute>} />
-          <Route path="/categorias" element={<ProtectedRoute><CategoriasPage /></ProtectedRoute>} />
-          
-          <Route path="*" element={<ProtectedRoute><div style={{ padding: '24px' }}><h2>404 - Página não encontrada</h2></div></ProtectedRoute>} />
-        </Routes>
-      </ErrorBoundary>
+      <Toaster position="top-right" containerStyle={{ zIndex: 10000 }} />
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            resetKeys={[location.pathname]}
+            onReset={() => {
+              reset();
+              queryClient.resetQueries();
+            }}
+          >
+            <Routes>
+              <Route path="/login" element={<Login />} />
+
+              <Route path="/" element={<ProtectedRoute><RequiresDependencies><ConsolidacaoPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/despesas-variaveis" element={<ProtectedRoute><RequiresDependencies><DespesasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/despesas-fixas" element={<ProtectedRoute><RequiresDependencies><DespesasFixasPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/receitas-variaveis" element={<ProtectedRoute><RequiresDependencies><ReceitasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/receitas-fixas" element={<ProtectedRoute><RequiresDependencies><ReceitasFixasPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/contas" element={<ProtectedRoute><ContasPage /></ProtectedRoute>} />
+              <Route path="/categorias" element={<ProtectedRoute><CategoriasPage /></ProtectedRoute>} />
+
+              <Route path="*" element={<ProtectedRoute><div style={{ padding: '24px' }}><h2>404 - Página não encontrada</h2></div></ProtectedRoute>} />
+            </Routes>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
     </>
   );
 }

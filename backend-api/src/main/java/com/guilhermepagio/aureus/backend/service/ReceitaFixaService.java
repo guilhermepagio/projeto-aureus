@@ -19,9 +19,11 @@ import com.guilhermepagio.aureus.backend.repository.ReceitaFixaRepository;
 import com.guilhermepagio.aureus.backend.security.TenantContext;
 
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
 
 @Service
 @RequiredArgsConstructor
+@Slf4j
 public class ReceitaFixaService {
 
     private final ReceitaFixaRepository receitaFixaRepository;
@@ -48,6 +50,8 @@ public class ReceitaFixaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Conta não encontrada: " + contaId));
         final String currentTenant = TenantContext.getTenantId();
         if (currentTenant == null || !ownerUsuarioId.equals(currentTenant)) {
+            log.warn("Rejeição de titularidade: entidade=ReceitaFixa operacao=VALIDAR_CONTA contaId={} motivo=tenant_incompativel",
+                    contaId);
             throw new AccessDeniedException("Acesso negado: a conta informada não pertence ao usuário autenticado");
         }
         return contaRepository.findById(contaId)
@@ -62,6 +66,8 @@ public class ReceitaFixaService {
                 .orElseThrow(() -> new ResourceNotFoundException("Categoria não encontrada: " + categoriaId));
         final String currentTenant = TenantContext.getTenantId();
         if (currentTenant == null || !ownerUsuarioId.equals(currentTenant)) {
+            log.warn("Rejeição de titularidade: entidade=ReceitaFixa operacao=VALIDAR_CATEGORIA categoriaId={} motivo=tenant_incompativel",
+                    categoriaId);
             throw new AccessDeniedException("Acesso negado: a categoria informada não pertence ao usuário autenticado");
         }
         return categoriaRepository.findById(categoriaId)
@@ -82,6 +88,8 @@ public class ReceitaFixaService {
         receita.setDataInicio(dto.dataInicio());
 
         final ReceitaFixa salva = receitaFixaRepository.saveAndFlush(receita);
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaFixa", "CRIAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaFixaResponseDTO.fromEntity(salva);
     }
 
@@ -101,6 +109,8 @@ public class ReceitaFixaService {
         existente.setDataInicio(dto.dataInicio());
 
         final ReceitaFixa salva = receitaFixaRepository.saveAndFlush(existente);
+        TransactionAfterCommitExecutor.logFinanceiraAfterCommit(
+                log, "ReceitaFixa", "ATUALIZAR", salva.getId(), conta.getId(), categoria.getId());
         return ReceitaFixaResponseDTO.fromEntity(salva);
     }
 
@@ -111,6 +121,7 @@ public class ReceitaFixaService {
         }
         receitaFixaRepository.deleteById(id);
         receitaFixaRepository.flush();
+        TransactionAfterCommitExecutor.logFinanceiraExclusaoAfterCommit(log, "ReceitaFixa", id);
         return true;
     }
 }

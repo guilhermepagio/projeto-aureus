@@ -1,6 +1,7 @@
 import { useQuery } from '@tanstack/react-query';
 import { useAuthStore } from '../store/authStore';
 import { apiClient } from '../services/apiClient';
+import { API_ENDPOINTS } from '../services/apiEndpoints';
 
 export interface LinhaConsolidacaoDTO {
   contaId: number;
@@ -15,7 +16,7 @@ export interface ConsolidacaoPorContaDTO {
 }
 
 export const fetchConsolidacao = async (mesAno: string): Promise<ConsolidacaoPorContaDTO> => {
-  return apiClient.get<ConsolidacaoPorContaDTO>('/api/consolidacao/por-conta', {
+  return apiClient.get<ConsolidacaoPorContaDTO>(API_ENDPOINTS.CONSOLIDACAO_POR_CONTA, {
     params: { mesAno },
   });
 };

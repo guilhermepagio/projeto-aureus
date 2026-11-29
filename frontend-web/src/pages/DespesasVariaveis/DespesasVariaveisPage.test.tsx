@@ -190,7 +190,7 @@ describe('DespesasVariaveisPage', () => {
     const actionBtn = screen.getByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtn);
 
-    const deleteOption = screen.getByRole('button', { name: 'Excluir' });
+    const deleteOption = screen.getByRole('menuitem', { name: 'Excluir' });
     fireEvent.click(deleteOption);
 
     // O DeleteConfirmModal deve abrir com o título e nome do item
@@ -206,7 +206,7 @@ describe('DespesasVariaveisPage', () => {
     const actionBtn = screen.getByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtn);
 
-    const deleteOption = screen.getByRole('button', { name: 'Excluir' });
+    const deleteOption = screen.getByRole('menuitem', { name: 'Excluir' });
     fireEvent.click(deleteOption);
 
     const dialog = screen.getByRole('dialog');
@@ -222,7 +222,7 @@ describe('DespesasVariaveisPage', () => {
     const actionBtn = screen.getByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtn);
 
-    const editOption = screen.getByRole('button', { name: 'Editar' });
+    const editOption = screen.getByRole('menuitem', { name: 'Editar' });
     fireEvent.click(editOption);
 
     // O DespesaVariavelFormModal deve abrir em modo edição

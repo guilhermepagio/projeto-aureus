@@ -12,3 +12,8 @@ _bmad/
 # _bmad-output/ é versionado (artefatos do projeto)
 
 .vscode/
+
+# Arquivos locais de ambiente (nunca versionar segredos)
+.env
+.env.*
+!.env.example

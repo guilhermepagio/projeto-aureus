@@ -1,52 +1,54 @@
 package com.guilhermepagio.aureus.backend.controller;
 
 import java.util.List;
+import java.util.Optional;
 
-import org.springframework.http.ResponseEntity;
-import org.springframework.web.bind.annotation.DeleteMapping;
-import org.springframework.web.bind.annotation.GetMapping;
-import org.springframework.web.bind.annotation.PathVariable;
-import org.springframework.web.bind.annotation.PostMapping;
-import org.springframework.web.bind.annotation.PutMapping;
-import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
 
 import com.guilhermepagio.aureus.backend.domain.dto.CategoriaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.CategoriaResponseDTO;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.CategoriaService;
 
-import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
-
 @RestController
-@RequestMapping("/api/categorias")
-@RequiredArgsConstructor
-public class CategoriaController {
+@RequestMapping(ApiPaths.V1_CATEGORIAS)
+public class CategoriaController extends AbstractIdempotentCrudController<CategoriaRequestDTO, CategoriaResponseDTO> {
 
     private final CategoriaService categoriaService;
 
-    @GetMapping
-    public List<CategoriaResponseDTO> listar() {
+    public CategoriaController(final CategoriaService categoriaService, final IdempotencyService idempotencyService) {
+        super(idempotencyService, ApiPaths.V1_CATEGORIAS, "Categoria", "Categoria não encontrada");
+        this.categoriaService = categoriaService;
+    }
+
+    @Override
+    protected List<CategoriaResponseDTO> doListar() {
         return categoriaService.listar();
     }
 
-    @PostMapping
-    public CategoriaResponseDTO criar(final @Valid @RequestBody CategoriaRequestDTO dto) {
+    @Override
+    protected Optional<CategoriaResponseDTO> doBuscarPorId(final Long id) {
+        return categoriaService.buscarPorId(id);
+    }
+
+    @Override
+    protected CategoriaResponseDTO doCriar(final CategoriaRequestDTO dto) {
         return categoriaService.criar(dto);
     }
 
-    @PutMapping("/{id}")
-    public ResponseEntity<CategoriaResponseDTO> atualizar(final @PathVariable Long id, final @Valid @RequestBody CategoriaRequestDTO dto) {
-        return ResponseEntity.ok(categoriaService.atualizar(id, dto));
+    @Override
+    protected CategoriaResponseDTO doAtualizar(final Long id, final CategoriaRequestDTO dto) {
+        return categoriaService.atualizar(id, dto);
     }
 
-    @DeleteMapping("/{id}")
-    public ResponseEntity<Void> excluir(final @PathVariable Long id) {
-        final boolean excluido = categoriaService.excluir(id);
-        if (!excluido) {
-            return ResponseEntity.notFound().build();
-        }
-        return ResponseEntity.noContent().build();
+    @Override
+    protected boolean doExcluir(final Long id) {
+        return categoriaService.excluir(id);
+    }
+
+    @Override
+    protected Long extractId(final CategoriaResponseDTO response) {
+        return response.id();
     }
 }
