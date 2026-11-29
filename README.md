@@ -27,13 +27,19 @@ Abaixo está a organização da estrutura do projeto. Por aqui é possível nave
 
 | Disponível | Componente (Hiperlink) | Descrição | O que você vai encontrar |
 | :--- | :--- | :--- | :--- |
-| 🟢 | **[📂 /backend-api](./backend-api/)** | **Backend API** | O código-fonte da API Rest do projeto (Spring Boot). |
-| 🟢 | **[📂 /frontend-web](./frontend-web/)** | **Frontend Web** | Código-fonte da aplicação web (React + Vite + Tailwind). |
+| 🟢 | **[📂 /aureus-backend-api](./aureus-backend-api/)** | **Backend API** | O código-fonte da API Rest do projeto (Spring Boot). |
+| 🟢 | **[📂 /aureus-frontend-web](./aureus-frontend-web/)** | **Frontend Web** | Código-fonte da aplicação web (React + Vite + Tailwind). |
 | 🔴 | [![GitHub](https://img.shields.io/badge/🚧_(Em_breve)-black?style=for-the-badge)](https://github.com/guilhermepagio/projeto-aureus) | **Frontend App** | App multiplataforma (Flutter para Mobile e Desktop). |
 | 🟢 | **[📂 /_bmad-output](./_bmad-output/)** | **Artefatos BMad** | Planejamento, requisitos, PRD, arquitetura e UX gerados por IA. |
-| 🟢 | **[📂 /docs/architecture](./docs/architecture/testing.md)** | **Arquitetura de Testes** | Documentação canônica das 3 camadas de teste e matriz de qualidade. |
-| 🟢 | **[📂 /scripts](./scripts/validate.sh)** | **Automação Local** | Script unificado de validação contínua local (`validate.sh`). |
+| 🟢 | **[📂 /aureus-docs](./aureus-docs/por-que-o-projeto-e-assim.md)** | **Documentação Humana** | Racional das decisões do projeto e [arquitetura de testes](./aureus-docs/architecture/testing.md). |
+| 🟢 | **[📂 /aureus-scripts](./aureus-scripts/run-unit-tests.sh)** | **Automação Local** | Scripts de validação contínua (`run-unit-tests.sh`) e auditoria (`run-security-audit.sh`). |
 | 🔴 | [![GitHub](https://img.shields.io/badge/🚧_(Em_breve)-black?style=for-the-badge)](https://github.com/guilhermepagio/projeto-aureus-docs) | **Coleções Postman** | Coleções do Postman. |
+
+## 🧭 Por que o projeto é assim?
+
+Além da especificação técnica e dos artefatos de arquitetura, mantenho um registro voltado para leitura humana explicando os porquês por trás das escolhas do projeto — da convenção de nomes das pastas (`aureus-*`) até decisões de stack, segurança, multi-tenancy, versionamento de API, logs, Flyway e fluxo de trabalho solo.
+
+👉 Leia o guia completo em [**`aureus-docs/por-que-o-projeto-e-assim.md`**](./aureus-docs/por-que-o-projeto-e-assim.md).
 
 ## 🧪 Testes e Validação Contínua Local
 
@@ -42,13 +48,13 @@ O projeto adota uma estratégia de testes robusta em três camadas (Unitários d
 Para executar toda a validação de qualidade de rotina de forma rápida e sequencial (sem dependência de Docker):
 
 ```bash
-./scripts/validate.sh
+./aureus-scripts/run-unit-tests.sh
 ```
 
 Para executar a validação completa incluindo os testes de integração com banco de dados real via Testcontainers (requer o serviço do Docker ativo):
 
 ```bash
-./scripts/validate.sh --with-integration
+./aureus-scripts/run-unit-tests.sh --with-integration
 ```
 
-Consulte os detalhes técnicos, a matriz qualitativa de cobertura e o registro formal de decisões de teste no documento [**`docs/architecture/testing.md`**](./docs/architecture/testing.md).
+Consulte os detalhes técnicos, a matriz qualitativa de cobertura e o registro formal de decisões de teste no documento [**`aureus-docs/architecture/testing.md`**](./aureus-docs/architecture/testing.md).

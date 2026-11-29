@@ -77,7 +77,7 @@ A pirâmide de testes do Aureus V1 é distribuída em três camadas complementar
   * As migrações do Flyway são aplicadas em um esquema real de banco de dados no contêiner.
   * **Execução in-memory do MockMvc** (`webEnvironment = SpringBootTest.WebEnvironment.MOCK`): as requisições HTTP REST são despachadas diretamente através da cadeia de filtros do Spring Security e dos controllers sem a sobrecarga de vinculação a portas de rede físicas (`RANDOM_PORT`), garantindo testes herméticos, determinísticos e rápidos.
   * **Isolamento de Dados Zero-Leakage (Multi-Tenancy Dinâmico)**: o isolamento entre testes não depende de truncamento lento do banco de dados, mas da geração de inquilinos com identificadores únicos (UUIDs/e-mails distintos) para cada cenário (`Tenant A`, `Tenant B`), eliminando colisões de estado e vazamentos de dados entre execuções concorrentes ou sequenciais.
-  * Executado de forma isolada do fluxo diário rápido via comando dedicado (`./mvnw verify` ou `./scripts/run-unit-tests.sh --with-integration`).
+  * Executado de forma isolada do fluxo diário rápido via comando dedicado (`./mvnw verify` ou `./aureus-scripts/run-unit-tests.sh --with-integration`).
 * **Suítes de Integração Implementadas:**
   * `MultiTenancyIT`:
     * Garante que o **Usuário B** não consegue ler, atualizar ou excluir recursos (contas, categorias, lançamentos fixos e variáveis) criados pelo **Usuário A**.
@@ -95,7 +95,7 @@ A pirâmide de testes do Aureus V1 é distribuída em três camadas complementar
 
 * **Objetivo:** Garantir a fidelidade da experiência do usuário, reatividade de formulários financeiros, acessibilidade (A11y) e estabilidade da navegação temporal.
 * **Ferramentas:** Vitest, React Testing Library, jsdom, `@testing-library/user-event`, TypeScript.
-* **Comando de Execução:** `npm test` (`vitest run --environment jsdom` em `frontend-web/`).
+* **Comando de Execução:** `npm test` (`vitest run --environment jsdom` em `aureus-frontend-web/`).
 * **Características Técnicas:**
   * Renderização em DOM virtual (jsdom) rápida e hermética, sem overhead de navegador real.
   * Simulação de eventos de usuário (`userEvent`) para digitação, tabulação e cliques.
@@ -180,11 +180,11 @@ Para manter a produtividade máxima durante o desenvolvimento iterativo, execute
 
 | Objetivo | Comando | Diretório de Execução | Tempo Típico |
 | :--- | :--- | :--- | :--- |
-| **Backend Unitário** | `./mvnw test` | `backend-api/` | ~10-15s |
-| **Backend Integração** | `./mvnw verify` *(requer Docker)* | `backend-api/` | ~25-40s |
-| **Frontend Testes** | `npm test` | `frontend-web/` | ~5-10s |
-| **Frontend Linter** | `npm run lint` | `frontend-web/` | < 1s |
-| **Frontend Build/Tipos** | `npm run build` | `frontend-web/` | ~2-3s |
+| **Backend Unitário** | `./mvnw test` | `aureus-backend-api/` | ~10-15s |
+| **Backend Integração** | `./mvnw verify` *(requer Docker)* | `aureus-backend-api/` | ~25-40s |
+| **Frontend Testes** | `npm test` | `aureus-frontend-web/` | ~5-10s |
+| **Frontend Linter** | `npm run lint` | `aureus-frontend-web/` | < 1s |
+| **Frontend Build/Tipos** | `npm run build` | `aureus-frontend-web/` | ~2-3s |
 
 #### Execução Granular de Testes Individuais
 
@@ -192,24 +192,24 @@ Durante ciclos de TDD, desenvolvimento focado ou depuração pontual, execute ap
 
 | Cenário | Comando | Diretório de Execução |
 | :--- | :--- | :--- |
-| **Classe de Teste Unitário (Backend)** | `./mvnw test -Dtest=ContaServiceTest` | `backend-api/` |
-| **Método Específico de Teste (Backend)** | `./mvnw test -Dtest=ContaServiceTest#deveValidarTitularidadeDaConta` | `backend-api/` |
-| **Classe de Teste de Integração (Backend)** | `./mvnw verify -Dit.test=MultiTenancyIT` | `backend-api/` |
-| **Arquivo Específico de Componente (Frontend)** | `npx vitest run src/pages/Contas/components/ContaFormModal.test.tsx` | `frontend-web/` |
-| **Modo Interativo com Hot Reload (Frontend)** | `npx vitest` | `frontend-web/` |
+| **Classe de Teste Unitário (Backend)** | `./mvnw test -Dtest=ContaServiceTest` | `aureus-backend-api/` |
+| **Método Específico de Teste (Backend)** | `./mvnw test -Dtest=ContaServiceTest#deveValidarTitularidadeDaConta` | `aureus-backend-api/` |
+| **Classe de Teste de Integração (Backend)** | `./mvnw verify -Dit.test=MultiTenancyIT` | `aureus-backend-api/` |
+| **Arquivo Específico de Componente (Frontend)** | `npx vitest run src/pages/Contas/components/ContaFormModal.test.tsx` | `aureus-frontend-web/` |
+| **Modo Interativo com Hot Reload (Frontend)** | `npx vitest` | `aureus-frontend-web/` |
 
 ---
 
-### O Script de Validação Contínua Local (`scripts/run-unit-tests.sh`)
+### O Script de Validação Contínua Local (`aureus-scripts/run-unit-tests.sh`)
 
-O repositório disponibiliza o script `scripts/run-unit-tests.sh` para orquestrar todas as validações com feedback visual, fail-fast e cálculo de duração. O script pode ser executado a partir de qualquer diretório:
+O repositório disponibiliza o script `aureus-scripts/run-unit-tests.sh` para orquestrar todas as validações com feedback visual, fail-fast e cálculo de duração. O script pode ser executado a partir de qualquer diretório:
 
 #### 1. Execução Padrão (Recomendada para Rotina Diária)
 
 Executa ordenadamente as 4 etapas que não exigem Docker ativo (duração média: ~20-25s):
 
 ```bash
-./scripts/run-unit-tests.sh
+./aureus-scripts/run-unit-tests.sh
 ```
 
 **Etapas executadas:**
@@ -223,9 +223,9 @@ Executa ordenadamente as 4 etapas que não exigem Docker ativo (duração média
 Adiciona a etapa de testes de integração com Testcontainers PostgreSQL (requer o serviço do Docker ativo):
 
 ```bash
-./scripts/run-unit-tests.sh --with-integration
+./aureus-scripts/run-unit-tests.sh --with-integration
 # ou de forma abreviada:
-./scripts/run-unit-tests.sh -i
+./aureus-scripts/run-unit-tests.sh -i
 ```
 
 **Etapa adicional:**
@@ -236,7 +236,7 @@ Adiciona a etapa de testes de integração com Testcontainers PostgreSQL (requer
 Para consultar os parâmetros e exemplos disponíveis:
 
 ```bash
-./scripts/run-unit-tests.sh --help
+./aureus-scripts/run-unit-tests.sh --help
 ```
 
 #### 4. Automação com Git Hook (`pre-push`)
@@ -247,13 +247,13 @@ Para automatizar a execução da validação local e eliminar o risco de esqueci
 git config core.hooksPath .githooks
 ```
 
-Quando ativo, todo `git push` disparará automaticamente a validação rápida (`./scripts/run-unit-tests.sh`). Em caso de falha, o push é cancelado com código diferente de zero. Para contornar em casos excepcionais: `git push --no-verify`.
+Quando ativo, todo `git push` disparará automaticamente a validação rápida (`./aureus-scripts/run-unit-tests.sh`). Em caso de falha, o push é cancelado com código diferente de zero. Para contornar em casos excepcionais: `git push --no-verify`.
 
 ---
 
 ### Boas Práticas e Checklist Pré-PR
 
 Antes de abrir qualquer Pull Request para a branch `main`:
-1. Execute sempre `./scripts/run-unit-tests.sh` na raiz do projeto e certifique-se de que todas as etapas foram concluídas com sucesso.
-2. Se o seu PR incluir alterações em entidades JPA, migrações Flyway, queries SQL ou filtros de segurança, execute obrigatoriamente `./scripts/run-unit-tests.sh --with-integration` para atestar a persistência real e o isolamento multi-tenant.
+1. Execute sempre `./aureus-scripts/run-unit-tests.sh` na raiz do projeto e certifique-se de que todas as etapas foram concluídas com sucesso.
+2. Se o seu PR incluir alterações em entidades JPA, migrações Flyway, queries SQL ou filtros de segurança, execute obrigatoriamente `./aureus-scripts/run-unit-tests.sh --with-integration` para atestar a persistência real e o isolamento multi-tenant.
 3. Não ignore alertas de linter ou erros de tipagem do TypeScript.
