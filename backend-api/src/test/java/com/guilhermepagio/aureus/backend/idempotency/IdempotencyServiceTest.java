@@ -683,9 +683,12 @@ class IdempotencyServiceTest {
         final ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
         final ArgumentCaptor<Map<String, Object>> paramsCaptor = ArgumentCaptor.forClass(Map.class);
         verify(jdbcTemplate).update(sqlCaptor.capture(), paramsCaptor.capture());
-        assertThat(sqlCaptor.getValue()).isEqualTo("DELETE FROM idempotency_keys WHERE expira_em <= :agora");
+        assertThat(sqlCaptor.getValue())
+                .contains("DELETE FROM idempotency_keys")
+                .contains("LIMIT :batchSize");
         assertThat(paramsCaptor.getValue())
-                .containsEntry("agora", OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC));
+                .containsEntry("agora", OffsetDateTime.ofInstant(NOW, ZoneOffset.UTC))
+                .containsEntry("batchSize", IdempotencyService.DEFAULT_CLEANUP_BATCH_SIZE);
 
         final List<ILoggingEvent> infos = appender.list.stream()
                 .filter(e -> e.getLevel() == Level.INFO)
@@ -696,6 +699,20 @@ class IdempotencyServiceTest {
                 .contains("removidos=7")
                 .doesNotContain("tenant-")
                 .doesNotContain(VALID_UUID);
+    }
+
+    @Test
+    @SuppressWarnings("unchecked")
+    void deveLimparChavesExpiradasEmMultiplosLotesAteRestarParcial() {
+        when(jdbcTemplate.update(anyString(), any(Map.class))).thenReturn(2, 2, 1);
+
+        final int removed = service.limparExpirados(2);
+
+        assertThat(removed).isEqualTo(5);
+        verify(jdbcTemplate, times(3)).update(anyString(), any(Map.class));
+        assertThatThrownBy(() -> service.limparExpirados(0))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("batchSize");
     }
 
     @Test

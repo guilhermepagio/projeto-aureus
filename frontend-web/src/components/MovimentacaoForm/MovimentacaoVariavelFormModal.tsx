@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import FormField from './FormField';
 import ContaCategoriaFields from './ContaCategoriaFields';
@@ -7,6 +7,7 @@ import ObservacoesField from './ObservacoesField';
 import DatePicker from '../ui/DatePicker';
 import { formatCurrency, parseCurrency } from '../../utils/currencyFormat';
 import { useIdempotencyKey } from '../../hooks/useIdempotencyKey';
+import { useFormSubmissionSession } from '../../hooks/useFormSubmissionSession';
 
 export interface MovimentacaoVariavelData {
   descricao: string;
@@ -77,15 +78,12 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
   const [categoriaId, setCategoriaId] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const isSubmittingRef = useRef(false);
 
-  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
-    isOpen,
-    itemToEdit?.id ?? null
-  );
+  const scope = itemToEdit?.id ?? null;
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(isOpen, scope);
+  const { canClose, beginSubmission } = useFormSubmissionSession(isOpen, scope);
 
   useEffect(() => {
-    isSubmittingRef.current = false;
     if (isOpen) {
       if (itemToEdit) {
         setDescricao(itemToEdit.descricao || '');
@@ -124,7 +122,7 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
   };
 
   const handleRequestClose = () => {
-    if (isPending || isSubmittingRef.current) {
+    if (!canClose(isPending)) {
       return;
     }
     onClose();
@@ -138,7 +136,7 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
   };
 
   const handleDescricaoChange = (val: string) => {
-    const hasChanged = val !== descricao;
+    const hasChanged = val.trim() !== descricao.trim();
     setDescricao(val);
     handleFieldEdited('descricao', hasChanged);
   };
@@ -174,14 +172,14 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
   };
 
   const handleObservacoesChange = (val: string) => {
-    const hasChanged = val !== observacoes;
+    const hasChanged = val.trim() !== observacoes.trim();
     setObservacoes(val);
     handleFieldEdited('observacoes', hasChanged);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPending || isSubmittingRef.current) {
+    if (!canClose(isPending)) {
       return;
     }
     const newErrors: Record<string, string> = {};
@@ -221,30 +219,35 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
         : {}),
     };
 
+    const submission = beginSubmission(isPending);
+    if (!submission) {
+      return;
+    }
     const idempotencyKey = getKey();
-    isSubmittingRef.current = true;
     try {
       onSubmit(
         payload,
         {
           onSuccess: () => {
-            isSubmittingRef.current = false;
+            if (!submission.isCurrentSession()) return;
+            submission.finish();
             handleSuccess(idempotencyKey);
             onClose();
           },
           onError: (err) => {
-            isSubmittingRef.current = false;
+            if (!submission.isCurrentSession()) return;
+            submission.finish();
             handleError(err, idempotencyKey);
             setErrors({ submit: err.message });
           },
           onSettled: () => {
-            isSubmittingRef.current = false;
+            submission.finish();
           },
         },
         idempotencyKey
       );
     } catch (err) {
-      isSubmittingRef.current = false;
+      submission.finish();
       throw err;
     }
   };
@@ -354,7 +357,7 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
                       value={localCompra}
                       onChange={(e) => {
                         const nextValue = e.target.value;
-                        const hasChanged = nextValue !== localCompra;
+                        const hasChanged = nextValue.trim() !== localCompra.trim();
                         setLocalCompra(nextValue);
                         handleFieldEdited('localCompra', hasChanged);
                       }}

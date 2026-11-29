@@ -49,6 +49,8 @@ class ApplicationYamlContractTest {
         assertThat(rawProps).isNotNull();
         REQUIRED_PROPERTY_TO_ENV.forEach((propertyKey, envVar) ->
                 assertThat(rawProps.getProperty(propertyKey)).isEqualTo("${" + envVar + "}"));
+        assertThat(rawProps.getProperty("spring.jpa.hibernate.ddl-auto")).isEqualTo("${JPA_DDL_AUTO:validate}");
+        assertThat(rawProps.getProperty("server.forward-headers-strategy")).isEqualTo("${FORWARD_HEADERS_STRATEGY:none}");
     }
 
     @Test
@@ -58,6 +60,8 @@ class ApplicationYamlContractTest {
             final RequiredPlaceholdersBean bean = context.getBean(RequiredPlaceholdersBean.class);
             assertThat(bean.dbUrl).isEqualTo("jdbc:postgresql://localhost:5432/aureus");
             assertThat(bean.frontendUrl).isEqualTo("http://localhost:5173");
+            assertThat(bean.ddlAuto).isEqualTo("validate");
+            assertThat(bean.forwardHeadersStrategy).isEqualTo("none");
         });
     }
 
@@ -115,5 +119,11 @@ class ApplicationYamlContractTest {
 
         @Value("${app.frontend.url}")
         String frontendUrl;
+
+        @Value("${spring.jpa.hibernate.ddl-auto}")
+        String ddlAuto;
+
+        @Value("${server.forward-headers-strategy}")
+        String forwardHeadersStrategy;
     }
 }

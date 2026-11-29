@@ -320,4 +320,42 @@ describe('CategoriaFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(mockUpdateMutate).toHaveBeenCalledTimes(4);
   });
+
+  it('não rotaciona Idempotency-Key por espaços aparados e ignora callbacks tardios após fechamento programático', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <CategoriaFormModal isOpen={true} onClose={onClose} categoriaToEdit={null} />
+    );
+
+    const descInput = screen.getByPlaceholderText(/Alimentação/i) as HTMLInputElement;
+    const obsInput = screen.getByLabelText(/Observações/i) as HTMLTextAreaElement;
+
+    fireEvent.change(descInput, { target: { value: 'Moradia' } });
+    fireEvent.change(obsInput, { target: { value: 'Fixas' } });
+    mockCreateMutate.mockImplementationOnce((_vars, callbacks) => {
+      callbacks.onError(new ApiError('Timeout', 408));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    const initialKey = mockCreateMutate.mock.calls[0][0].idempotencyKey;
+
+    fireEvent.change(descInput, { target: { value: '  Moradia  ' } });
+    fireEvent.change(obsInput, { target: { value: ' Fixas ' } });
+
+    let staleCallbacks!: { onSuccess: () => void; onError: (err: Error) => void };
+    mockCreateMutate.mockImplementationOnce((_vars, callbacks) => {
+      staleCallbacks = callbacks;
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(mockCreateMutate.mock.calls[1][0].idempotencyKey).toBe(initialKey);
+
+    rerender(<CategoriaFormModal isOpen={false} onClose={onClose} categoriaToEdit={null} />);
+    rerender(<CategoriaFormModal isOpen={true} onClose={onClose} categoriaToEdit={null} />);
+
+    act(() => {
+      staleCallbacks.onError(new ApiError('Erro antigo', 500));
+      staleCallbacks.onSuccess();
+    });
+    expect(screen.queryByText('Erro antigo')).toBeNull();
+    expect(onClose).not.toHaveBeenCalled();
+  });
 });

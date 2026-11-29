@@ -68,7 +68,16 @@ function App() {
         skipUnauthorizedHandler: true,
       })
       .then((data) => {
-        setAuth(true, data.subjectId, data.fotoPerfil);
+        if (
+          data &&
+          typeof data === 'object' &&
+          typeof data.subjectId === 'string' &&
+          data.subjectId.trim().length > 0
+        ) {
+          setAuth(true, data.subjectId, data.fotoPerfil);
+        } else {
+          setAuth(false, null, null);
+        }
       })
       .catch((err: any) => {
         if (err?.name === 'AbortError' || err?.message === 'AbortError') return;

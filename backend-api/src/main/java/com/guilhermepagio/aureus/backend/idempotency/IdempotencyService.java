@@ -43,6 +43,7 @@ public class IdempotencyService {
 
     static final String STATUS_IN_PROGRESS = "EM_PROCESSAMENTO";
     static final String STATUS_COMPLETED = "CONCLUIDO";
+    static final int DEFAULT_CLEANUP_BATCH_SIZE = 500;
     private static final int MAX_CLAIM_ATTEMPTS = 3;
 
     private static final RowMapper<StoredKeyRecord> STORED_KEY_ROW_MAPPER = (rs, rowNum) -> new StoredKeyRecord(
@@ -196,12 +197,35 @@ public class IdempotencyService {
     }
 
     public int limparExpirados() {
-        final Instant agora = Instant.now(clock);
-        final int removidos = jdbcTemplate.update(
-                "DELETE FROM idempotency_keys WHERE expira_em <= :agora",
-                Map.of("agora", OffsetDateTime.ofInstant(agora, ZoneOffset.UTC)));
-        log.info("Limpeza de chaves de idempotência expiradas concluída: removidos={}", removidos);
-        return removidos;
+        return limparExpirados(DEFAULT_CLEANUP_BATCH_SIZE);
+    }
+
+    /**
+     * Remove chaves expiradas em lotes limitados para evitar bloqueios longos na tabela.
+     */
+    public int limparExpirados(final int batchSize) {
+        if (batchSize <= 0) {
+            throw new IllegalArgumentException("batchSize deve ser maior que zero");
+        }
+        final OffsetDateTime agora = OffsetDateTime.ofInstant(Instant.now(clock), ZoneOffset.UTC);
+        int totalRemovidos = 0;
+        int removidosNoLote;
+        do {
+            removidosNoLote = jdbcTemplate.update("""
+                    DELETE FROM idempotency_keys
+                    WHERE id IN (
+                        SELECT id
+                        FROM idempotency_keys
+                        WHERE expira_em <= :agora
+                        ORDER BY expira_em
+                        LIMIT :batchSize
+                    )
+                    """,
+                    Map.of("agora", agora, "batchSize", batchSize));
+            totalRemovidos += removidosNoLote;
+        } while (removidosNoLote == batchSize);
+        log.info("Limpeza de chaves de idempotência expiradas concluída: removidos={}", totalRemovidos);
+        return totalRemovidos;
     }
 
     private <T> T resolveReplay(

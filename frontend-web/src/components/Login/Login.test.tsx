@@ -1,5 +1,5 @@
 import { cleanup, fireEvent, render, screen } from '@testing-library/react';
-import { MemoryRouter } from 'react-router-dom';
+import { MemoryRouter, useLocation } from 'react-router-dom';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import toast from 'react-hot-toast';
 import Login from './Login';
@@ -52,16 +52,23 @@ describe('Login', () => {
     expect(window.location.href).toBe('/api/oauth2/authorization/google');
   });
 
-  it('deve notificar erro via toast global quando houver ?error=true na query sem montar Toaster duplicado', () => {
+  it('deve notificar erro via toast global quando houver ?error=true na query, limpar ?error da URL e não montar Toaster duplicado', () => {
     const toastErrorSpy = vi.spyOn(toast, 'error').mockImplementation(() => 'toast-id');
+    const SearchProbe = () => {
+      const location = useLocation();
+      return <span data-testid="search-probe">{location.search}</span>;
+    };
 
     const { container } = render(
-      <MemoryRouter initialEntries={['/login?error=true']}>
+      <MemoryRouter initialEntries={['/login?error=true&origem=google']}>
         <Login />
+        <SearchProbe />
       </MemoryRouter>
     );
 
     expect(container.querySelector('[data-rht-toaster]')).toBeNull();
     expect(toastErrorSpy).toHaveBeenCalledWith('Autorização falhou ou foi cancelada.');
+    expect(toastErrorSpy).toHaveBeenCalledTimes(1);
+    expect(screen.getByTestId('search-probe').textContent).toBe('?origem=google');
   });
 });

@@ -6,7 +6,7 @@ import { API_ENDPOINTS } from '../../services/apiEndpoints';
 const Login: React.FC = () => {
     const { isAuthenticated, isLoading } = useAuthStore();
     const navigate = useNavigate();
-    const [searchParams] = useSearchParams();
+    const [searchParams, setSearchParams] = useSearchParams();
 
     useEffect(() => {
         if (!isLoading && isAuthenticated) {
@@ -17,8 +17,11 @@ const Login: React.FC = () => {
     useEffect(() => {
         if (searchParams.get('error')) {
             toast.error('Autorização falhou ou foi cancelada.');
+            const nextParams = new URLSearchParams(searchParams);
+            nextParams.delete('error');
+            setSearchParams(nextParams, { replace: true });
         }
-    }, [searchParams]);
+    }, [searchParams, setSearchParams]);
 
     const handleLogin = () => {
         window.location.href = API_ENDPOINTS.OAUTH2.GOOGLE_LOGIN;

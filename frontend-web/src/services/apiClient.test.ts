@@ -887,4 +887,34 @@ describe('apiClient', () => {
       vi.useRealTimers();
     }
   });
+
+  it('deve rejeitar resposta 200 text/html ou HTML inline em vez de retorná-la como JSON válido', async () => {
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers({ 'content-type': 'text/html; charset=utf-8' }),
+      text: vi.fn().mockResolvedValueOnce('<!doctype html><html><body>SPA</body></html>'),
+    } as unknown as Response);
+
+    await expect(apiClient.get('/api/v1/auth/me')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 200,
+      message: 'Resposta HTML inesperada do servidor',
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValueOnce({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers(),
+      text: vi.fn().mockResolvedValueOnce('<html><body>Fallback</body></html>'),
+    } as unknown as Response);
+
+    await expect(apiClient.get('/api/v1/auth/me')).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 200,
+      message: 'Resposta HTML inesperada do servidor',
+    });
+  });
 });

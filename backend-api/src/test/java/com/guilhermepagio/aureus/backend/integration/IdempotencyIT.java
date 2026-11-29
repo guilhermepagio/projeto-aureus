@@ -1263,6 +1263,33 @@ class IdempotencyIT extends AbstractIntegrationTest {
         }
     }
 
+    @Test
+    @DisplayName("limparExpirados em lotes limitados deve remover todas as chaves expiradas preservando chaves ativas")
+    void deveLimparChavesExpiradasEmLotesLimitadosNoPostgreSQL() {
+        final String tenant = "idem-batch-" + UUID.randomUUID();
+        final List<String> expiredKeys = List.of(
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString(),
+                UUID.randomUUID().toString()
+        );
+        final String activeKey = UUID.randomUUID().toString();
+
+        for (int i = 0; i < expiredKeys.size(); i++) {
+            insertIdempotencyRow(tenant, expiredKeys.get(i), ("e" + i).repeat(32).substring(0, 64), "CONCLUIDO", (long) (i + 1), -60L - i);
+        }
+        insertIdempotencyRow(tenant, activeKey, "f".repeat(64), "CONCLUIDO", 99L, 3600L);
+
+        final int removed = idempotencyService.limparExpirados(2);
+
+        assertThat(removed).isGreaterThanOrEqualTo(5);
+        for (final String expiredKey : expiredKeys) {
+            assertThat(countKey(tenant, expiredKey)).isZero();
+        }
+        assertThat(countKey(tenant, activeKey)).isEqualTo(1);
+    }
+
     private void insertIdempotencyRow(
             final String tenant,
             final String key,

@@ -93,6 +93,8 @@ import com.guilhermepagio.aureus.backend.domain.dto.IdReferenceDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaVariavelRequestDTO;
 import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
+import com.guilhermepagio.aureus.backend.repository.FixaBucketProjection;
+import com.guilhermepagio.aureus.backend.repository.VariavelBucketProjection;
 import com.guilhermepagio.aureus.backend.exception.IdempotencyConflictException;
 import com.guilhermepagio.aureus.backend.exception.IdempotencyPayloadMismatchException;
 import com.guilhermepagio.aureus.backend.exception.InvalidIdempotencyKeyException;
@@ -949,10 +951,22 @@ class ContextAndMdcLifecycleTest {
         // ConsolidacaoService
         when(contaRepository.findByUsuarioId("user-fin-1")).thenReturn(List.of(conta));
         when(categoriaRepository.findByUsuarioIdOrderByDescricaoAsc("user-fin-1")).thenReturn(List.of(categoria));
-        when(despesaFixaRepository.findByUsuarioId("user-fin-1")).thenReturn(List.of(dfSalva));
-        when(receitaFixaRepository.findByUsuarioId("user-fin-1")).thenReturn(List.of(rfSalva));
-        when(despesaVariavelRepository.findByUsuarioId("user-fin-1")).thenReturn(List.of(dvSalva));
-        when(receitaVariavelRepository.findByUsuarioId("user-fin-1")).thenReturn(List.of(rvSalva));
+        when(despesaFixaRepository.sumValorAgrupadoPorContaAte(any(), any()))
+                .thenReturn(List.of(fixaBucket(10L, dfSalva.getDataInicio(), dfSalva.getValor(), 1L)));
+        when(despesaFixaRepository.sumValorAgrupadoPorCategoriaAte(any(), any()))
+                .thenReturn(List.of(fixaBucket(20L, dfSalva.getDataInicio(), dfSalva.getValor(), 1L)));
+        when(receitaFixaRepository.sumValorAgrupadoPorContaAte(any(), any()))
+                .thenReturn(List.of(fixaBucket(10L, rfSalva.getDataInicio(), rfSalva.getValor(), 1L)));
+        when(despesaVariavelRepository.sumValorAgrupadoPorContaNoPeriodo(any(), any(), any()))
+                .thenReturn(List.of(variavelBucket(10L, dvSalva.getDataInicio(), dvSalva.getDataFim(), dvSalva.getValorParcela(), 1L)));
+        when(despesaVariavelRepository.sumValorAgrupadoPorCategoriaNoPeriodo(any(), any(), any()))
+                .thenReturn(List.of(variavelBucket(20L, dvSalva.getDataInicio(), dvSalva.getDataFim(), dvSalva.getValorParcela(), 1L)));
+        when(receitaVariavelRepository.sumValorAgrupadoPorContaNoPeriodo(any(), any(), any()))
+                .thenReturn(List.of(variavelBucket(10L, rvSalva.getDataInicio(), rvSalva.getDataFim(), rvSalva.getValorParcela(), 1L)));
+        when(despesaFixaRepository.sumHistoricoAntesDeMes(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(receitaFixaRepository.sumHistoricoAntesDeMes(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(despesaVariavelRepository.sumHistoricoAntesDeMes(any(), any())).thenReturn(BigDecimal.ZERO);
+        when(receitaVariavelRepository.sumHistoricoAntesDeMes(any(), any())).thenReturn(BigDecimal.ZERO);
 
         final ConsolidacaoService consolidacaoService = new ConsolidacaoService(
                 contaRepository, categoriaRepository, receitaFixaRepository,
@@ -1443,6 +1457,34 @@ class ContextAndMdcLifecycleTest {
                 .expiration(new Date(System.currentTimeMillis() - 10_000))
                 .signWith(key)
                 .compact();
+    }
+
+    private FixaBucketProjection fixaBucket(
+            final Long groupId,
+            final LocalDate mesInicio,
+            final BigDecimal totalValor,
+            final long itemCount) {
+        return new FixaBucketProjection() {
+            @Override public Long getGroupId() { return groupId; }
+            @Override public LocalDate getMesInicio() { return mesInicio; }
+            @Override public BigDecimal getTotalValor() { return totalValor; }
+            @Override public Long getItemCount() { return itemCount; }
+        };
+    }
+
+    private VariavelBucketProjection variavelBucket(
+            final Long groupId,
+            final LocalDate mesInicio,
+            final LocalDate mesFim,
+            final BigDecimal totalValor,
+            final long itemCount) {
+        return new VariavelBucketProjection() {
+            @Override public Long getGroupId() { return groupId; }
+            @Override public LocalDate getMesInicio() { return mesInicio; }
+            @Override public LocalDate getMesFim() { return mesFim; }
+            @Override public BigDecimal getTotalValor() { return totalValor; }
+            @Override public Long getItemCount() { return itemCount; }
+        };
     }
 
     private String extrairValorCookieSessao(final String setCookieHeader) {

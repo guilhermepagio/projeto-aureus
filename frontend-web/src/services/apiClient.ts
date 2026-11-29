@@ -261,7 +261,7 @@ export async function request<T = unknown>(url: string, options: RequestOptions 
     }
 
     const contentType = response.headers.get('content-type');
-    if (contentType && contentType.includes('application/json')) {
+    if (contentType && contentType.toLowerCase().includes('application/json')) {
       const text = await response.text();
       if (!text || !text.trim()) {
         return undefined as T;
@@ -274,6 +274,12 @@ export async function request<T = unknown>(url: string, options: RequestOptions 
     }
 
     const text = await response.text();
+    if (
+      contentType?.toLowerCase().includes('text/html') ||
+      (text && /^\s*(?:<!doctype\s+html|<html[\s>])/i.test(text))
+    ) {
+      throw new ApiError('Resposta HTML inesperada do servidor', response.status);
+    }
     return (text ? text : undefined) as unknown as T;
   } catch (error) {
     if (isTimeoutAborted && !(error instanceof ApiError)) {

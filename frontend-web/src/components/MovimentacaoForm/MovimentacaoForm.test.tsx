@@ -1545,5 +1545,132 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
       expect(screen.getByRole('button', { name: 'Fechar modal' })).toHaveProperty('disabled', true);
       expect(screen.getByLabelText(/Descrição/)).toHaveProperty('disabled', true);
     });
+
+    it('não rotaciona Idempotency-Key por espaços aparados e ignora callbacks tardios após fechamento programático nos modais base', () => {
+      const onCloseFixa = vi.fn();
+      const submitFixa = vi.fn();
+      const { rerender: rerenderFixa } = render(
+        <MovimentacaoFixaFormModal
+          isOpen={true}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          onSubmit={submitFixa}
+          isPending={false}
+        />
+      );
+
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Internet' } });
+      fireEvent.change(screen.getByLabelText(/Valor/), { target: { value: '120,00' } });
+      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Fibra' } });
+
+      submitFixa.mockImplementationOnce((_payload, callbacks) => {
+        callbacks.onError(new ApiError('Timeout', 408));
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      const keyFixa = submitFixa.mock.calls[0][2];
+
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: '  Internet  ' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: '  Fibra ' } });
+
+      let staleFixaCallbacks!: { onSuccess: () => void; onError: (err: Error) => void };
+      submitFixa.mockImplementationOnce((_payload, callbacks) => {
+        staleFixaCallbacks = callbacks;
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(submitFixa.mock.calls[1][2]).toBe(keyFixa);
+
+      rerenderFixa(
+        <MovimentacaoFixaFormModal
+          isOpen={false}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          onSubmit={submitFixa}
+          isPending={false}
+        />
+      );
+      rerenderFixa(
+        <MovimentacaoFixaFormModal
+          isOpen={true}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          onSubmit={submitFixa}
+          isPending={false}
+        />
+      );
+
+      act(() => {
+        staleFixaCallbacks.onError(new ApiError('Falha tardia fixa', 500));
+        staleFixaCallbacks.onSuccess();
+      });
+      expect(screen.queryByText('Falha tardia fixa')).toBeNull();
+      expect(onCloseFixa).not.toHaveBeenCalled();
+
+      cleanup();
+
+      const onCloseVar = vi.fn();
+      const submitVar = vi.fn();
+      const { rerender: rerenderVar } = render(
+        <MovimentacaoVariavelFormModal
+          isOpen={true}
+          onClose={onCloseVar}
+          tipo="despesa"
+          onSubmit={submitVar}
+          isPending={false}
+        />
+      );
+
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Teclado' } });
+      fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '100,00' } });
+      fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '2' } });
+      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
+      fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: 'Kabum' } });
+
+      submitVar.mockImplementationOnce((_payload, callbacks) => {
+        callbacks.onError(new ApiError('Timeout', 408));
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      const keyVar = submitVar.mock.calls[0][2];
+
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: '  Teclado  ' } });
+      fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: ' Kabum ' } });
+
+      let staleVarCallbacks!: { onSuccess: () => void; onError: (err: Error) => void };
+      submitVar.mockImplementationOnce((_payload, callbacks) => {
+        staleVarCallbacks = callbacks;
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(submitVar.mock.calls[1][2]).toBe(keyVar);
+
+      rerenderVar(
+        <MovimentacaoVariavelFormModal
+          isOpen={false}
+          onClose={onCloseVar}
+          tipo="despesa"
+          onSubmit={submitVar}
+          isPending={false}
+        />
+      );
+      rerenderVar(
+        <MovimentacaoVariavelFormModal
+          isOpen={true}
+          onClose={onCloseVar}
+          tipo="despesa"
+          onSubmit={submitVar}
+          isPending={false}
+        />
+      );
+
+      act(() => {
+        staleVarCallbacks.onError(new ApiError('Falha tardia variável', 500));
+        staleVarCallbacks.onSuccess();
+      });
+      expect(screen.queryByText('Falha tardia variável')).toBeNull();
+      expect(onCloseVar).not.toHaveBeenCalled();
+    });
   });
 });

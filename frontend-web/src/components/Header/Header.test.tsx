@@ -5,7 +5,7 @@ import { MemoryRouter } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import Header from './Header';
 import { useAuthStore } from '../../store/authStore';
-import { apiClient } from '../../services/apiClient';
+import { apiClient, ApiError } from '../../services/apiClient';
 import { API_ENDPOINTS } from '../../services/apiEndpoints';
 import toast from 'react-hot-toast';
 
@@ -160,5 +160,26 @@ describe('Header component', () => {
     expect(useAuthStore.getState().isAuthenticated).toBe(false);
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);
     expect(queryClient.getMutationCache().getAll()).toHaveLength(0);
+  });
+
+  it('deve diferenciar falha HTTP como 403 CSRF de erro de rede ao falhar o logout', async () => {
+    vi.spyOn(apiClient, 'post').mockRejectedValueOnce(new ApiError('Forbidden', 403));
+    const toastErrorSpy = vi.spyOn(toast, 'error');
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter>
+          <Header />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    fireEvent.click(screen.getByRole('button', { name: /menu do usuário/i }));
+    fireEvent.click(screen.getByRole('menuitem', { name: /sair/i }));
+
+    await waitFor(() => {
+      expect(toastErrorSpy).toHaveBeenCalledWith('Sessão encerrada localmente. (Erro HTTP 403)');
+    });
+    expect(mockNavigate).toHaveBeenCalledWith('/login');
   });
 });

@@ -7,7 +7,7 @@ spring:
     password: ${DB_PASS}
   jpa:
     hibernate:
-      ddl-auto: update
+      ddl-auto: ${JPA_DDL_AUTO:validate}
     properties:
       hibernate:
         dialect: org.hibernate.dialect.PostgreSQLDialect
@@ -48,6 +48,9 @@ management:
   endpoint:
     health:
       show-details: never
+
+server:
+  forward-headers-strategy: ${FORWARD_HEADERS_STRATEGY:none}
 
 logging:
   pattern:

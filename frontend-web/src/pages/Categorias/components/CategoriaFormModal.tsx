@@ -1,7 +1,8 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../../../components/ui/Modal';
 import { useCreateCategoria, useUpdateCategoria, type Categoria } from '../../../hooks/useCategorias';
 import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey';
+import { useFormSubmissionSession } from '../../../hooks/useFormSubmissionSession';
 
 interface CategoriaFormModalProps {
   isOpen: boolean;
@@ -13,17 +14,14 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
   const [descricao, setDescricao] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [error, setError] = useState('');
-  const isSubmittingRef = useRef(false);
 
   const createMutation = useCreateCategoria();
   const updateMutation = useUpdateCategoria();
-  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
-    isOpen,
-    categoriaToEdit?.id ?? null
-  );
+  const scope = categoriaToEdit?.id ?? null;
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(isOpen, scope);
+  const { canClose, beginSubmission } = useFormSubmissionSession(isOpen, scope);
 
   useEffect(() => {
-    isSubmittingRef.current = false;
     if (isOpen) {
       if (categoriaToEdit) {
         setDescricao(categoriaToEdit.descricao || '');
@@ -39,7 +37,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
   const isPending = createMutation.isPending || updateMutation.isPending;
 
   const handleRequestClose = () => {
-    if (isPending || isSubmittingRef.current) {
+    if (!canClose(isPending)) {
       return;
     }
     onClose();
@@ -47,7 +45,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPending || isSubmittingRef.current) {
+    if (!canClose(isPending)) {
       return;
     }
     if (!descricao.trim()) {
@@ -55,22 +53,27 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
       return;
     }
 
-    isSubmittingRef.current = true;
+    const submission = beginSubmission(isPending);
+    if (!submission) {
+      return;
+    }
     try {
       if (categoriaToEdit) {
         updateMutation.mutate(
           { id: categoriaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
           {
             onSuccess: () => {
-              isSubmittingRef.current = false;
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
               onClose();
             },
             onError: (err) => {
-              isSubmittingRef.current = false;
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
               setError(err.message);
             },
             onSettled: () => {
-              isSubmittingRef.current = false;
+              submission.finish();
             },
           }
         );
@@ -83,23 +86,25 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
           },
           {
             onSuccess: () => {
-              isSubmittingRef.current = false;
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
               handleSuccess(idempotencyKey);
               onClose();
             },
             onError: (err) => {
-              isSubmittingRef.current = false;
+              if (!submission.isCurrentSession()) return;
+              submission.finish();
               handleError(err, idempotencyKey);
               setError(err.message);
             },
             onSettled: () => {
-              isSubmittingRef.current = false;
+              submission.finish();
             },
           }
         );
       }
     } catch (err) {
-      isSubmittingRef.current = false;
+      submission.finish();
       throw err;
     }
   };
@@ -126,7 +131,9 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
               const nextValue = e.target.value;
               if (nextValue !== descricao) {
                 setDescricao(nextValue);
-                onFieldChange();
+                if (nextValue.trim() !== descricao.trim()) {
+                  onFieldChange();
+                }
               }
               if (error && nextValue.trim()) setError('');
             }}
@@ -152,7 +159,9 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
               const nextValue = e.target.value;
               if (nextValue !== observacoes) {
                 setObservacoes(nextValue);
-                onFieldChange();
+                if (nextValue.trim() !== observacoes.trim()) {
+                  onFieldChange();
+                }
               }
             }}
             disabled={isPending}

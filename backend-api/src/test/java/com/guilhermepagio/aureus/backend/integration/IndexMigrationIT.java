@@ -108,11 +108,16 @@ class IndexMigrationIT {
             verificarFksPreservadas(fksV1);
         }
         var migrations = flyway(null).info().applied();
-        assertThat(migrations).hasSize(3);
+        assertThat(migrations).hasSize(4);
         assertThat(migrations[0].getChecksum()).isEqualTo(checksumV1);
         assertThat(migrations[1].getVersion().getVersion()).isEqualTo("2");
         assertThat(migrations[2].getVersion().getVersion()).isEqualTo("3");
+        assertThat(migrations[3].getVersion().getVersion()).isEqualTo("4");
         assertThat(flyway(null).validateWithResult().validationSuccessful).isTrue();
+        for (var tabela : MOVIMENTACOES) {
+            assertThat(indiceExiste("idx_" + tabela + "_conta_id")).as("FK conta_id em " + tabela).isTrue();
+            assertThat(indiceExiste("idx_" + tabela + "_categoria_id")).as("FK categoria_id em " + tabela).isTrue();
+        }
         assertThat(texto("SELECT nome FROM usuarios WHERE google_subject_id='subject-original'"))
                 .isEqualTo("Original");
     }

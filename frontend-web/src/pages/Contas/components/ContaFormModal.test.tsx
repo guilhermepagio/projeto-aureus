@@ -319,4 +319,49 @@ describe('ContaFormModal', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
     expect(mockUpdateMutate).toHaveBeenCalledTimes(4);
   });
+
+  it('não rotaciona Idempotency-Key por espaços aparados e ignora callbacks tardios após fechamento programático', () => {
+    const onClose = vi.fn();
+    const { rerender } = render(
+      <ContaFormModal isOpen={true} onClose={onClose} contaToEdit={null} />
+    );
+
+    const descInput = screen.getByLabelText(/Descrição/i) as HTMLInputElement;
+    const obsInput = screen.getByLabelText(/Observações/i) as HTMLTextAreaElement;
+
+    fireEvent.change(descInput, { target: { value: 'Nubank' } });
+    fireEvent.change(obsInput, { target: { value: 'Principal' } });
+    mockCreateMutate.mockImplementationOnce((_vars, callbacks) => {
+      callbacks.onError(new ApiError('Timeout', 408));
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    const initialKey = mockCreateMutate.mock.calls[0][0].idempotencyKey;
+
+    fireEvent.change(descInput, { target: { value: '  Nubank  ' } });
+    fireEvent.change(obsInput, { target: { value: '  Principal ' } });
+
+    let staleCallbacks!: { onSuccess: () => void; onSettled: () => void };
+    mockCreateMutate.mockImplementationOnce((_vars, callbacks) => {
+      staleCallbacks = callbacks;
+    });
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(mockCreateMutate.mock.calls[1][0].idempotencyKey).toBe(initialKey);
+
+    rerender(<ContaFormModal isOpen={false} onClose={onClose} contaToEdit={null} />);
+    rerender(<ContaFormModal isOpen={true} onClose={onClose} contaToEdit={null} />);
+
+    fireEvent.change(screen.getByLabelText(/Descrição/i), { target: { value: 'Nova Sessão' } });
+    mockCreateMutate.mockImplementationOnce(() => {});
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(mockCreateMutate).toHaveBeenCalledTimes(3);
+
+    act(() => {
+      staleCallbacks.onSettled();
+      staleCallbacks.onSuccess();
+    });
+    expect(onClose).not.toHaveBeenCalled();
+
+    fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+    expect(mockCreateMutate).toHaveBeenCalledTimes(3);
+  });
 });

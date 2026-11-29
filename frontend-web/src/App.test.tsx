@@ -192,4 +192,32 @@ describe('App Routing', () => {
       expect(screen.getByText('Entrar com Google')).toBeDefined();
     });
   });
+
+  it('deve permanecer desautenticado quando /api/v1/auth/me retornar 200 text/html (fallback SPA) ou payload sem subjectId', async () => {
+    (useAuthStore as any).setState({
+      isAuthenticated: false,
+      isLoading: true,
+    });
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: true,
+      status: 200,
+      statusText: 'OK',
+      headers: new Headers({ 'content-type': 'text/html' }),
+      text: vi.fn().mockResolvedValue('<!doctype html><html></html>'),
+    } as unknown as Response);
+
+    render(
+      <QueryClientProvider client={queryClient}>
+        <MemoryRouter initialEntries={['/']}>
+          <App />
+        </MemoryRouter>
+      </QueryClientProvider>
+    );
+
+    await waitFor(() => {
+      expect((useAuthStore as any).getState().setAuth).toHaveBeenCalledWith(false, null, null);
+      expect((useAuthStore as any).getState().setLoading).toHaveBeenCalledWith(false);
+    });
+  });
 });

@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect } from 'react';
 import Modal from '../ui/Modal';
 import FormField from './FormField';
 import ValorInput from './ValorInput';
@@ -6,6 +6,7 @@ import ContaCategoriaFields from './ContaCategoriaFields';
 import ObservacoesField from './ObservacoesField';
 import { formatCurrency, parseCurrency } from '../../utils/currencyFormat';
 import { useIdempotencyKey } from '../../hooks/useIdempotencyKey';
+import { useFormSubmissionSession } from '../../hooks/useFormSubmissionSession';
 
 export interface MovimentacaoFixaData {
   descricao: string;
@@ -57,18 +58,15 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
   const [categoriaId, setCategoriaId] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
-  const isSubmittingRef = useRef(false);
 
-  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
-    isOpen,
-    itemToEdit?.id ?? null
-  );
+  const scope = itemToEdit?.id ?? null;
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(isOpen, scope);
+  const { canClose, beginSubmission } = useFormSubmissionSession(isOpen, scope);
 
   const isDespesa = tipo === 'despesa';
   const idPrefix = customIdPrefix || (isDespesa ? 'despesa-fixa' : 'receita-fixa');
 
   useEffect(() => {
-    isSubmittingRef.current = false;
     if (isOpen) {
       if (itemToEdit) {
         setDescricao(itemToEdit.descricao || '');
@@ -99,7 +97,7 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
   };
 
   const handleRequestClose = () => {
-    if (isPending || isSubmittingRef.current) {
+    if (!canClose(isPending)) {
       return;
     }
     onClose();
@@ -113,7 +111,7 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
   };
 
   const handleDescricaoChange = (val: string) => {
-    const hasChanged = val !== descricao;
+    const hasChanged = val.trim() !== descricao.trim();
     setDescricao(val);
     handleFieldEdited('descricao', hasChanged);
   };
@@ -137,14 +135,14 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
   };
 
   const handleObservacoesChange = (val: string) => {
-    const hasChanged = val !== observacoes;
+    const hasChanged = val.trim() !== observacoes.trim();
     setObservacoes(val);
     handleFieldEdited('observacoes', hasChanged);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
-    if (isPending || isSubmittingRef.current) {
+    if (!canClose(isPending)) {
       return;
     }
     const newErrors: Record<string, string> = {};
@@ -167,30 +165,35 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
       observacoes: observacoes.trim(),
     };
 
+    const submission = beginSubmission(isPending);
+    if (!submission) {
+      return;
+    }
     const idempotencyKey = getKey();
-    isSubmittingRef.current = true;
     try {
       onSubmit(
         payload,
         {
           onSuccess: () => {
-            isSubmittingRef.current = false;
+            if (!submission.isCurrentSession()) return;
+            submission.finish();
             handleSuccess(idempotencyKey);
             onClose();
           },
           onError: (err) => {
-            isSubmittingRef.current = false;
+            if (!submission.isCurrentSession()) return;
+            submission.finish();
             handleError(err, idempotencyKey);
             setErrors({ submit: err.message });
           },
           onSettled: () => {
-            isSubmittingRef.current = false;
+            submission.finish();
           },
         },
         idempotencyKey
       );
     } catch (err) {
-      isSubmittingRef.current = false;
+      submission.finish();
       throw err;
     }
   };
