@@ -5,7 +5,7 @@ O Aureus é um projeto de portfólio pessoal, sem fins comerciais no momento, de
 ## Fonte de verdade
 
 - `_bmad-output/` centraliza a documentação viva, planejamento, requisitos e artefatos de trabalho do BMad.
-- `docs/architecture/testing.md` formaliza a arquitetura canônica de testes automatizados, matriz de cobertura e decisões de engenharia de qualidade.
+- `aureus-docs/architecture/testing.md` formaliza a arquitetura canônica de testes automatizados, matriz de cobertura e decisões de engenharia de qualidade.
 
 ## Validação local contínua (Pré-PR)
 
@@ -13,17 +13,17 @@ Antes de abrir um Pull Request para a branch `main`, execute sempre a validaçã
 
 ```bash
 # Validação padrão e rápida (~20-25s, sem dependência de Docker):
-./scripts/validate.sh
+./aureus-scripts/run-unit-tests.sh
 ```
 
 Caso a alteração envolva regras de persistência relacional, migrações Flyway, entidades JPA ou filtros de segurança, execute também a suíte de integração com Testcontainers (requer o serviço do Docker ativo):
 
 ```bash
 # Validação completa com testes de integração:
-./scripts/validate.sh --with-integration
+./aureus-scripts/run-unit-tests.sh --with-integration
 ```
 
-Para mais detalhes sobre a arquitetura de 3 camadas, comandos pontuais e matriz de cobertura, consulte [`docs/architecture/testing.md`](./docs/architecture/testing.md).
+Para mais detalhes sobre a arquitetura de 3 camadas, comandos pontuais e matriz de cobertura, consulte [`aureus-docs/architecture/testing.md`](./aureus-docs/architecture/testing.md).
 
 ### Automação via Git Hook (`pre-push`)
 
@@ -33,7 +33,7 @@ Para automatizar a execução da validação e evitar esquecimentos antes de env
 git config core.hooksPath .githooks
 ```
 
-Com essa configuração ativa, o comando `git push` executará automaticamente o `./scripts/validate.sh` (modo rápido ~20s) e bloqueará o push caso qualquer etapa falhe. Em emergências pontuais, o hook pode ser ignorado com `git push --no-verify`.
+Com essa configuração ativa, o comando `git push` executará automaticamente o `./aureus-scripts/run-unit-tests.sh` (modo rápido ~20s) e bloqueará o push caso qualquer etapa falhe. Em emergências pontuais, o hook pode ser ignorado com `git push --no-verify`.
 
 ## Fluxo de mudança
 
