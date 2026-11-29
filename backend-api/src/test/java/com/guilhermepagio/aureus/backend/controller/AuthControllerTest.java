@@ -28,6 +28,7 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.slf4j.LoggerFactory;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseEntity;
+import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
@@ -298,5 +299,55 @@ public class AuthControllerTest {
 
         routingMockMvc.perform(post("/api/auth/logout"))
                 .andExpect(status().isNotFound());
+    }
+
+    @Test
+    void deveSanitizarMethodEUriNosLogsQuandoRequisicaoContiverCrlfOuQuery() {
+        final MockHttpServletRequest dirtyMeReq = new MockHttpServletRequest(
+                "GET\r\n= ",
+                ApiPaths.V1_AUTH_ME + "\r\n=?token=segredo-jwt;jsessionid=abc#frag");
+        authController.me(null, dirtyMeReq);
+
+        final Authentication invalidSubjAuth = new UsernamePasswordAuthenticationToken(
+                "sub-invalido", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        authController.me(invalidSubjAuth, dirtyMeReq);
+
+        when(usuarioRepository.findById(42L)).thenReturn(Optional.empty());
+        final Authentication missingUserAuth = new UsernamePasswordAuthenticationToken(
+                "42", null, List.of(new SimpleGrantedAuthority("ROLE_USER")));
+        authController.me(missingUserAuth, dirtyMeReq);
+
+        final MockHttpServletRequest dirtyLogoutReq = new MockHttpServletRequest(
+                "POST\r\n= ",
+                ApiPaths.V1_AUTH_LOGOUT + "\r\n=?csrf=segredo-csrf#frag");
+        authController.logout(dirtyLogoutReq);
+
+        assertThat(listAppender.list)
+                .anyMatch(e -> e.getLevel() == Level.DEBUG
+                        && e.getFormattedMessage().contains("method=GET ")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME + " ")
+                        && e.getFormattedMessage().contains("resultado=nao_autenticado"))
+                .anyMatch(e -> e.getLevel() == Level.WARN
+                        && e.getFormattedMessage().contains("method=GET ")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME + " ")
+                        && e.getFormattedMessage().contains("motivo=subject_invalido"))
+                .anyMatch(e -> e.getLevel() == Level.WARN
+                        && e.getFormattedMessage().contains("method=GET ")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_ME + " ")
+                        && e.getFormattedMessage().contains("motivo=usuario_nao_encontrado"))
+                .anyMatch(e -> e.getLevel() == Level.INFO
+                        && e.getFormattedMessage().contains("method=POST ")
+                        && e.getFormattedMessage().contains("uri=" + ApiPaths.V1_AUTH_LOGOUT + " ")
+                        && e.getFormattedMessage().contains("resultado=sucesso"));
+
+        for (final ILoggingEvent event : listAppender.list) {
+            assertThat(event.getFormattedMessage())
+                    .doesNotContain("\r")
+                    .doesNotContain("\n")
+                    .doesNotContain("segredo-jwt")
+                    .doesNotContain("segredo-csrf")
+                    .doesNotContain("jsessionid")
+                    .doesNotContain("#frag");
+        }
     }
 }

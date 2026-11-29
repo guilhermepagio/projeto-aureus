@@ -175,7 +175,8 @@ public class IdempotencyService {
                 final Instant completedExpiraEm = Instant.now(clock).plus(properties.ttl());
                 final int updated = markCompleted(claimId, normalizedRecursoTipo, recursoId, completedExpiraEm);
                 if (updated != 1) {
-                    throw new IllegalStateException("Falha ao concluir registro de idempotência em processamento");
+                    throw new IdempotencyConflictException(
+                            "Conflito ao concluir processamento para esta Idempotency-Key.");
                 }
                 return created;
             });

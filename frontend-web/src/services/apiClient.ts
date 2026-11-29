@@ -276,7 +276,7 @@ export async function request<T = unknown>(url: string, options: RequestOptions 
     const text = await response.text();
     return (text ? text : undefined) as unknown as T;
   } catch (error) {
-    if (isTimeoutAborted && !(error instanceof ApiError && error.status === 401)) {
+    if (isTimeoutAborted && !(error instanceof ApiError)) {
       throw new ApiError(`Tempo limite da requisição excedido (${timeout}ms)`, 408);
     }
     if (error instanceof ApiError) {

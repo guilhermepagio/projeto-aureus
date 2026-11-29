@@ -437,8 +437,8 @@ class IdempotencyServiceTest {
                 () -> new ContaResponseDTO(99L, "Nubank", "Obs"),
                 ContaResponseDTO::id,
                 id -> Optional.empty()
-        )).isInstanceOf(IllegalStateException.class)
-                .hasMessageContaining("Falha ao concluir registro de idempotência");
+        )).isInstanceOf(IdempotencyConflictException.class)
+                .hasMessageContaining("Conflito ao concluir processamento");
 
         final ArgumentCaptor<String> sqlCaptor = ArgumentCaptor.forClass(String.class);
         final ArgumentCaptor<MapSqlParameterSource> paramsCaptor = ArgumentCaptor.forClass(MapSqlParameterSource.class);

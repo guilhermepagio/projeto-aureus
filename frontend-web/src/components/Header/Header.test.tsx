@@ -57,6 +57,8 @@ describe('Header component', () => {
 
   it('deve realizar logout com sucesso, limpando cache do queryClient, authStore e redirecionando para /login', async () => {
     vi.spyOn(apiClient, 'post').mockResolvedValueOnce(undefined as any);
+    const cancelSpy = vi.spyOn(queryClient, 'cancelQueries');
+    const clearSpy = vi.spyOn(queryClient, 'clear');
     const toastErrorSpy = vi.spyOn(toast, 'error');
 
     render(
@@ -77,6 +79,9 @@ describe('Header component', () => {
       expect(mockNavigate).toHaveBeenCalledWith('/login');
     });
 
+    expect(cancelSpy).toHaveBeenCalledTimes(1);
+    expect(clearSpy).toHaveBeenCalledTimes(1);
+    expect(cancelSpy.mock.invocationCallOrder[0]).toBeLessThan(clearSpy.mock.invocationCallOrder[0]);
     expect(apiClient.post).toHaveBeenCalledWith(API_ENDPOINTS.AUTH.LOGOUT, undefined, { skipUnauthorizedHandler: true });
     expect(apiClient.post).toHaveBeenCalledWith('/api/v1/auth/logout', undefined, { skipUnauthorizedHandler: true });
     expect(queryClient.getQueryCache().getAll()).toHaveLength(0);

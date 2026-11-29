@@ -784,6 +784,48 @@ class ContextAndMdcLifecycleTest {
     }
 
     @Test
+    @DisplayName("Deve sanitizar method, URI e nome de exceção em todos os handlers legados do GlobalExceptionHandler via SecurityLogSupport")
+    void deveSanitizarMethodEUriEmTodosOsHandlersLegadosDoGlobalExceptionHandler() throws Exception {
+        final GlobalExceptionHandler handler = new GlobalExceptionHandler();
+        final MockHttpServletRequest dirtyReq = new MockHttpServletRequest(
+                "POST\r\n= ",
+                ApiPaths.V1_DESPESAS_FIXAS + "\r\n=?secret=segredo-older-uri;jsessionid=oldxyz#oldfrag");
+        final MethodParameter methodParam = new MethodParameter(
+                ContextAndMdcLifecycleTest.class.getDeclaredMethod("setUp"), -1);
+
+        final BeanPropertyBindingResult bindingResult = new BeanPropertyBindingResult(new Object(), "despesaFixa");
+        bindingResult.addError(new FieldError("despesaFixa", "descricao", "v", false, null, null, "msg"));
+        handler.handleMethodArgumentNotValid(new MethodArgumentNotValidException(methodParam, bindingResult), dirtyReq);
+        handler.handleDataIntegrityViolation(new DataIntegrityViolationException("detail-sql"), dirtyReq);
+        handler.handleHttpMessageNotReadable(new HttpMessageNotReadableException("bad-body", (HttpInputMessage) null), dirtyReq);
+        handler.handleIllegalArgument(new IllegalArgumentException("arg"), dirtyReq);
+        handler.handleTypeMismatchAndMissingParam(new MethodArgumentTypeMismatchException("v", Long.class, "id", null, null), dirtyReq);
+        handler.handleConstraintViolation(new ConstraintViolationException("violacao", Set.of()), dirtyReq);
+        final HandlerMethodValidationException hmvEx = mock(HandlerMethodValidationException.class);
+        when(hmvEx.getParameterValidationResults()).thenReturn(List.of());
+        handler.handleHandlerMethodValidation(hmvEx, dirtyReq);
+        handler.handleAccessDenied(new AccessDeniedException("negado"), dirtyReq);
+        handler.handleResourceNotFound(new ResourceNotFoundException("ausente"), dirtyReq);
+        handler.handleNoResourceFound(new NoResourceFoundException(HttpMethod.GET, ApiPaths.V1_DESPESAS_FIXAS, "nao"), dirtyReq);
+        handler.handleMethodNotSupported(new HttpRequestMethodNotSupportedException("DELETE", List.of("GET")), dirtyReq);
+        handler.handleMediaTypeNotSupported(new HttpMediaTypeNotSupportedException(MediaType.TEXT_PLAIN, List.of(MediaType.APPLICATION_JSON)), dirtyReq);
+        handler.handleMediaTypeNotAcceptable(new HttpMediaTypeNotAcceptableException("na"), dirtyReq);
+        handler.handleGenericException(new RuntimeException("erro-interno"), dirtyReq);
+
+        assertThat(listAppender.list).hasSize(14);
+        for (final ILoggingEvent event : listAppender.list) {
+            assertThat(event.getFormattedMessage())
+                    .contains("method=POST ")
+                    .contains("uri=" + ApiPaths.V1_DESPESAS_FIXAS + " ")
+                    .doesNotContain("\r")
+                    .doesNotContain("\n")
+                    .doesNotContain("segredo-older-uri")
+                    .doesNotContain("jsessionid")
+                    .doesNotContain("#oldfrag");
+        }
+    }
+
+    @Test
     @DisplayName("Deve registrar logs estruturados nos serviços financeiros e consolidação sem expor descrições ou valores monetários")
     void deveRegistrarLogsNosServicosFinanceirosEConsolidacaoSemExporValoresMonetariosOuDescricoes(final CapturedOutput output) {
         TenantContext.setTenantId("user-fin-1");

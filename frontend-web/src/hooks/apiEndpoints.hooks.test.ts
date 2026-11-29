@@ -171,6 +171,7 @@ describe('Hooks de API v1', () => {
 
     assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.CONTAS, '/api/v1/contas', 1, key, createData);
     expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['contas'] });
+    expect(invalidateSpy).toHaveBeenCalledWith({ queryKey: ['consolidacao'] });
     expect(toast.success).toHaveBeenNthCalledWith(1, 'Conta criada com sucesso!');
     expect(toast.success).toHaveBeenNthCalledWith(2, 'Conta atualizada com sucesso!');
     expect(toast.success).toHaveBeenNthCalledWith(3, 'Conta excluída com sucesso!');

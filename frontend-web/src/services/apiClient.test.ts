@@ -857,4 +857,34 @@ describe('apiClient', () => {
       vi.useRealTimers();
     }
   });
+
+  it('deve preservar ApiError não-401 já recebido mesmo se o timer de timeout disparar antes de concluir', async () => {
+    vi.useFakeTimers();
+    try {
+      let resolveBody!: (value: string) => void;
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status: 422,
+        statusText: 'Unprocessable Entity',
+        headers: new Headers({ 'content-type': 'application/json' }),
+        text: () =>
+          new Promise<string>((resolve) => {
+            resolveBody = resolve;
+          }),
+      } as unknown as Response);
+
+      const promise = apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { timeout: 500 });
+      const assertion = expect(promise).rejects.toMatchObject({
+        name: 'ApiError',
+        status: 422,
+        message: 'Conflito de idempotência',
+      });
+
+      await vi.advanceTimersByTimeAsync(501);
+      resolveBody(JSON.stringify({ message: 'Conflito de idempotência' }));
+      await assertion;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

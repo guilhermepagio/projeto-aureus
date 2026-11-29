@@ -14,6 +14,7 @@ import org.springframework.web.bind.annotation.RestController;
 import com.guilhermepagio.aureus.backend.domain.Usuario;
 import com.guilhermepagio.aureus.backend.domain.dto.UserProfileResponseDTO;
 import com.guilhermepagio.aureus.backend.repository.UsuarioRepository;
+import com.guilhermepagio.aureus.backend.security.SecurityLogSupport;
 
 import jakarta.servlet.http.HttpServletRequest;
 
@@ -115,14 +116,10 @@ public class AuthController {
     }
 
     private String resolveMethod(final HttpServletRequest request, final String fallback) {
-        return request != null && request.getMethod() != null && !request.getMethod().isBlank()
-                ? request.getMethod()
-                : fallback;
+        return SecurityLogSupport.resolveMethod(request, fallback);
     }
 
     private String resolveUri(final HttpServletRequest request, final String fallback) {
-        return request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
-                ? request.getRequestURI()
-                : fallback;
+        return SecurityLogSupport.resolveUri(request, fallback);
     }
 }

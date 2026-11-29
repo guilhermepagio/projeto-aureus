@@ -29,6 +29,7 @@ const Header: React.FC<HeaderProps> = ({ children }) => {
     } catch {
       toast.error('Sessão encerrada localmente. (Erro de rede)');
     } finally {
+      await queryClient.cancelQueries();
       queryClient.clear();
       logout();
       setIsLoggingOut(false);

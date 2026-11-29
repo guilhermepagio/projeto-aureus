@@ -50,6 +50,7 @@ export const useCreateConta = () => {
     mutationFn: createConta,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contas'] });
+      queryClient.invalidateQueries({ queryKey: ['consolidacao'] });
       toast.success('Conta criada com sucesso!');
     },
     onError: (error) => {
@@ -64,6 +65,7 @@ export const useUpdateConta = () => {
     mutationFn: updateConta,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contas'] });
+      queryClient.invalidateQueries({ queryKey: ['consolidacao'] });
       toast.success('Conta atualizada com sucesso!');
     },
     onError: (error) => {
@@ -78,6 +80,7 @@ export const useDeleteConta = () => {
     mutationFn: deleteConta,
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: ['contas'] });
+      queryClient.invalidateQueries({ queryKey: ['consolidacao'] });
       toast.success('Conta excluída com sucesso!');
     },
     onError: (error) => {

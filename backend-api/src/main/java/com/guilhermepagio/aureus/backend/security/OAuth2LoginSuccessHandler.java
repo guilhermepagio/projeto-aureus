@@ -26,7 +26,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
     private final UsuarioRepository usuarioRepository;
     private final JwtUtil jwtUtil;
-    private final String frontendUrl;
+    private final String baseFrontendUrl;
 
     public OAuth2LoginSuccessHandler(
             final UsuarioRepository usuarioRepository,
@@ -34,7 +34,8 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
             @Value("${app.frontend.url}") final String frontendUrl) {
         this.usuarioRepository = usuarioRepository;
         this.jwtUtil = jwtUtil;
-        this.frontendUrl = frontendUrl;
+        final String normalized = frontendUrl != null ? frontendUrl.trim().replaceAll("/+$", "") : "";
+        this.baseFrontendUrl = normalized.isEmpty() ? "http://localhost:5173" : normalized;
     }
 
     @Override
@@ -42,6 +43,22 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
             final HttpServletRequest request,
             final HttpServletResponse response,
             final Authentication authentication) throws IOException, ServletException {
+        final String method = SecurityLogSupport.resolveMethod(request, "GET");
+        final String uri = SecurityLogSupport.resolveUri(request, ApiPaths.OAUTH2_GOOGLE_CALLBACK);
+
+        if (request == null || response == null) {
+            log.warn(
+                    "Login OAuth2 ignorado: status=skipped_invalid_context method={} uri={} resultado=erro_contexto",
+                    method, uri);
+            return;
+        }
+        if (response.isCommitted()) {
+            log.warn(
+                    "Login OAuth2 ignorado: status=skipped_committed method={} uri={} resultado=resposta_ja_enviada",
+                    method, uri);
+            return;
+        }
+
         final OAuth2User oAuth2User = (OAuth2User) authentication.getPrincipal();
         final String googleSubjectId = oAuth2User.getAttribute("sub");
         final String email = oAuth2User.getAttribute("email");
@@ -54,7 +71,7 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
                     newUser.setGoogleSubjectId(googleSubjectId);
                     return newUser;
                 });
-        
+
         usuario.setEmail(email);
         usuario.setNome(name);
         usuario.setFotoPerfil(picture);
@@ -64,22 +81,16 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
         final ResponseCookie cookie = ResponseCookie.from("AUREUS_SESSION", token)
                 .httpOnly(true)
-                .secure(request != null && request.isSecure())
+                .secure(request.isSecure())
                 .sameSite("Lax")
                 .path("/")
                 .maxAge(jwtUtil.getExpiration() / 1000)
                 .build();
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
-        final String method = request != null && request.getMethod() != null && !request.getMethod().isBlank()
-                ? request.getMethod()
-                : "GET";
-        final String uri = request != null && request.getRequestURI() != null && !request.getRequestURI().isBlank()
-                ? request.getRequestURI()
-                : ApiPaths.OAUTH2_GOOGLE_CALLBACK;
         log.info("Login OAuth2 concluído: method={} uri={} resultado=sucesso usuarioId={}",
                 method, uri, usuario.getId());
 
-        getRedirectStrategy().sendRedirect(request, response, frontendUrl);
+        getRedirectStrategy().sendRedirect(request, response, baseFrontendUrl);
     }
 }

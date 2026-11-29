@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useAuthStore } from '../../store/authStore';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import toast, { Toaster } from 'react-hot-toast';
+import toast from 'react-hot-toast';
 import { API_ENDPOINTS } from '../../services/apiEndpoints';
 const Login: React.FC = () => {
     const { isAuthenticated, isLoading } = useAuthStore();
@@ -30,7 +30,6 @@ const Login: React.FC = () => {
 
     return (
         <div className="flex justify-center items-center min-h-screen bg-[#f5f5f5]">
-            <Toaster position="top-right" />
             <div className="bg-surface p-8 rounded-md shadow-md text-center w-full max-w-[400px]">
                 <h1 className="text-primary text-[2rem] mb-2">Aureus</h1>
                 <p className="text-[#666666] mb-8">Acesse sua conta para continuar</p>

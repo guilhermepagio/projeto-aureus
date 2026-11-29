@@ -23,6 +23,7 @@ import com.guilhermepagio.aureus.backend.domain.dto.ContaResponseDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaFixaResponseDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.IdReferenceDTO;
+import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaRequestDTO;
 
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -244,5 +245,65 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 .andExpect(header().exists("Allow"))
                 .andExpect(jsonPath("$.status").value(405))
                 .andExpect(jsonPath("$.message", containsString("Método HTTP não suportado")));
+    }
+
+    @Test
+    @DisplayName("DespesaFixa e ReceitaFixa devem aceitar teto decimal 9999999.99 e rejeitar excedente ou mais de 2 casas decimais")
+    void deveValidarTetoDecimalEDigitosEmDespesaEReceitaFixa() throws Exception {
+        final String tenant = novoTenant("tenant-decimal");
+        final Long contaId = criarConta(tenant, "Conta Decimal");
+        final Long categoriaId = criarCategoria(tenant, "Categoria Decimal");
+
+        final DespesaFixaRequestDTO despesaMaxima = new DespesaFixaRequestDTO(
+                "Despesa Teto", new BigDecimal("9999999.99"),
+                new IdReferenceDTO(contaId), new IdReferenceDTO(categoriaId),
+                "Obs teto", LocalDate.of(2026, 1, 1)
+        );
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(despesaMaxima)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valor").value(9999999.99));
+
+        final ReceitaFixaRequestDTO receitaMaxima = new ReceitaFixaRequestDTO(
+                "Receita Teto", new BigDecimal("9999999.99"),
+                new IdReferenceDTO(contaId), new IdReferenceDTO(categoriaId),
+                "Obs teto", LocalDate.of(2026, 1, 1)
+        );
+        mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_FIXAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(receitaMaxima)))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.valor").value(9999999.99));
+
+        final DespesaFixaRequestDTO despesaAcimaTeto = new DespesaFixaRequestDTO(
+                "Despesa Acima", new BigDecimal("10000000.00"),
+                new IdReferenceDTO(contaId), new IdReferenceDTO(categoriaId),
+                "Obs acima", LocalDate.of(2026, 1, 1)
+        );
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(despesaAcimaTeto)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.valor").exists());
+
+        final ReceitaFixaRequestDTO receitaTresCasas = new ReceitaFixaRequestDTO(
+                "Receita 3 casas", new BigDecimal("100.123"),
+                new IdReferenceDTO(contaId), new IdReferenceDTO(categoriaId),
+                "Obs escala", LocalDate.of(2026, 1, 1)
+        );
+        mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_FIXAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(receitaTresCasas)))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.fieldErrors.valor").exists());
     }
 }

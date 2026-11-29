@@ -65,6 +65,7 @@ import com.guilhermepagio.aureus.backend.domain.dto.DespesaVariavelRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.IdReferenceDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaVariavelRequestDTO;
+import com.guilhermepagio.aureus.backend.exception.IdempotencyConflictException;
 import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 import com.guilhermepagio.aureus.backend.idempotency.IdempotencyProperties;
 import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
@@ -805,8 +806,8 @@ class IdempotencyIT extends AbstractIntegrationTest {
                     },
                     ContaResponseDTO::id,
                     contaService::buscarPorId
-            )).isInstanceOf(IllegalStateException.class)
-                    .hasMessageContaining("Falha ao concluir registro de idempotência");
+            )).isInstanceOf(IdempotencyConflictException.class)
+                    .hasMessageContaining("Conflito ao concluir processamento");
         } finally {
             TenantContext.clear();
         }

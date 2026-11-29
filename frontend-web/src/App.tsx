@@ -87,7 +87,7 @@ function App() {
 
   return (
     <>
-      <Toaster position="top-right" />
+      <Toaster position="top-right" containerStyle={{ zIndex: 10000 }} />
       <ErrorBoundary resetKeys={[location.pathname]}>
         <Routes>
           <Route path="/login" element={<Login />} />
