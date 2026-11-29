@@ -61,7 +61,7 @@ class IndexMigrationIT {
 
     @Test
     void baseLimpaRecebeV2SemDuplicarIndicesEReaplicaSemPendencias() throws SQLException {
-        var flyway = flyway(null);
+        var flyway = flyway("2");
         assertThat(flyway.migrate().migrationsExecuted).isEqualTo(2);
         verificarCatalogoTenant();
         verificarIntegridade();
@@ -82,7 +82,7 @@ class IndexMigrationIT {
         inserirDadosFinanceiros();
         verificarDadosFinanceiros();
 
-        assertThat(flyway(null).migrate().migrationsExecuted).isEqualTo(1);
+        assertThat(flyway("2").migrate().migrationsExecuted).isEqualTo(1);
         verificarDadosFinanceiros();
         verificarIntegridade();
         verificarFksPreservadas(fksV1);
@@ -108,8 +108,10 @@ class IndexMigrationIT {
             verificarFksPreservadas(fksV1);
         }
         var migrations = flyway(null).info().applied();
-        assertThat(migrations).hasSize(2);
+        assertThat(migrations).hasSize(3);
         assertThat(migrations[0].getChecksum()).isEqualTo(checksumV1);
+        assertThat(migrations[1].getVersion().getVersion()).isEqualTo("2");
+        assertThat(migrations[2].getVersion().getVersion()).isEqualTo("3");
         assertThat(flyway(null).validateWithResult().validationSuccessful).isTrue();
         assertThat(texto("SELECT nome FROM usuarios WHERE google_subject_id='subject-original'"))
                 .isEqualTo("Original");
@@ -147,7 +149,7 @@ class IndexMigrationIT {
         flyway("1").migrate();
         executar("ALTER INDEX idx_usuarios_google_subject_id DEPENDS ON EXTENSION plpgsql");
         try {
-            flyway(null).migrate();
+            flyway("2").migrate();
             assertThat(indiceExiste("idx_usuarios_google_subject_id")).isTrue();
             verificarCatalogoTenant();
         } finally {
@@ -159,7 +161,7 @@ class IndexMigrationIT {
     void indiceObrigatorioPreexistenteDiferenteImpedeFalsoSucessoERollbackPreservaV1() throws SQLException {
         flyway("1").migrate();
         executar("CREATE INDEX idx_contas_usuario_id ON contas(descricao)");
-        var erro = assertThrows(FlywayException.class, () -> flyway(null).migrate());
+        var erro = assertThrows(FlywayException.class, () -> flyway("2").migrate());
         assertThat(erro).hasStackTraceContaining("Índice obrigatório de tenant inválido ou diferente");
         assertThat(flyway("1").info().current().getVersion().getVersion()).isEqualTo("1");
         assertThat(indiceExiste("idx_categorias_usuario_id")).isFalse();
@@ -234,7 +236,7 @@ class IndexMigrationIT {
                 + "FROM pg_index i JOIN pg_class c ON c.oid=i.indexrelid "
                 + "WHERE c.relnamespace=current_schema()::regnamespace");
         var fksAntes = catalogoFks();
-        var erro = assertThrows(FlywayException.class, () -> flyway(null).migrate());
+        var erro = assertThrows(FlywayException.class, () -> flyway("2").migrate());
         assertThat(erro).hasStackTraceContaining(mensagem);
         var aplicadas = flyway("1").info().applied();
         assertThat(aplicadas).hasSize(1);
@@ -257,12 +259,12 @@ class IndexMigrationIT {
         executar(preparacao);
         var antes = texto("SELECT string_agg(indexdef, ';' ORDER BY indexname) "
                 + "FROM pg_indexes WHERE schemaname=current_schema() AND tablename='usuarios'");
-        flyway(null).migrate();
+        flyway("2").migrate();
         assertThat(indiceExiste("idx_usuarios_google_subject_id")).as(cenario).isEqualTo(secundarioPresente);
         assertThat(texto("SELECT string_agg(indexdef, ';' ORDER BY indexname) "
                 + "FROM pg_indexes WHERE schemaname=current_schema() AND tablename='usuarios'")).isEqualTo(antes);
         verificarCatalogoTenant();
-        assertThat(flyway(null).validateWithResult().validationSuccessful).isTrue();
+        assertThat(flyway("2").validateWithResult().validationSuccessful).isTrue();
     }
 
     private void verificarCatalogoTenant() throws SQLException {

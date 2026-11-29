@@ -1,10 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../ui/Modal';
 import FormField from './FormField';
 import ValorInput from './ValorInput';
 import ContaCategoriaFields from './ContaCategoriaFields';
 import ObservacoesField from './ObservacoesField';
 import { formatCurrency, parseCurrency } from '../../utils/currencyFormat';
+import { useIdempotencyKey } from '../../hooks/useIdempotencyKey';
 
 export interface MovimentacaoFixaData {
   descricao: string;
@@ -30,7 +31,8 @@ export interface MovimentacaoFixaFormModalProps {
   itemToEdit?: MovimentacaoFixaItem | null;
   onSubmit: (
     data: MovimentacaoFixaData,
-    callbacks: { onSuccess: () => void; onError: (err: Error) => void }
+    callbacks: { onSuccess: () => void; onError: (err: Error) => void; onSettled?: () => void },
+    idempotencyKey: string
   ) => void;
   isPending: boolean;
   title?: string;
@@ -55,11 +57,18 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
   const [categoriaId, setCategoriaId] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const isSubmittingRef = useRef(false);
+
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
+    isOpen,
+    itemToEdit?.id ?? null
+  );
 
   const isDespesa = tipo === 'despesa';
   const idPrefix = customIdPrefix || (isDespesa ? 'despesa-fixa' : 'receita-fixa');
 
   useEffect(() => {
+    isSubmittingRef.current = false;
     if (isOpen) {
       if (itemToEdit) {
         setDescricao(itemToEdit.descricao || '');
@@ -89,28 +98,41 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
     }
   };
 
+  const handleFieldEdited = (field: string) => {
+    onFieldChange();
+    clearFieldError(field);
+  };
+
   const handleDescricaoChange = (val: string) => {
     setDescricao(val);
-    clearFieldError('descricao');
+    handleFieldEdited('descricao');
   };
 
   const handleValorChange = (val: string) => {
     setValor(val);
-    clearFieldError('valor');
+    handleFieldEdited('valor');
   };
 
   const handleContaChange = (val: number | '') => {
     setContaId(val);
-    clearFieldError('contaId');
+    handleFieldEdited('contaId');
   };
 
   const handleCategoriaChange = (val: number | '') => {
     setCategoriaId(val);
-    clearFieldError('categoriaId');
+    handleFieldEdited('categoriaId');
+  };
+
+  const handleObservacoesChange = (val: string) => {
+    setObservacoes(val);
+    handleFieldEdited('observacoes');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending || isSubmittingRef.current) {
+      return;
+    }
     const newErrors: Record<string, string> = {};
 
     if (!descricao.trim()) newErrors.descricao = 'A descrição é obrigatória';
@@ -131,10 +153,27 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
       observacoes: observacoes.trim(),
     };
 
-    onSubmit(payload, {
-      onSuccess: () => onClose(),
-      onError: (err) => setErrors({ submit: err.message }),
-    });
+    const idempotencyKey = getKey();
+    isSubmittingRef.current = true;
+    onSubmit(
+      payload,
+      {
+        onSuccess: () => {
+          isSubmittingRef.current = false;
+          handleSuccess(idempotencyKey);
+          onClose();
+        },
+        onError: (err) => {
+          isSubmittingRef.current = false;
+          handleError(err, idempotencyKey);
+          setErrors({ submit: err.message });
+        },
+        onSettled: () => {
+          isSubmittingRef.current = false;
+        },
+      },
+      idempotencyKey
+    );
   };
 
   const defaultTitle = isDespesa
@@ -220,7 +259,7 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
             <ObservacoesField
               id={`${idPrefix}-observacoes`}
               value={observacoes}
-              onChange={setObservacoes}
+              onChange={handleObservacoesChange}
               disabled={isPending}
               maxLength={300}
             />

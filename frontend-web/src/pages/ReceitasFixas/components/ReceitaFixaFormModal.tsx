@@ -14,7 +14,8 @@ const ReceitaFixaFormModal: React.FC<ReceitaFixaFormModalProps> = ({ isOpen, onC
 
   const handleSubmit = (
     data: MovimentacaoFixaData,
-    callbacks: { onSuccess: () => void; onError: (err: Error) => void }
+    callbacks: { onSuccess: () => void; onError: (err: Error) => void; onSettled?: () => void },
+    idempotencyKey: string
   ) => {
     if (receitaToEdit) {
       updateMutation.mutate(
@@ -23,7 +24,7 @@ const ReceitaFixaFormModal: React.FC<ReceitaFixaFormModalProps> = ({ isOpen, onC
       );
     } else {
       createMutation.mutate(
-        data,
+        { data, idempotencyKey },
         callbacks
       );
     }

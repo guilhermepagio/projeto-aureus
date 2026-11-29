@@ -18,7 +18,8 @@ const DespesaVariavelFormModal: React.FC<DespesaVariavelFormModalProps> = ({
 
   const handleSubmit = (
     data: MovimentacaoVariavelData,
-    callbacks: { onSuccess: () => void; onError: (err: Error) => void }
+    callbacks: { onSuccess: () => void; onError: (err: Error) => void; onSettled?: () => void },
+    idempotencyKey: string
   ) => {
     if (despesaToEdit) {
       updateMutation.mutate(
@@ -27,7 +28,7 @@ const DespesaVariavelFormModal: React.FC<DespesaVariavelFormModalProps> = ({
       );
     } else {
       createMutation.mutate(
-        data,
+        { data, idempotencyKey },
         callbacks
       );
     }

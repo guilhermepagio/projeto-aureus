@@ -11,9 +11,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
 import com.guilhermepagio.aureus.backend.controller.ApiPaths;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 import com.guilhermepagio.aureus.backend.security.JwtUtil;
 import com.guilhermepagio.aureus.backend.domain.dto.CategoriaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
@@ -49,9 +51,13 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
         return prefix + "-" + UUID.randomUUID();
     }
 
+    private MockHttpServletRequestBuilder postIdempotente(final String path) {
+        return post(path).header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString());
+    }
+
     private Long criarConta(final String tenant, final String descricao) throws Exception {
         final ContaRequestDTO request = new ContaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CONTAS)
+        final MvcResult result = mockMvc.perform(postIdempotente(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -64,7 +70,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
 
     private Long criarCategoria(final String tenant, final String descricao) throws Exception {
         final CategoriaRequestDTO request = new CategoriaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
+        final MvcResult result = mockMvc.perform(postIdempotente(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -96,7 +102,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -108,7 +114,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -218,7 +224,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -252,7 +258,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -286,7 +292,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId), "Obs"
         );
 
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -320,7 +326,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId), "Obs"
         );
 
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -354,7 +360,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -388,7 +394,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Obs", LocalDate.of(2026, 1, 1)
         );
 
-        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -421,7 +427,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catBId), "Obs"
         );
 
-        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -454,7 +460,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catAId), "Obs"
         );
 
-        mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -488,7 +494,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -535,7 +541,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -583,7 +589,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("200.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId), "Obs"
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -655,7 +661,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -724,7 +730,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Rec Var B", new BigDecimal("500.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaBId), new IdReferenceDTO(catBId), "Obs"
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -826,7 +832,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -883,7 +889,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new BigDecimal("150.00"), 2, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId), "Obs A"
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -941,7 +947,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId),
                 "Obs A", LocalDate.of(2026, 1, 1)
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -997,7 +1003,7 @@ public class MultiTenancyIT extends AbstractIntegrationTest {
                 "Rec Var A", new BigDecimal("400.00"), 3, LocalDate.of(2026, 1, 1),
                 new IdReferenceDTO(contaAId), new IdReferenceDTO(catAId), "Obs A"
         );
-        MvcResult res = mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
+        MvcResult res = mockMvc.perform(postIdempotente(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)

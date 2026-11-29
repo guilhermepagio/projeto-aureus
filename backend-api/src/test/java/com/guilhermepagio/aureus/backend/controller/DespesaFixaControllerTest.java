@@ -1,8 +1,11 @@
 package com.guilhermepagio.aureus.backend.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +37,8 @@ import com.guilhermepagio.aureus.backend.domain.dto.DespesaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaFixaResponseDTO;
 import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
 import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.DespesaFixaService;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,6 +49,9 @@ public class DespesaFixaControllerTest {
     @Mock
     private DespesaFixaService despesaFixaService;
 
+    @Mock
+    private IdempotencyService idempotencyService;
+
     @InjectMocks
     private DespesaFixaController despesaFixaController;
 
@@ -50,6 +60,9 @@ public class DespesaFixaControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(despesaFixaController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+        lenient().when(idempotencyService.execute(
+                anyString(), anyString(), anyString(), any(), anyString(), any(), any(), any()))
+                .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(5)).get());
     }
 
     @Test
@@ -85,13 +98,52 @@ public class DespesaFixaControllerTest {
         DespesaFixaResponseDTO response = new DespesaFixaResponseDTO(10L, "Aluguel", new BigDecimal("1200.00"), conta, categoria, "Obs", LocalDate.of(2024, 1, 1));
 
         when(despesaFixaService.criar(any(DespesaFixaRequestDTO.class))).thenReturn(response);
+        String key = UUID.randomUUID().toString();
 
         mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10L))
                 .andExpect(jsonPath("$.descricao").value("Aluguel"));
+
+        verify(idempotencyService).execute(
+                eq("POST"),
+                eq(ApiPaths.V1_DESPESAS_FIXAS),
+                eq(key),
+                any(DespesaFixaRequestDTO.class),
+                eq("DespesaFixa"),
+                any(),
+                any(),
+                any());
+    }
+
+    @Test
+    public void deveRejeitarCriarDespesaFixaSemOuComIdempotencyKeyInvalida() throws Exception {
+        String json = """
+        {
+            "descricao": "Aluguel",
+            "valor": 1200.00,
+            "conta": { "id": 1 },
+            "categoria": { "id": 2 },
+            "observacoes": "Obs",
+            "dataInicio": "2024-01-01"
+        }
+        """;
+
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "nao-uuid")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(idempotencyService);
     }
 
     @Test
@@ -99,6 +151,7 @@ public class DespesaFixaControllerTest {
         String json = "{\"descricao\":\"\",\"valor\":-10}";
 
         mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -121,6 +174,7 @@ public class DespesaFixaControllerTest {
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
         mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())

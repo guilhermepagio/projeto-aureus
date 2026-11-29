@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../ui/Modal';
 import FormField from './FormField';
 import ContaCategoriaFields from './ContaCategoriaFields';
@@ -6,6 +6,7 @@ import ParcelamentoFields from './ParcelamentoFields';
 import ObservacoesField from './ObservacoesField';
 import DatePicker from '../ui/DatePicker';
 import { formatCurrency, parseCurrency } from '../../utils/currencyFormat';
+import { useIdempotencyKey } from '../../hooks/useIdempotencyKey';
 
 export interface MovimentacaoVariavelData {
   descricao: string;
@@ -40,7 +41,8 @@ export interface MovimentacaoVariavelFormModalProps {
   itemToEdit?: MovimentacaoVariavelItem | null;
   onSubmit: (
     data: MovimentacaoVariavelData,
-    callbacks: { onSuccess: () => void; onError: (err: Error) => void }
+    callbacks: { onSuccess: () => void; onError: (err: Error) => void; onSettled?: () => void },
+    idempotencyKey: string
   ) => void;
   isPending: boolean;
   hasLocalEDataCompra?: boolean;
@@ -75,8 +77,15 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
   const [categoriaId, setCategoriaId] = useState<number | ''>('');
   const [observacoes, setObservacoes] = useState('');
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const isSubmittingRef = useRef(false);
+
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
+    isOpen,
+    itemToEdit?.id ?? null
+  );
 
   useEffect(() => {
+    isSubmittingRef.current = false;
     if (isOpen) {
       if (itemToEdit) {
         setDescricao(itemToEdit.descricao || '');
@@ -114,38 +123,51 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
     }
   };
 
+  const handleFieldEdited = (field: string) => {
+    onFieldChange();
+    clearFieldError(field);
+  };
+
   const handleDescricaoChange = (val: string) => {
     setDescricao(val);
-    clearFieldError('descricao');
+    handleFieldEdited('descricao');
   };
 
   const handleValorParcelaChange = (val: string) => {
     setValorParcela(val);
-    clearFieldError('valorParcela');
+    handleFieldEdited('valorParcela');
   };
 
   const handleQuantidadeParcelasChange = (val: number | '') => {
     setQuantidadeParcelas(val);
-    clearFieldError('quantidadeParcelas');
+    handleFieldEdited('quantidadeParcelas');
   };
 
   const handleDataInicioChange = (val: string) => {
     setDataInicio(val);
-    clearFieldError('dataInicio');
+    handleFieldEdited('dataInicio');
   };
 
   const handleContaChange = (val: number | '') => {
     setContaId(val);
-    clearFieldError('contaId');
+    handleFieldEdited('contaId');
   };
 
   const handleCategoriaChange = (val: number | '') => {
     setCategoriaId(val);
-    clearFieldError('categoriaId');
+    handleFieldEdited('categoriaId');
+  };
+
+  const handleObservacoesChange = (val: string) => {
+    setObservacoes(val);
+    handleFieldEdited('observacoes');
   };
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending || isSubmittingRef.current) {
+      return;
+    }
     const newErrors: Record<string, string> = {};
 
     if (!descricao.trim()) newErrors.descricao = 'A descrição é obrigatória';
@@ -183,10 +205,27 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
         : {}),
     };
 
-    onSubmit(payload, {
-      onSuccess: () => onClose(),
-      onError: (err) => setErrors({ submit: err.message }),
-    });
+    const idempotencyKey = getKey();
+    isSubmittingRef.current = true;
+    onSubmit(
+      payload,
+      {
+        onSuccess: () => {
+          isSubmittingRef.current = false;
+          handleSuccess(idempotencyKey);
+          onClose();
+        },
+        onError: (err) => {
+          isSubmittingRef.current = false;
+          handleError(err, idempotencyKey);
+          setErrors({ submit: err.message });
+        },
+        onSettled: () => {
+          isSubmittingRef.current = false;
+        },
+      },
+      idempotencyKey
+    );
   };
 
   const defaultTitle = isDespesa
@@ -294,7 +333,7 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
                       value={localCompra}
                       onChange={(e) => {
                         setLocalCompra(e.target.value);
-                        clearFieldError('localCompra');
+                        handleFieldEdited('localCompra');
                       }}
                       disabled={isPending}
                       aria-invalid={hasError}
@@ -315,7 +354,7 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
                       value={dataCompra}
                       onChange={(val) => {
                         setDataCompra(val);
-                        clearFieldError('dataCompra');
+                        handleFieldEdited('dataCompra');
                       }}
                       disabled={isPending}
                       hasError={hasError}
@@ -330,7 +369,7 @@ export const MovimentacaoVariavelFormModal: React.FC<MovimentacaoVariavelFormMod
             <ObservacoesField
               id={`${idPrefix}-observacoes`}
               value={observacoes}
-              onChange={setObservacoes}
+              onChange={handleObservacoesChange}
               disabled={isPending}
               maxLength={300}
               className="flex-1 flex flex-col pt-2"

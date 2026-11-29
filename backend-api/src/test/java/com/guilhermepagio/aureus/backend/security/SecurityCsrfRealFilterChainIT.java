@@ -35,6 +35,7 @@ import org.springframework.test.web.servlet.MvcResult;
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
 import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaResponseDTO;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 
 import ch.qos.logback.classic.Level;
 import ch.qos.logback.classic.Logger;
@@ -153,6 +154,7 @@ class SecurityCsrfRealFilterChainIT extends AbstractIntegrationTest {
             final MvcResult createdResult = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                     .cookie(sessionCookie, new Cookie("XSRF-TOKEN", validXsrf))
                     .header("X-XSRF-TOKEN", validXsrf)
+                    .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                     .contentType(MediaType.APPLICATION_JSON)
                     .content("{\"descricao\":\"Conta Original\",\"observacoes\":\"Obs Original\"}"))
                     .andExpect(status().isOk())

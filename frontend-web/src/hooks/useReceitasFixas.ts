@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
 import { API_ENDPOINTS } from '../services/apiEndpoints';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  type IdempotentMutationVariables,
+} from '../utils/idempotencyKey';
 import type { Conta } from './useContas';
 import type { Categoria } from './useCategorias';
 
@@ -23,14 +27,18 @@ export interface ReceitaFixaInput {
   observacoes: string;
 }
 
+export type CreateReceitaFixaVariables = IdempotentMutationVariables<ReceitaFixaInput>;
+
 const API_URL = API_ENDPOINTS.RECEITAS_FIXAS;
 
 const fetchReceitasFixas = async (): Promise<ReceitaFixa[]> => {
   return apiClient.get<ReceitaFixa[]>(API_URL);
 };
 
-const createReceitaFixa = async (receita: ReceitaFixaInput): Promise<ReceitaFixa> => {
-  return apiClient.post<ReceitaFixa>(API_URL, receita);
+const createReceitaFixa = async ({ data, idempotencyKey }: CreateReceitaFixaVariables): Promise<ReceitaFixa> => {
+  return apiClient.post<ReceitaFixa>(API_URL, data, {
+    headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+  });
 };
 
 const updateReceitaFixa = async (receita: ReceitaFixaInput): Promise<ReceitaFixa> => {

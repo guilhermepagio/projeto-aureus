@@ -40,6 +40,7 @@ import com.guilhermepagio.aureus.backend.controller.ApiPaths;
 import com.guilhermepagio.aureus.backend.domain.Usuario;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaResponseDTO;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 import com.guilhermepagio.aureus.backend.repository.UsuarioRepository;
 
 import static org.assertj.core.api.Assertions.assertThat;
@@ -208,6 +209,7 @@ public class SecurityIT extends AbstractIntegrationTest {
         final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(criacao)))
                 .andExpect(status().isOk())
@@ -468,6 +470,7 @@ public class SecurityIT extends AbstractIntegrationTest {
         mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(usuarioId))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(contaDto)))
                 .andExpect(status().isOk());

@@ -3,6 +3,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { cleanup, renderHook, waitFor } from '@testing-library/react';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { API_ENDPOINTS } from '../services/apiEndpoints';
+import apiClient from '../services/apiClient';
 import { useAuthStore } from '../store/authStore';
 import {
   useContas,
@@ -69,13 +70,26 @@ describe('Hooks de API v1', () => {
     calls: Array<[unknown, string]>,
     endpoint: string,
     literalPath: string,
-    id: number
+    id: number,
+    expectedIdempotencyKey: string
   ) => {
     for (const target of [endpoint, literalPath]) {
       expect(calls).toContainEqual([target, 'GET']);
       expect(calls).toContainEqual([target, 'POST']);
       expect(calls).toContainEqual([`${target}/${id}`, 'PUT']);
       expect(calls).toContainEqual([`${target}/${id}`, 'DELETE']);
+    }
+
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    for (const [, init] of fetchMock.mock.calls) {
+      const reqInit = init as RequestInit | undefined;
+      const method = reqInit?.method ?? 'GET';
+      const headers = reqInit?.headers as Headers | undefined;
+      if (method === 'POST') {
+        expect(headers?.get('Idempotency-Key')).toBe(expectedIdempotencyKey);
+      } else {
+        expect(headers?.get('Idempotency-Key')).toBeNull();
+      }
     }
   };
 
@@ -120,12 +134,16 @@ describe('Hooks de API v1', () => {
   });
 
   it('deve usar /api/v1/contas em query e mutações de useContas', async () => {
+    const key = '11111111-1111-4111-8111-111111111111';
     const wrapper = createWrapper();
     const { result: listResult } = renderHook(() => useContas(), { wrapper });
     await waitFor(() => expect(listResult.current.isSuccess).toBe(true));
 
     const { result: createResult } = renderHook(() => useCreateConta(), { wrapper });
-    await createResult.current.mutateAsync({ descricao: 'Nubank', observacoes: 'Principal' });
+    await createResult.current.mutateAsync({
+      data: { descricao: 'Nubank', observacoes: 'Principal' },
+      idempotencyKey: key,
+    });
 
     const { result: updateResult } = renderHook(() => useUpdateConta(), { wrapper });
     await updateResult.current.mutateAsync({ id: 1, descricao: 'Nubank', observacoes: 'Atualizada' });
@@ -133,16 +151,20 @@ describe('Hooks de API v1', () => {
     const { result: deleteResult } = renderHook(() => useDeleteConta(), { wrapper });
     await deleteResult.current.mutateAsync(1);
 
-    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.CONTAS, '/api/v1/contas', 1);
+    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.CONTAS, '/api/v1/contas', 1, key);
   });
 
   it('deve usar /api/v1/categorias em query e mutações de useCategorias', async () => {
+    const key = '22222222-2222-4222-8222-222222222222';
     const wrapper = createWrapper();
     const { result: listResult } = renderHook(() => useCategorias(), { wrapper });
     await waitFor(() => expect(listResult.current.isSuccess).toBe(true));
 
     const { result: createResult } = renderHook(() => useCreateCategoria(), { wrapper });
-    await createResult.current.mutateAsync({ descricao: 'Alimentação', observacoes: 'Geral' });
+    await createResult.current.mutateAsync({
+      data: { descricao: 'Alimentação', observacoes: 'Geral' },
+      idempotencyKey: key,
+    });
 
     const { result: updateResult } = renderHook(() => useUpdateCategoria(), { wrapper });
     await updateResult.current.mutateAsync({ id: 2, descricao: 'Alimentação', observacoes: 'Atualizada' });
@@ -150,21 +172,25 @@ describe('Hooks de API v1', () => {
     const { result: deleteResult } = renderHook(() => useDeleteCategoria(), { wrapper });
     await deleteResult.current.mutateAsync(2);
 
-    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.CATEGORIAS, '/api/v1/categorias', 2);
+    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.CATEGORIAS, '/api/v1/categorias', 2, key);
   });
 
   it('deve usar /api/v1/despesas-fixas em query e mutações de useDespesasFixas', async () => {
+    const key = '33333333-3333-4333-8333-333333333333';
     const wrapper = createWrapper();
     const { result: listResult } = renderHook(() => useDespesasFixas(), { wrapper });
     await waitFor(() => expect(listResult.current.isSuccess).toBe(true));
 
     const { result: createResult } = renderHook(() => useCreateDespesaFixa(), { wrapper });
     await createResult.current.mutateAsync({
-      descricao: 'Aluguel',
-      valor: 1500,
-      conta: { id: 1 },
-      categoria: { id: 2 },
-      observacoes: '',
+      data: {
+        descricao: 'Aluguel',
+        valor: 1500,
+        conta: { id: 1 },
+        categoria: { id: 2 },
+        observacoes: '',
+      },
+      idempotencyKey: key,
     });
 
     const { result: updateResult } = renderHook(() => useUpdateDespesaFixa(), { wrapper });
@@ -180,22 +206,26 @@ describe('Hooks de API v1', () => {
     const { result: deleteResult } = renderHook(() => useDeleteDespesaFixa(), { wrapper });
     await deleteResult.current.mutateAsync(3);
 
-    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.DESPESAS_FIXAS, '/api/v1/despesas-fixas', 3);
+    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.DESPESAS_FIXAS, '/api/v1/despesas-fixas', 3, key);
   });
 
   it('deve usar /api/v1/despesas-variaveis em query e mutações de useDespesasVariaveis', async () => {
+    const key = '44444444-4444-4444-8444-444444444444';
     const wrapper = createWrapper();
     const { result: listResult } = renderHook(() => useDespesasVariaveis(), { wrapper });
     await waitFor(() => expect(listResult.current.isSuccess).toBe(true));
 
     const { result: createResult } = renderHook(() => useCreateDespesaVariavel(), { wrapper });
     await createResult.current.mutateAsync({
-      descricao: 'Mercado',
-      valorParcela: 200,
-      quantidadeParcelas: 1,
-      dataInicio: '2026-09-01',
-      conta: { id: 1 },
-      categoria: { id: 2 },
+      data: {
+        descricao: 'Mercado',
+        valorParcela: 200,
+        quantidadeParcelas: 1,
+        dataInicio: '2026-09-01',
+        conta: { id: 1 },
+        categoria: { id: 2 },
+      },
+      idempotencyKey: key,
     });
 
     const { result: updateResult } = renderHook(() => useUpdateDespesaVariavel(), { wrapper });
@@ -212,21 +242,25 @@ describe('Hooks de API v1', () => {
     const { result: deleteResult } = renderHook(() => useDeleteDespesaVariavel(), { wrapper });
     await deleteResult.current.mutateAsync(4);
 
-    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.DESPESAS_VARIAVEIS, '/api/v1/despesas-variaveis', 4);
+    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.DESPESAS_VARIAVEIS, '/api/v1/despesas-variaveis', 4, key);
   });
 
   it('deve usar /api/v1/receitas-fixas em query e mutações de useReceitasFixas', async () => {
+    const key = '55555555-5555-4555-8555-555555555555';
     const wrapper = createWrapper();
     const { result: listResult } = renderHook(() => useReceitasFixas(), { wrapper });
     await waitFor(() => expect(listResult.current.isSuccess).toBe(true));
 
     const { result: createResult } = renderHook(() => useCreateReceitaFixa(), { wrapper });
     await createResult.current.mutateAsync({
-      descricao: 'Salário',
-      valor: 5000,
-      conta: { id: 1 },
-      categoria: { id: 2 },
-      observacoes: '',
+      data: {
+        descricao: 'Salário',
+        valor: 5000,
+        conta: { id: 1 },
+        categoria: { id: 2 },
+        observacoes: '',
+      },
+      idempotencyKey: key,
     });
 
     const { result: updateResult } = renderHook(() => useUpdateReceitaFixa(), { wrapper });
@@ -242,22 +276,26 @@ describe('Hooks de API v1', () => {
     const { result: deleteResult } = renderHook(() => useDeleteReceitaFixa(), { wrapper });
     await deleteResult.current.mutateAsync(5);
 
-    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.RECEITAS_FIXAS, '/api/v1/receitas-fixas', 5);
+    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.RECEITAS_FIXAS, '/api/v1/receitas-fixas', 5, key);
   });
 
   it('deve usar /api/v1/receitas-variaveis em query e mutações de useReceitasVariaveis', async () => {
+    const key = '66666666-6666-4666-8666-666666666666';
     const wrapper = createWrapper();
     const { result: listResult } = renderHook(() => useReceitasVariaveis(), { wrapper });
     await waitFor(() => expect(listResult.current.isSuccess).toBe(true));
 
     const { result: createResult } = renderHook(() => useCreateReceitaVariavel(), { wrapper });
     await createResult.current.mutateAsync({
-      descricao: 'Freelance',
-      valorParcela: 1200,
-      quantidadeParcelas: 1,
-      dataInicio: '2026-09-01',
-      conta: { id: 1 },
-      categoria: { id: 2 },
+      data: {
+        descricao: 'Freelance',
+        valorParcela: 1200,
+        quantidadeParcelas: 1,
+        dataInicio: '2026-09-01',
+        conta: { id: 1 },
+        categoria: { id: 2 },
+      },
+      idempotencyKey: key,
     });
 
     const { result: updateResult } = renderHook(() => useUpdateReceitaVariavel(), { wrapper });
@@ -274,7 +312,7 @@ describe('Hooks de API v1', () => {
     const { result: deleteResult } = renderHook(() => useDeleteReceitaVariavel(), { wrapper });
     await deleteResult.current.mutateAsync(6);
 
-    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.RECEITAS_VARIAVEIS, '/api/v1/receitas-variaveis', 6);
+    assertChamadasCrud(extrairChamadasFetch(), API_ENDPOINTS.RECEITAS_VARIAVEIS, '/api/v1/receitas-variaveis', 6, key);
   });
 
   it('deve usar /api/v1/consolidacao/por-conta e /api/v1/consolidacao/por-categoria nos hooks de consolidação e não disparar fetch com mesAno null', async () => {
@@ -304,5 +342,16 @@ describe('Hooks de API v1', () => {
     expect(calls).toContainEqual([`${API_ENDPOINTS.CONSOLIDACAO_POR_CATEGORIA}?mesAno=2026-09`, 'GET']);
     expect(calls).toContainEqual(['/api/v1/consolidacao/por-conta?mesAno=2026-09', 'GET']);
     expect(calls).toContainEqual(['/api/v1/consolidacao/por-categoria?mesAno=2026-09', 'GET']);
+  });
+
+  it('não envia Idempotency-Key em POST /api/v1/auth/logout', async () => {
+    await apiClient.post(API_ENDPOINTS.AUTH.LOGOUT, undefined, { skipUnauthorizedHandler: true });
+
+    const fetchMock = globalThis.fetch as ReturnType<typeof vi.fn>;
+    expect(fetchMock).toHaveBeenCalledTimes(1);
+    const [url, init] = fetchMock.mock.calls[0] as [string, RequestInit];
+    expect(url).toBe('/api/v1/auth/logout');
+    expect(init.method).toBe('POST');
+    expect((init.headers as Headers).get('Idempotency-Key')).toBeNull();
   });
 });

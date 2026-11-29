@@ -2,6 +2,10 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import toast from 'react-hot-toast';
 import { apiClient } from '../services/apiClient';
 import { API_ENDPOINTS } from '../services/apiEndpoints';
+import {
+  IDEMPOTENCY_KEY_HEADER,
+  type IdempotentMutationVariables,
+} from '../utils/idempotencyKey';
 import type { Conta } from './useContas';
 import type { Categoria } from './useCategorias';
 
@@ -23,14 +27,18 @@ export interface DespesaFixaInput {
   observacoes: string;
 }
 
+export type CreateDespesaFixaVariables = IdempotentMutationVariables<DespesaFixaInput>;
+
 const API_URL = API_ENDPOINTS.DESPESAS_FIXAS;
 
 const fetchDespesasFixas = async (): Promise<DespesaFixa[]> => {
   return apiClient.get<DespesaFixa[]>(API_URL);
 };
 
-const createDespesaFixa = async (despesa: DespesaFixaInput): Promise<DespesaFixa> => {
-  return apiClient.post<DespesaFixa>(API_URL, despesa);
+const createDespesaFixa = async ({ data, idempotencyKey }: CreateDespesaFixaVariables): Promise<DespesaFixa> => {
+  return apiClient.post<DespesaFixa>(API_URL, data, {
+    headers: { [IDEMPOTENCY_KEY_HEADER]: idempotencyKey },
+  });
 };
 
 const updateDespesaFixa = async (despesa: DespesaFixaInput): Promise<DespesaFixa> => {

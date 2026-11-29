@@ -713,4 +713,70 @@ describe('apiClient', () => {
     await expect(apiClient.get('/api/v1/contas')).rejects.toThrow('Sessão expirada');
     expect(unauthorizedSpy).toHaveBeenCalledTimes(1);
   });
+
+  it('deve enviar cabeçalho Idempotency-Key em POST sem realizar retentativa automática em erro de rede (status 0) ou 500', async () => {
+    document.cookie = 'XSRF-TOKEN=xsrf-idem; path=/';
+    const key = '550e8400-e29b-41d4-a716-446655440000';
+
+    globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
+
+    await expect(
+      apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } })
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 0,
+      message: 'Failed to fetch',
+    });
+
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    const callHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
+    expect(callHeaders.get('Idempotency-Key')).toBe(key);
+    expect(callHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-idem');
+
+    globalThis.fetch = vi.fn().mockResolvedValue({
+      ok: false,
+      status: 500,
+      statusText: 'Internal Server Error',
+      headers: new Headers({ 'content-type': 'application/json' }),
+      text: async () => JSON.stringify({ message: 'Erro interno' }),
+    });
+
+    await expect(
+      apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } })
+    ).rejects.toMatchObject({
+      name: 'ApiError',
+      status: 500,
+    });
+    expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+  });
+
+  it('não deve fazer retentativa automática em POST após timeout (408)', async () => {
+    vi.useFakeTimers();
+    try {
+      globalThis.fetch = vi.fn().mockImplementation((_url, options) => {
+        return new Promise((_resolve, reject) => {
+          options?.signal?.addEventListener('abort', () => {
+            const err = new Error('The operation was aborted');
+            err.name = 'AbortError';
+            reject(err);
+          });
+        });
+      });
+
+      const promise = apiClient.post(
+        '/api/v1/contas',
+        { descricao: 'Teste' },
+        { timeout: 500, headers: { 'Idempotency-Key': '550e8400-e29b-41d4-a716-446655440000' } }
+      );
+      const assertion = expect(promise).rejects.toMatchObject({
+        name: 'ApiError',
+        status: 408,
+      });
+      await vi.advanceTimersByTimeAsync(501);
+      await assertion;
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
 });

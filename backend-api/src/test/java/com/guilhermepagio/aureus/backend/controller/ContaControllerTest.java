@@ -1,8 +1,11 @@
 package com.guilhermepagio.aureus.backend.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -13,6 +16,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,6 +35,8 @@ import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaResponseDTO;
 import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
 import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.ContaService;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,6 +48,9 @@ public class ContaControllerTest {
     @Mock
     private ContaService contaService;
 
+    @Mock
+    private IdempotencyService idempotencyService;
+
     @InjectMocks
     private ContaController contaController;
 
@@ -49,6 +59,9 @@ public class ContaControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(contaController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+        lenient().when(idempotencyService.execute(
+                anyString(), anyString(), anyString(), any(), anyString(), any(), any(), any()))
+                .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(5)).get());
     }
 
     @Test
@@ -86,13 +99,43 @@ public class ContaControllerTest {
         ContaRequestDTO request = new ContaRequestDTO("Nubank", "Principal");
         ContaResponseDTO response = new ContaResponseDTO(1L, "Nubank", "Principal");
         when(contaService.criar(any(ContaRequestDTO.class))).thenReturn(response);
+        String key = UUID.randomUUID().toString();
 
         mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(request)))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(1L))
                 .andExpect(jsonPath("$.descricao").value("Nubank"));
+
+        verify(idempotencyService).execute(
+                eq("POST"),
+                eq(ApiPaths.V1_CONTAS),
+                eq(key),
+                any(ContaRequestDTO.class),
+                eq("Conta"),
+                any(),
+                any(),
+                any());
+    }
+
+    @Test
+    public void deveRejeitarCriarContaSemOuComIdempotencyKeyInvalida() throws Exception {
+        String json = "{\"descricao\":\"Nubank\",\"observacoes\":\"Principal\"}";
+
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "nao-uuid")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(idempotencyService);
     }
 
     @Test
@@ -100,6 +143,7 @@ public class ContaControllerTest {
         String json = "{\"descricao\":\"\",\"observacoes\":\"\"}";
 
         mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());

@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../../../components/ui/Modal';
 import { useCreateCategoria, useUpdateCategoria, type Categoria } from '../../../hooks/useCategorias';
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey';
 
 interface CategoriaFormModalProps {
   isOpen: boolean;
@@ -12,11 +13,17 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
   const [descricao, setDescricao] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [error, setError] = useState('');
+  const isSubmittingRef = useRef(false);
 
   const createMutation = useCreateCategoria();
   const updateMutation = useUpdateCategoria();
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
+    isOpen,
+    categoriaToEdit?.id ?? null
+  );
 
   useEffect(() => {
+    isSubmittingRef.current = false;
     if (isOpen) {
       if (categoriaToEdit) {
         setDescricao(categoriaToEdit.descricao || '');
@@ -29,33 +36,61 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
     }
   }, [isOpen, categoriaToEdit]);
 
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending || isSubmittingRef.current) {
+      return;
+    }
     if (!descricao.trim()) {
       setError('A descrição é obrigatória.');
       return;
     }
 
+    isSubmittingRef.current = true;
     if (categoriaToEdit) {
       updateMutation.mutate(
         { id: categoriaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
-        { 
-          onSuccess: () => onClose(),
-          onError: (err) => setError(err.message)
+        {
+          onSuccess: () => {
+            isSubmittingRef.current = false;
+            onClose();
+          },
+          onError: (err) => {
+            isSubmittingRef.current = false;
+            setError(err.message);
+          },
+          onSettled: () => {
+            isSubmittingRef.current = false;
+          },
         }
       );
     } else {
+      const idempotencyKey = getKey();
       createMutation.mutate(
-        { descricao: descricao.trim(), observacoes: observacoes.trim() },
-        { 
-          onSuccess: () => onClose(),
-          onError: (err) => setError(err.message)
+        {
+          data: { descricao: descricao.trim(), observacoes: observacoes.trim() },
+          idempotencyKey,
+        },
+        {
+          onSuccess: () => {
+            isSubmittingRef.current = false;
+            handleSuccess(idempotencyKey);
+            onClose();
+          },
+          onError: (err) => {
+            isSubmittingRef.current = false;
+            handleError(err, idempotencyKey);
+            setError(err.message);
+          },
+          onSettled: () => {
+            isSubmittingRef.current = false;
+          },
         }
       );
     }
   };
-
-  const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
     <Modal
@@ -77,6 +112,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
             value={descricao}
             onChange={(e) => {
               setDescricao(e.target.value);
+              onFieldChange();
               if (error && e.target.value.trim()) setError('');
             }}
             onBlur={(e) => {
@@ -97,7 +133,10 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
           <textarea
             id="observacoes"
             value={observacoes}
-            onChange={(e) => setObservacoes(e.target.value)}
+            onChange={(e) => {
+              setObservacoes(e.target.value);
+              onFieldChange();
+            }}
             disabled={isPending}
             rows={12}
             className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-600 focus:ring-blue-600 sm:text-sm p-2 border disabled:opacity-50 disabled:bg-gray-100 resize-none overflow-y-auto"

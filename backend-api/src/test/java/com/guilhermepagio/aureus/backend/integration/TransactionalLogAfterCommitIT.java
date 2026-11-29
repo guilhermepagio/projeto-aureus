@@ -39,6 +39,7 @@ import com.guilhermepagio.aureus.backend.domain.dto.DespesaVariavelRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.IdReferenceDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaVariavelRequestDTO;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 import com.guilhermepagio.aureus.backend.repository.CategoriaRepository;
 import com.guilhermepagio.aureus.backend.repository.ContaRepository;
 import com.guilhermepagio.aureus.backend.repository.DespesaFixaRepository;
@@ -368,6 +369,7 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final String contaBody = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"descricao\":\"Conta HTTP\",\"observacoes\":\"Obs HTTP\"}"))
                 .andExpect(status().isOk())
@@ -378,6 +380,7 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final String catBody = mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"descricao\":\"Cat HTTP\",\"observacoes\":\"Obs HTTP\"}"))
                 .andExpect(status().isOk())
@@ -388,6 +391,7 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final String dfBody = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new DespesaFixaRequestDTO(
                         "Desp Fixa HTTP", new BigDecimal("300.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
@@ -400,6 +404,7 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final String rfBody = mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new ReceitaFixaRequestDTO(
                         "Rec Fixa HTTP", new BigDecimal("400.00"), new IdReferenceDTO(contaId), new IdReferenceDTO(catId),
@@ -412,6 +417,7 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final String dvBody = mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new DespesaVariavelRequestDTO(
                         "Desp Var HTTP", "Loja Secreta HTTP", LocalDate.of(2026, 1, 10), new BigDecimal("500.00"), 2,
@@ -424,6 +430,7 @@ class TransactionalLogAfterCommitIT extends AbstractIntegrationTest {
         final String rvBody = mockMvc.perform(post(ApiPaths.V1_RECEITAS_VARIAVEIS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(new ReceitaVariavelRequestDTO(
                         "Rec Var HTTP", new BigDecimal("600.00"), 2, LocalDate.of(2026, 1, 1),

@@ -1274,3 +1274,10 @@ Todas as decisões abaixo foram aprovadas por Guilherme nos grupos 1 a 6. Não h
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md`
   summary: Atualizar `MDC[tenantId]` para o `usuarioId` autenticado no log `INFO` de `OAuth2LoginSuccessHandler` (`OAuth2LoginSuccessHandler:80-81`) após o isolamento do callback OAuth2 em `JwtAuthenticationFilter`.
   evidence: Na revisão de 2026-11-27, o `Set-Cookie` duplicado e o `tenantId` alheio em falhas OAuth2 foram resolvidos em `JwtAuthenticationFilter` (isolando `/login/oauth2/code/**` da leitura/expiração de `AUREUS_SESSION`); permanece apenas o ajuste opcional em `OAuth2LoginSuccessHandler:80-81` (fora do recorte da Story 7.7 por regra `Ask First` sobre o fluxo de sucesso OAuth2), onde o `INFO` de sucesso ainda exibe `tenant:anon` no prefixo do `MDC` embora já registre `usuarioId={}`.
+
+
+## Deferred from: code review of spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md (2026-11-28)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md`
+  summary: Exibir banner inline de erro de servidor (`role="alert"`) em `ContaFormModal` quando falhar a criação/atualização (`POST`/`PUT`), alinhando-o a `CategoriaFormModal`, `MovimentacaoFixaFormModal` e `MovimentacaoVariavelFormModal`.
+  evidence: Preexistente fora do recorte da Story 7.8 (`ContaFormModal.tsx:44-65` não exibia erro de submissão do servidor antes da Story 7.8, delegando o feedback visual apenas ao `toast.error` do hook `useContas.ts:47-49`, enquanto `CategoriaFormModal.tsx:56-67` e os modais de movimentação já renderizavam erro inline).

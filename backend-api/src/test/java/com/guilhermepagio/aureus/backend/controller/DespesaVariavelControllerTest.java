@@ -1,8 +1,11 @@
 package com.guilhermepagio.aureus.backend.controller;
 
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -14,6 +17,8 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.UUID;
+import java.util.function.Supplier;
 
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -32,6 +37,8 @@ import com.guilhermepagio.aureus.backend.domain.dto.DespesaVariavelRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.DespesaVariavelResponseDTO;
 import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
 import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyService;
 import com.guilhermepagio.aureus.backend.service.DespesaVariavelService;
 
 @ExtendWith(MockitoExtension.class)
@@ -42,6 +49,9 @@ public class DespesaVariavelControllerTest {
     @Mock
     private DespesaVariavelService despesaVariavelService;
 
+    @Mock
+    private IdempotencyService idempotencyService;
+
     @InjectMocks
     private DespesaVariavelController despesaVariavelController;
 
@@ -50,6 +60,9 @@ public class DespesaVariavelControllerTest {
         mockMvc = MockMvcBuilders.standaloneSetup(despesaVariavelController)
                 .setControllerAdvice(new GlobalExceptionHandler())
                 .build();
+        lenient().when(idempotencyService.execute(
+                anyString(), anyString(), anyString(), any(), anyString(), any(), any(), any()))
+                .thenAnswer(invocation -> ((Supplier<?>) invocation.getArgument(5)).get());
     }
 
     @Test
@@ -97,14 +110,56 @@ public class DespesaVariavelControllerTest {
         );
 
         when(despesaVariavelService.criar(any(DespesaVariavelRequestDTO.class))).thenReturn(response);
+        String key = UUID.randomUUID().toString();
 
         mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.id").value(10L))
                 .andExpect(jsonPath("$.dataInicio").value("2024-01-01"))
                 .andExpect(jsonPath("$.dataFim").value("2024-03-01"));
+
+        verify(idempotencyService).execute(
+                eq("POST"),
+                eq(ApiPaths.V1_DESPESAS_VARIAVEIS),
+                eq(key),
+                any(DespesaVariavelRequestDTO.class),
+                eq("DespesaVariavel"),
+                any(),
+                any(),
+                any());
+    }
+
+    @Test
+    public void deveRejeitarCriarDespesaVariavelSemOuComIdempotencyKeyInvalida() throws Exception {
+        String json = """
+        {
+            "descricao": "Notebook",
+            "localCompra": "Kabum",
+            "dataCompra": "2024-01-10",
+            "valorParcela": 1000.00,
+            "quantidadeParcelas": 3,
+            "dataInicio": "2024-01-15",
+            "conta": { "id": 1 },
+            "categoria": { "id": 2 },
+            "observacoes": "Obs"
+        }
+        """;
+
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "nao-uuid")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(idempotencyService);
     }
 
     @Test
@@ -112,6 +167,7 @@ public class DespesaVariavelControllerTest {
         String json = "{\"descricao\":\"\",\"quantidadeParcelas\":0}";
 
         mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
@@ -137,6 +193,7 @@ public class DespesaVariavelControllerTest {
                 .thenThrow(new DataIntegrityViolationException("FK"));
 
         mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString())
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest())

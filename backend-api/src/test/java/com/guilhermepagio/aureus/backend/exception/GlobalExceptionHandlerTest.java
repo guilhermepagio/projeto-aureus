@@ -38,6 +38,7 @@ import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -425,5 +426,67 @@ public class GlobalExceptionHandlerTest {
         assertNotNull(body);
         assertEquals(406, body.status());
         assertEquals("Not Acceptable", body.error());
+    }
+
+    @Test
+    public void deveTratarMissingRequestHeaderExceptionComStatus400() throws NoSuchMethodException {
+        MethodParameter parameter = new MethodParameter(this.getClass().getDeclaredMethod("setUp"), -1);
+        MissingRequestHeaderException ex = new MissingRequestHeaderException("Idempotency-Key", parameter);
+
+        ResponseEntity<ApiErrorResponse> response = exceptionHandler.handleMissingRequestHeader(ex, request);
+
+        assertNotNull(response);
+        assertEquals(HttpStatus.BAD_REQUEST, response.getStatusCode());
+        ApiErrorResponse body = response.getBody();
+        assertNotNull(body);
+        assertEquals(400, body.status());
+        assertEquals("Bad Request", body.error());
+        assertEquals("O cabeçalho obrigatório 'Idempotency-Key' não foi informado.", body.message());
+        assertEquals("/api/test", body.path());
+
+        MissingRequestHeaderException blankHeaderEx = new MissingRequestHeaderException("   ", parameter);
+        ResponseEntity<ApiErrorResponse> blankResp = exceptionHandler.handleMissingRequestHeader(blankHeaderEx, request);
+        assertNotNull(blankResp.getBody());
+        assertEquals("Bad Request", blankResp.getBody().error());
+        assertEquals("O cabeçalho obrigatório 'obrigatório' não foi informado.", blankResp.getBody().message());
+    }
+
+    @Test
+    public void deveTratarExcecoesDeIdempotenciaComStatus400409E422() {
+        ResponseEntity<ApiErrorResponse> resp400 = exceptionHandler.handleInvalidIdempotencyKey(
+            new InvalidIdempotencyKeyException("Chave inválida"), request);
+        assertEquals(HttpStatus.BAD_REQUEST, resp400.getStatusCode());
+        assertEquals(400, resp400.getBody().status());
+        assertEquals("Bad Request", resp400.getBody().error());
+        assertEquals("Chave inválida", resp400.getBody().message());
+
+        ResponseEntity<ApiErrorResponse> resp400Fallback = exceptionHandler.handleInvalidIdempotencyKey(
+            new InvalidIdempotencyKeyException(" "), request);
+        assertEquals("Bad Request", resp400Fallback.getBody().error());
+        assertEquals("O cabeçalho 'Idempotency-Key' deve estar no formato UUID válido.", resp400Fallback.getBody().message());
+
+        ResponseEntity<ApiErrorResponse> resp409 = exceptionHandler.handleIdempotencyConflict(
+            new IdempotencyConflictException("Em processamento"), request);
+        assertEquals(HttpStatus.CONFLICT, resp409.getStatusCode());
+        assertEquals(409, resp409.getBody().status());
+        assertEquals("Conflict", resp409.getBody().error());
+        assertEquals("Em processamento", resp409.getBody().message());
+
+        ResponseEntity<ApiErrorResponse> resp409Fallback = exceptionHandler.handleIdempotencyConflict(
+            new IdempotencyConflictException(null), request);
+        assertEquals("Conflict", resp409Fallback.getBody().error());
+        assertEquals("Já existe uma requisição em processamento para esta Idempotency-Key.", resp409Fallback.getBody().message());
+
+        ResponseEntity<ApiErrorResponse> resp422 = exceptionHandler.handleIdempotencyPayloadMismatch(
+            new IdempotencyPayloadMismatchException("Payload divergente"), request);
+        assertEquals(HttpStatus.UNPROCESSABLE_CONTENT, resp422.getStatusCode());
+        assertEquals(422, resp422.getBody().status());
+        assertEquals("Unprocessable Content", resp422.getBody().error());
+        assertEquals("Payload divergente", resp422.getBody().message());
+
+        ResponseEntity<ApiErrorResponse> resp422Fallback = exceptionHandler.handleIdempotencyPayloadMismatch(
+            new IdempotencyPayloadMismatchException(""), request);
+        assertEquals("Unprocessable Content", resp422Fallback.getBody().error());
+        assertEquals("Idempotency-Key já utilizada para outro conteúdo de requisição.", resp422Fallback.getBody().message());
     }
 }

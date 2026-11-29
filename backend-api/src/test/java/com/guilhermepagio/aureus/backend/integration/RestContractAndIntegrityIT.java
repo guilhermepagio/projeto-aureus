@@ -11,9 +11,11 @@ import org.springframework.http.MediaType;
 import org.springframework.test.context.TestConstructor;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
 
 import com.guilhermepagio.aureus.backend.AbstractIntegrationTest;
 import com.guilhermepagio.aureus.backend.controller.ApiPaths;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 import com.guilhermepagio.aureus.backend.security.JwtUtil;
 import com.guilhermepagio.aureus.backend.domain.dto.CategoriaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ContaRequestDTO;
@@ -45,9 +47,13 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
         return prefix + "-" + UUID.randomUUID();
     }
 
+    private MockHttpServletRequestBuilder postIdempotente(final String path) {
+        return post(path).header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, UUID.randomUUID().toString());
+    }
+
     private Long criarConta(final String tenant, final String descricao) throws Exception {
         final ContaRequestDTO request = new ContaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CONTAS)
+        final MvcResult result = mockMvc.perform(postIdempotente(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -60,7 +66,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
     private Long criarCategoria(final String tenant, final String descricao) throws Exception {
         final CategoriaRequestDTO request = new CategoriaRequestDTO(descricao, "Obs " + descricao);
-        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
+        final MvcResult result = mockMvc.perform(postIdempotente(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -76,7 +82,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 new IdReferenceDTO(contaId), new IdReferenceDTO(categoriaId),
                 "Obs", LocalDate.of(2026, 1, 1)
         );
-        final MvcResult result = mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        final MvcResult result = mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -137,7 +143,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Descrição em branco
         String jsonDescricaoBranco = "{\"descricao\":\"   \",\"observacoes\":\"teste\"}";
-        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -148,7 +154,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Descrição acima do limite de caracteres (> 20)
         String jsonDescricaoLonga = "{\"descricao\":\"Esta descrição tem mais de vinte caracteres\",\"observacoes\":\"teste\"}";
-        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -158,7 +164,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.fieldErrors.descricao").exists());
 
         // Categoria com descrição em branco
-        mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_CATEGORIAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -169,7 +175,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Despesa fixa sem conta e categoria
         String jsonDespesaSemRefs = "{\"descricao\":\"Internet\",\"valor\":100.00}";
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -190,7 +196,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
                     "categoria": {"id": 1}
                 }
                 """;
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_VARIAVEIS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_VARIAVEIS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -201,7 +207,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
 
         // Despesa fixa com valor negativo ou zero
         String jsonDespesaValorNegativo = "{\"descricao\":\"Luz\",\"valor\":-10.00,\"conta\":{\"id\":1},\"categoria\":{\"id\":1}}";
-        mockMvc.perform(post(ApiPaths.V1_DESPESAS_FIXAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_DESPESAS_FIXAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)
@@ -216,7 +222,7 @@ public class RestContractAndIntegrityIT extends AbstractIntegrationTest {
     void deveRetornar400ParaCorpoJsonMalFormatado() throws Exception {
         String tenant = novoTenant("tenant-malformado");
 
-        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+        mockMvc.perform(postIdempotente(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .contentType(MediaType.APPLICATION_JSON)

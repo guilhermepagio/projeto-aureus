@@ -1,6 +1,7 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import Modal from '../../../components/ui/Modal';
 import { useCreateConta, useUpdateConta, type Conta } from '../../../hooks/useContas';
+import { useIdempotencyKey } from '../../../hooks/useIdempotencyKey';
 
 interface ContaFormModalProps {
   isOpen: boolean;
@@ -12,11 +13,17 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
   const [descricao, setDescricao] = useState('');
   const [observacoes, setObservacoes] = useState('');
   const [error, setError] = useState('');
+  const isSubmittingRef = useRef(false);
 
   const createMutation = useCreateConta();
   const updateMutation = useUpdateConta();
+  const { getKey, onFieldChange, handleSuccess, handleError } = useIdempotencyKey(
+    isOpen,
+    contaToEdit?.id ?? null
+  );
 
   useEffect(() => {
+    isSubmittingRef.current = false;
     if (isOpen) {
       if (contaToEdit) {
         setDescricao(contaToEdit.descricao || '');
@@ -29,27 +36,59 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
     }
   }, [isOpen, contaToEdit]);
 
+  const isPending = createMutation.isPending || updateMutation.isPending;
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
+    if (isPending || isSubmittingRef.current) {
+      return;
+    }
     if (!descricao.trim()) {
       setError('A descrição é obrigatória.');
       return;
     }
 
+    isSubmittingRef.current = true;
     if (contaToEdit) {
       updateMutation.mutate(
         { id: contaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
-        { onSuccess: () => onClose() }
+        {
+          onSuccess: () => {
+            isSubmittingRef.current = false;
+            onClose();
+          },
+          onError: () => {
+            isSubmittingRef.current = false;
+          },
+          onSettled: () => {
+            isSubmittingRef.current = false;
+          },
+        }
       );
     } else {
+      const idempotencyKey = getKey();
       createMutation.mutate(
-        { descricao: descricao.trim(), observacoes: observacoes.trim() },
-        { onSuccess: () => onClose() }
+        {
+          data: { descricao: descricao.trim(), observacoes: observacoes.trim() },
+          idempotencyKey,
+        },
+        {
+          onSuccess: () => {
+            isSubmittingRef.current = false;
+            handleSuccess(idempotencyKey);
+            onClose();
+          },
+          onError: (err) => {
+            isSubmittingRef.current = false;
+            handleError(err, idempotencyKey);
+          },
+          onSettled: () => {
+            isSubmittingRef.current = false;
+          },
+        }
       );
     }
   };
-
-  const isPending = createMutation.isPending || updateMutation.isPending;
 
   return (
     <Modal
@@ -70,6 +109,7 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
             value={descricao}
             onChange={(e) => {
               setDescricao(e.target.value);
+              onFieldChange();
               if (error && e.target.value.trim()) setError('');
             }}
             onBlur={(e) => {
@@ -90,7 +130,10 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
           <textarea
             id="observacoes"
             value={observacoes}
-            onChange={(e) => setObservacoes(e.target.value)}
+            onChange={(e) => {
+              setObservacoes(e.target.value);
+              onFieldChange();
+            }}
             disabled={isPending}
             rows={12}
             className="mt-1 block w-full rounded-md border-gray-300 shadow-sm focus:border-blue-600 focus:ring-blue-600 sm:text-sm p-2 border disabled:opacity-50 disabled:bg-gray-100 resize-none overflow-y-auto"

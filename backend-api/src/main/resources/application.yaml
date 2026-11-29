@@ -35,6 +35,9 @@ jwt:
 app:
   frontend:
     url: ${FRONTEND_URL}
+  idempotency:
+    ttl: ${IDEMPOTENCY_TTL:24h}
+    cleanup-interval: ${IDEMPOTENCY_CLEANUP_INTERVAL:24h}
 
 management:
   endpoints:

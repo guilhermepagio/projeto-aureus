@@ -18,7 +18,8 @@ const ReceitaVariavelFormModal: React.FC<ReceitaVariavelFormModalProps> = ({
 
   const handleSubmit = (
     data: MovimentacaoVariavelData,
-    callbacks: { onSuccess: () => void; onError: (err: Error) => void }
+    callbacks: { onSuccess: () => void; onError: (err: Error) => void; onSettled?: () => void },
+    idempotencyKey: string
   ) => {
     if (receitaToEdit) {
       updateMutation.mutate(
@@ -27,7 +28,7 @@ const ReceitaVariavelFormModal: React.FC<ReceitaVariavelFormModalProps> = ({
       );
     } else {
       createMutation.mutate(
-        data,
+        { data, idempotencyKey },
         callbacks
       );
     }
