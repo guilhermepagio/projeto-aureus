@@ -19,12 +19,25 @@ export function useIdempotencyKey(
   const keyRef = useRef<string | null>(null);
   const sessionRef = useRef(0);
   const issuedSessionRef = useRef<number | null>(null);
+  const isMountedRef = useRef(true);
   const isOpenRef = useRef(isOpen);
   isOpenRef.current = isOpen;
   const prevIsOpenRef = useRef(isOpen);
   const prevScopeRef = useRef(scope);
 
   useEffect(() => {
+    isMountedRef.current = true;
+    return () => {
+      isMountedRef.current = false;
+      isOpenRef.current = false;
+      sessionRef.current += 1;
+      keyRef.current = null;
+      issuedSessionRef.current = null;
+    };
+  }, []);
+
+  useEffect(() => {
+    isOpenRef.current = isOpen;
     if (!isOpen) {
       if (
         prevIsOpenRef.current ||
@@ -49,7 +62,7 @@ export function useIdempotencyKey(
   }, [isOpen, scope]);
 
   const getKey = useCallback((): string => {
-    if (!isOpenRef.current) {
+    if (!isMountedRef.current || !isOpenRef.current) {
       return generateIdempotencyKey();
     }
     if (!keyRef.current) {
@@ -61,7 +74,7 @@ export function useIdempotencyKey(
 
   const rotateKey = useCallback((): string => {
     const nextKey = generateIdempotencyKey();
-    if (!isOpenRef.current) {
+    if (!isMountedRef.current || !isOpenRef.current) {
       keyRef.current = null;
       issuedSessionRef.current = null;
       return nextKey;
@@ -76,7 +89,7 @@ export function useIdempotencyKey(
   }, [rotateKey]);
 
   const isCallbackValidForSession = useCallback((expectedKey?: string): boolean => {
-    if (!isOpenRef.current) {
+    if (!isMountedRef.current || !isOpenRef.current) {
       return false;
     }
     if (expectedKey !== undefined) {

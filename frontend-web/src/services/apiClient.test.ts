@@ -720,39 +720,100 @@ describe('apiClient', () => {
 
     globalThis.fetch = vi.fn().mockRejectedValue(new TypeError('Failed to fetch'));
 
-    await expect(
-      apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } })
-    ).rejects.toMatchObject({
+    let caughtNetwork: unknown;
+    try {
+      await apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } });
+    } catch (err) {
+      caughtNetwork = err;
+    }
+    expect(caughtNetwork).toBeInstanceOf(ApiError);
+    expect(caughtNetwork).toMatchObject({
       name: 'ApiError',
       status: 0,
       message: 'Failed to fetch',
     });
 
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
-    const callHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
-    expect(callHeaders.get('Idempotency-Key')).toBe(key);
-    expect(callHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-idem');
+    const networkHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
+    expect(networkHeaders.get('Idempotency-Key')).toBe(key);
+    expect(networkHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-idem');
 
+    const errorBody500 = { message: 'Erro interno', error: 'INTERNAL_SERVER_ERROR' };
     globalThis.fetch = vi.fn().mockResolvedValue({
       ok: false,
       status: 500,
       statusText: 'Internal Server Error',
       headers: new Headers({ 'content-type': 'application/json' }),
-      text: async () => JSON.stringify({ message: 'Erro interno' }),
+      text: async () => JSON.stringify(errorBody500),
     });
 
-    await expect(
-      apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } })
-    ).rejects.toMatchObject({
+    let caught500: unknown;
+    try {
+      await apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } });
+    } catch (err) {
+      caught500 = err;
+    }
+    expect(caught500).toBeInstanceOf(ApiError);
+    expect(caught500).toMatchObject({
       name: 'ApiError',
       status: 500,
+      message: 'Erro interno',
+      data: errorBody500,
     });
     expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+    const serverHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
+    expect(serverHeaders.get('Idempotency-Key')).toBe(key);
+    expect(serverHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-idem');
   });
 
-  it('não deve fazer retentativa automática em POST após timeout (408)', async () => {
+  it.each([
+    [409, 'Conflict', 'Requisição em processamento'],
+    [422, 'Unprocessable Content', 'Payload divergente para a chave informada'],
+    [502, 'Bad Gateway', 'Bad Gateway'],
+    [503, 'Service Unavailable', 'Serviço indisponível'],
+    [504, 'Gateway Timeout', 'Gateway Timeout'],
+  ])(
+    'não deve fazer retentativa automática em POST para HTTP %i preservando cabeçalhos e ApiError',
+    async (status, statusText, message) => {
+      document.cookie = 'XSRF-TOKEN=xsrf-status; path=/';
+      const key = '660e8400-e29b-41d4-a716-446655440000';
+      const payload = { message, status };
+
+      globalThis.fetch = vi.fn().mockResolvedValue({
+        ok: false,
+        status,
+        statusText,
+        headers: new Headers({ 'content-type': 'application/json' }),
+        text: async () => JSON.stringify(payload),
+      });
+
+      let caught: unknown;
+      try {
+        await apiClient.post('/api/v1/contas', { descricao: 'Teste' }, { headers: { 'Idempotency-Key': key } });
+      } catch (err) {
+        caught = err;
+      }
+
+      expect(caught).toBeInstanceOf(ApiError);
+      expect(caught).toMatchObject({
+        name: 'ApiError',
+        status,
+        message,
+        data: payload,
+      });
+      expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      const callHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
+      expect(callHeaders.get('Idempotency-Key')).toBe(key);
+      expect(callHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-status');
+    }
+  );
+
+  it('não deve fazer retentativa automática em POST após timeout (408) ou AbortSignal externo mantendo Idempotency-Key', async () => {
     vi.useFakeTimers();
     try {
+      document.cookie = 'XSRF-TOKEN=xsrf-timeout; path=/';
+      const timeoutKey = '550e8400-e29b-41d4-a716-446655440000';
+
       globalThis.fetch = vi.fn().mockImplementation((_url, options) => {
         return new Promise((_resolve, reject) => {
           options?.signal?.addEventListener('abort', () => {
@@ -766,7 +827,7 @@ describe('apiClient', () => {
       const promise = apiClient.post(
         '/api/v1/contas',
         { descricao: 'Teste' },
-        { timeout: 500, headers: { 'Idempotency-Key': '550e8400-e29b-41d4-a716-446655440000' } }
+        { timeout: 500, headers: { 'Idempotency-Key': timeoutKey } }
       );
       const assertion = expect(promise).rejects.toMatchObject({
         name: 'ApiError',
@@ -775,6 +836,23 @@ describe('apiClient', () => {
       await vi.advanceTimersByTimeAsync(501);
       await assertion;
       expect(globalThis.fetch).toHaveBeenCalledTimes(1);
+      const timeoutHeaders = (globalThis.fetch as any).mock.calls[0][1].headers as Headers;
+      expect(timeoutHeaders.get('Idempotency-Key')).toBe(timeoutKey);
+      expect(timeoutHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-timeout');
+
+      const externalController = new AbortController();
+      const abortKey = '770e8400-e29b-41d4-a716-446655440000';
+      const abortPromise = apiClient.post(
+        '/api/v1/contas',
+        { descricao: 'Abort' },
+        { signal: externalController.signal, headers: { 'Idempotency-Key': abortKey } }
+      );
+      externalController.abort();
+      await expect(abortPromise).rejects.toMatchObject({ name: 'AbortError' });
+      expect(globalThis.fetch).toHaveBeenCalledTimes(2);
+      const abortHeaders = (globalThis.fetch as any).mock.calls[1][1].headers as Headers;
+      expect(abortHeaders.get('Idempotency-Key')).toBe(abortKey);
+      expect(abortHeaders.get('X-XSRF-TOKEN')).toBe('xsrf-timeout');
     } finally {
       vi.useRealTimers();
     }

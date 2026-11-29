@@ -40,11 +40,11 @@ public class CategoriaController {
     public CategoriaResponseDTO criar(
             final @RequestHeader(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
             final @Valid @RequestBody CategoriaRequestDTO dto) {
-        IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
+        final String normalizedKey = IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
         return idempotencyService.execute(
                 HttpMethod.POST.name(),
                 ApiPaths.V1_CATEGORIAS,
-                idempotencyKey,
+                normalizedKey,
                 dto,
                 "Categoria",
                 () -> categoriaService.criar(dto),

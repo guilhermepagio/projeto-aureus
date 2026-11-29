@@ -2,6 +2,8 @@ package com.guilhermepagio.aureus.backend.integration;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.delete;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -16,6 +18,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.OffsetDateTime;
 import java.time.ZoneOffset;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
@@ -39,7 +42,9 @@ import org.springframework.boot.WebApplicationType;
 import org.springframework.boot.builder.SpringApplicationBuilder;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.context.ConfigurableApplicationContext;
 import org.springframework.http.MediaType;
+import org.springframework.jdbc.core.namedparam.MapSqlParameterSource;
 import org.springframework.jdbc.core.namedparam.NamedParameterJdbcTemplate;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.context.TestConstructor;
@@ -126,10 +131,11 @@ class IdempotencyIT extends AbstractIntegrationTest {
     }
 
     @Test
-    @DisplayName("Deve parametrizar TTL e cleanup-interval com padrão 24h via application.yaml")
+    @DisplayName("Deve parametrizar TTL, cleanup-interval e in-progress-lease via application.yaml")
     void deveCarregarParametros24hDeApplicationYaml() {
         assertThat(idempotencyProperties.ttl()).isEqualTo(Duration.ofHours(24));
         assertThat(idempotencyProperties.cleanupInterval()).isEqualTo(Duration.ofHours(24));
+        assertThat(idempotencyProperties.inProgressLease()).isEqualTo(Duration.ofMinutes(5));
     }
 
     @Test
@@ -156,6 +162,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                         new IdReferenceDTO(contaId), new IdReferenceDTO(catId), "Obs"))
         );
 
+        final long keysIniciais = countByTenant("idempotency_keys", tenant);
         final String chaveInvalidaSecreta = "chave-invalida-nao-logar-" + UUID.randomUUID();
         for (final Map.Entry<String, String> entry : endpointsEJson.entrySet()) {
             // 1. Ausente
@@ -177,7 +184,9 @@ class IdempotencyIT extends AbstractIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(entry.getValue()))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.status").value(400));
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.message").isNotEmpty());
+            assertContextosEMdcLimpos();
 
             // 3. Não-UUID
             mockMvc.perform(post(entry.getKey())
@@ -187,7 +196,10 @@ class IdempotencyIT extends AbstractIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(entry.getValue()))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.status").value(400));
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.message").isNotEmpty())
+                    .andExpect(jsonPath("$.message", not(containsString(chaveInvalidaSecreta))));
+            assertContextosEMdcLimpos();
 
             // 4. UUID curto fora de 8-4-4-4-12
             mockMvc.perform(post(entry.getKey())
@@ -197,9 +209,13 @@ class IdempotencyIT extends AbstractIntegrationTest {
                     .contentType(MediaType.APPLICATION_JSON)
                     .content(entry.getValue()))
                     .andExpect(status().isBadRequest())
-                    .andExpect(jsonPath("$.status").value(400));
+                    .andExpect(jsonPath("$.status").value(400))
+                    .andExpect(jsonPath("$.message").isNotEmpty())
+                    .andExpect(jsonPath("$.message", not(containsString("1-2-3-4-5"))));
+            assertContextosEMdcLimpos();
         }
 
+        assertThat(countByTenant("idempotency_keys", tenant)).isEqualTo(keysIniciais);
         assertThat(countByTenant("contas", tenant)).isEqualTo(1);
         assertThat(countByTenant("categorias", tenant)).isEqualTo(1);
         assertThat(countByTenant("despesas_fixas", tenant)).isZero();
@@ -215,9 +231,18 @@ class IdempotencyIT extends AbstractIntegrationTest {
     void deveManterIsencaoParaGetPutDeleteELogout() throws Exception {
         final String tenant = "idem-isento-" + UUID.randomUUID();
         final Long contaId = criarConta(tenant, "Conta Isenta");
+        final long keysAntes = countByTenant("idempotency_keys", tenant);
 
-        mockMvc.perform(get(ApiPaths.V1_CONTAS).cookie(authCookie(tenant)))
-                .andExpect(status().isOk());
+        for (final String getEndpoint : List.of(
+                ApiPaths.V1_CONTAS,
+                ApiPaths.V1_CATEGORIAS,
+                ApiPaths.V1_DESPESAS_FIXAS,
+                ApiPaths.V1_DESPESAS_VARIAVEIS,
+                ApiPaths.V1_RECEITAS_FIXAS,
+                ApiPaths.V1_RECEITAS_VARIAVEIS)) {
+            mockMvc.perform(get(getEndpoint).cookie(authCookie(tenant)))
+                    .andExpect(status().isOk());
+        }
 
         mockMvc.perform(put(ApiPaths.V1_CONTAS + "/" + contaId)
                 .cookie(authCookie(tenant))
@@ -231,10 +256,17 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .with(csrf()))
                 .andExpect(status().isNoContent());
 
+        mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/" + contaId)
+                .cookie(authCookie(tenant))
+                .with(csrf()))
+                .andExpect(status().isNotFound());
+
         mockMvc.perform(post(ApiPaths.V1_AUTH_LOGOUT)
                 .cookie(authCookie(tenant))
                 .with(csrf()))
                 .andExpect(status().isNoContent());
+
+        assertThat(countByTenant("idempotency_keys", tenant)).isEqualTo(keysAntes);
     }
 
     @Test
@@ -245,6 +277,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
         // 1. Conta
         final String keyConta = UUID.randomUUID().toString();
         final ContaRequestDTO contaReq = new ContaRequestDTO("Conta Idem", "Obs Secreta Conta");
+        listAppender.list.clear();
         final MvcResult contaRes1 = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
@@ -254,6 +287,11 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(status().isOk())
                 .andReturn();
         final Long contaId = objectMapper.readTree(contaRes1.getResponse().getContentAsString()).get("id").asLong();
+        assertThat(listAppender.list.stream()
+                .filter(e -> e.getLevel() == Level.INFO && e.getFormattedMessage().contains("CRIAR") && e.getFormattedMessage().contains("Conta"))
+                .toList()).hasSize(1);
+        assertThat(listAppender.list)
+                .allSatisfy(ev -> assertThat(ev.getFormattedMessage()).doesNotContain(keyConta));
 
         // Atualiza conta via PUT para comprovar retorno do estado atual no replay
         mockMvc.perform(put(ApiPaths.V1_CONTAS + "/" + contaId)
@@ -275,7 +313,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.descricao").value("Conta Atualizada"));
 
         assertThat(countByTenant("contas", tenant)).isEqualTo(1);
-        assertLogReplaySemCriarESemChave(keyConta, "Conta", contaId);
+        assertLogReplaySemCriarESemChave(keyConta, "Conta", contaId, ApiPaths.V1_CONTAS, "replay");
 
         // 2. Categoria
         final String keyCat = UUID.randomUUID().toString();
@@ -301,7 +339,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.id").value(catId));
 
         assertThat(countByTenant("categorias", tenant)).isEqualTo(1);
-        assertLogReplaySemCriarESemChave(keyCat, "Categoria", catId);
+        assertLogReplaySemCriarESemChave(keyCat, "Categoria", catId, ApiPaths.V1_CATEGORIAS, "replay");
 
         // 3. Despesa Fixa (com BigDecimal 100.0 vs 100.00 no replay!)
         final String keyDf = UUID.randomUUID().toString();
@@ -347,7 +385,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.id").value(dfId));
 
         assertThat(countByTenant("despesas_fixas", tenant)).isEqualTo(1);
-        assertLogReplaySemCriarESemChave(keyDf, "DespesaFixa", dfId);
+        assertLogReplaySemCriarESemChave(keyDf, "DespesaFixa", dfId, ApiPaths.V1_DESPESAS_FIXAS, "replay");
 
         // 4. Receita Fixa
         final String keyRf = UUID.randomUUID().toString();
@@ -375,7 +413,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.id").value(rfId));
 
         assertThat(countByTenant("receitas_fixas", tenant)).isEqualTo(1);
-        assertLogReplaySemCriarESemChave(keyRf, "ReceitaFixa", rfId);
+        assertLogReplaySemCriarESemChave(keyRf, "ReceitaFixa", rfId, ApiPaths.V1_RECEITAS_FIXAS, "replay");
 
         // 5. Despesa Variável
         final String keyDv = UUID.randomUUID().toString();
@@ -404,7 +442,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.id").value(dvId));
 
         assertThat(countByTenant("despesas_variaveis", tenant)).isEqualTo(1);
-        assertLogReplaySemCriarESemChave(keyDv, "DespesaVariavel", dvId);
+        assertLogReplaySemCriarESemChave(keyDv, "DespesaVariavel", dvId, ApiPaths.V1_DESPESAS_VARIAVEIS, "replay");
 
         // 6. Receita Variável
         final String keyRv = UUID.randomUUID().toString();
@@ -432,9 +470,9 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.id").value(rvId));
 
         assertThat(countByTenant("receitas_variaveis", tenant)).isEqualTo(1);
-        assertLogReplaySemCriarESemChave(keyRv, "ReceitaVariavel", rvId);
+        assertLogReplaySemCriarESemChave(keyRv, "ReceitaVariavel", rvId, ApiPaths.V1_RECEITAS_VARIAVEIS, "replay");
 
-        // Verifica que tabela possui apenas metadados técnicos e TTL de 24h em UTC, sem colunas de payload/valores
+        // Verifica que tabela possui apenas metadados técnicos e TTL de 24h em UTC, sem colunas de payload/valores nem FK
         final List<String> colunasTabela = jdbcTemplate.queryForList(
                 "SELECT column_name FROM information_schema.columns "
                         + "WHERE table_schema = current_schema() AND table_name = 'idempotency_keys'",
@@ -454,6 +492,23 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 "chk_idempotency_keys_status",
                 "chk_idempotency_keys_status_recurso");
 
+        final String uqDefinition = jdbcTemplate.queryForObject(
+                "SELECT pg_get_constraintdef(c.oid) FROM pg_constraint c "
+                        + "JOIN pg_class t ON c.conrelid = t.oid "
+                        + "JOIN pg_namespace n ON t.relnamespace = n.oid "
+                        + "WHERE n.nspname = current_schema() AND t.relname = 'idempotency_keys' "
+                        + "AND c.conname = 'uq_idempotency_keys_tenant_route_key'",
+                Map.of(), String.class);
+        assertThat(uqDefinition).contains("(usuario_id, metodo, rota, idempotency_key)");
+
+        final List<String> foreignKeys = jdbcTemplate.queryForList(
+                "SELECT c.conname FROM pg_constraint c "
+                        + "JOIN pg_class t ON c.conrelid = t.oid "
+                        + "JOIN pg_namespace n ON t.relnamespace = n.oid "
+                        + "WHERE n.nspname = current_schema() AND t.relname = 'idempotency_keys' AND c.contype = 'f'",
+                Map.of(), String.class);
+        assertThat(foreignKeys).isEmpty();
+
         final List<String> indexesTabela = jdbcTemplate.queryForList(
                 "SELECT indexname FROM pg_indexes WHERE schemaname = current_schema() AND tablename = 'idempotency_keys'",
                 Map.of(), String.class);
@@ -469,7 +524,8 @@ class IdempotencyIT extends AbstractIntegrationTest {
         assertThat(registro.get("recurso_id")).isEqualTo(dfId);
         final Instant criadoEm = ((java.sql.Timestamp) registro.get("criado_em")).toInstant();
         final Instant expiraEm = ((java.sql.Timestamp) registro.get("expira_em")).toInstant();
-        assertThat(Duration.between(criadoEm, expiraEm)).isEqualTo(Duration.ofHours(24));
+        assertThat(Duration.between(criadoEm, expiraEm))
+                .isBetween(Duration.ofHours(24), Duration.ofHours(24).plusMinutes(1));
 
         // Nenhuma chave bruta ou dado financeiro/descrição nos logs
         final String allLogs = output.getAll();
@@ -483,7 +539,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Replay após exclusão deve retornar 404 Not Found, logar replay sem recriar recurso")
-    void deveRetornar404NoReplayAposExclusao() throws Exception {
+    void deveRetornar404NoReplayAposExclusao(final CapturedOutput output) throws Exception {
         final String tenant = "idem-deleted-" + UUID.randomUUID();
         final String key = UUID.randomUUID().toString();
         final ContaRequestDTO req = new ContaRequestDTO("Conta Excluir", "Obs");
@@ -514,7 +570,11 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .andExpect(jsonPath("$.status").value(404));
 
         assertThat(countByTenant("contas", tenant)).isZero();
-        assertLogReplaySemCriarESemChave(key, "Conta", id);
+        assertLogReplaySemCriarESemChave(key, "Conta", id, ApiPaths.V1_CONTAS, "recurso_nao_encontrado");
+        assertThat(output.getAll())
+                .doesNotContain(key)
+                .doesNotContain(key.toUpperCase(Locale.ROOT))
+                .doesNotContain("Conta Excluir");
     }
 
     @Test
@@ -522,14 +582,17 @@ class IdempotencyIT extends AbstractIntegrationTest {
     void deveRetornar422ParaPayloadDivergente(final CapturedOutput output) throws Exception {
         final String tenant = "idem-422-" + UUID.randomUUID();
         final String key = UUID.randomUUID().toString();
+        final String originalJson = "{\"descricao\":\"Conta Original\",\"observacoes\":\"Obs 1\"}";
 
-        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+        final MvcResult originalRes = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"descricao\":\"Conta Original\",\"observacoes\":\"Obs 1\"}"))
-                .andExpect(status().isOk());
+                .content(originalJson))
+                .andExpect(status().isOk())
+                .andReturn();
+        final Long originalId = objectMapper.readTree(originalRes.getResponse().getContentAsString()).get("id").asLong();
 
         mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
@@ -539,6 +602,15 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .content("{\"descricao\":\"Conta Diferente\",\"observacoes\":\"Obs 2\"}"))
                 .andExpect(status().is(422))
                 .andExpect(jsonPath("$.status").value(422));
+
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(originalJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(originalId));
 
         assertThat(jdbcTemplate.queryForList(
                 "SELECT descricao FROM contas WHERE usuario_id = :u",
@@ -591,7 +663,25 @@ class IdempotencyIT extends AbstractIntegrationTest {
 
             assertThat(enteredCreator.await(5, TimeUnit.SECONDS)).isTrue();
 
-            // Segunda requisição concorrente falha rápido com 409 enquanto a primeira ainda está em voo
+            final Map<String, Object> inFlightDates = jdbcTemplate.queryForMap(
+                    "SELECT criado_em, expira_em FROM idempotency_keys WHERE usuario_id = :u AND idempotency_key = :k",
+                    Map.of("u", tenant, "k", key));
+            final Duration leaseDuration = Duration.between(
+                    ((java.sql.Timestamp) inFlightDates.get("criado_em")).toInstant(),
+                    ((java.sql.Timestamp) inFlightDates.get("expira_em")).toInstant());
+            assertThat(leaseDuration).isEqualTo(Duration.ofMinutes(5));
+
+            // Enquanto em processamento, payload divergente retorna 422 sem invalidar o claim original
+            mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                    .cookie(authCookie(tenant))
+                    .with(csrf())
+                    .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
+                    .contentType(MediaType.APPLICATION_JSON)
+                    .content("{\"descricao\":\"Conta Divergente\",\"observacoes\":\"Obs\"}"))
+                    .andExpect(status().is(422))
+                    .andExpect(jsonPath("$.status").value(422));
+
+            // Segunda requisição concorrente idêntica falha rápido com 409 enquanto a primeira ainda está em voo
             mockMvc.perform(post(ApiPaths.V1_CONTAS)
                     .cookie(authCookie(tenant))
                     .with(csrf())
@@ -604,6 +694,15 @@ class IdempotencyIT extends AbstractIntegrationTest {
             allowCreatorFinish.countDown();
             final ContaResponseDTO persisted = inFlight.get(5, TimeUnit.SECONDS);
             assertThat(persisted.id()).isPositive();
+
+            final Map<String, Object> completedDates = jdbcTemplate.queryForMap(
+                    "SELECT criado_em, expira_em FROM idempotency_keys WHERE usuario_id = :u AND idempotency_key = :k",
+                    Map.of("u", tenant, "k", key));
+            final Duration completedTtl = Duration.between(
+                    ((java.sql.Timestamp) completedDates.get("criado_em")).toInstant(),
+                    ((java.sql.Timestamp) completedDates.get("expira_em")).toInstant());
+            assertThat(completedTtl)
+                    .isBetween(Duration.ofHours(24), Duration.ofHours(24).plusMinutes(1));
 
             // Replay HTTP após conclusão deve retornar 200 OK com a Conta persistida, sem reexecutar CRIAR
             listAppender.list.clear();
@@ -618,12 +717,59 @@ class IdempotencyIT extends AbstractIntegrationTest {
                     .andExpect(jsonPath("$.descricao").value("Conta Concorrente"));
 
             assertThat(countByTenant("contas", tenant)).isEqualTo(1);
-            assertLogReplaySemCriarESemChave(key, "Conta", persisted.id());
+            assertLogReplaySemCriarESemChave(key, "Conta", persisted.id(), ApiPaths.V1_CONTAS, "replay");
             assertThat(output.getAll())
                     .doesNotContain(key)
                     .doesNotContain(key.toUpperCase(Locale.ROOT));
         } finally {
+            allowCreatorFinish.countDown();
             executor.shutdownNow();
+            assertThat(executor.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
+        }
+    }
+
+    @Test
+    @DisplayName("Corrida simultânea real no PostgreSQL com barreira sobre chave inédita deve criar apenas um registro")
+    void deveGarantirUnicidadeEmCorridaSimultaneaComBarreiraNoPostgreSql() throws Exception {
+        final String tenant = "idem-race-" + UUID.randomUUID();
+        final String key = UUID.randomUUID().toString();
+        final String body = objectMapper.writeValueAsString(new ContaRequestDTO("Conta Corrida", "Obs"));
+
+        final CountDownLatch ready = new CountDownLatch(2);
+        final CountDownLatch start = new CountDownLatch(1);
+        final ExecutorService pool = Executors.newFixedThreadPool(2);
+        try {
+            final List<Future<Integer>> futures = new ArrayList<>();
+            for (int i = 0; i < 2; i++) {
+                futures.add(pool.submit(() -> {
+                    ready.countDown();
+                    assertThat(start.await(5, TimeUnit.SECONDS)).isTrue();
+                    return mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                            .cookie(authCookie(tenant))
+                            .with(csrf())
+                            .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
+                            .contentType(MediaType.APPLICATION_JSON)
+                            .content(body))
+                            .andReturn()
+                            .getResponse()
+                            .getStatus();
+                }));
+            }
+
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+
+            final List<Integer> statuses = new ArrayList<>();
+            for (final Future<Integer> f : futures) {
+                statuses.add(f.get(10, TimeUnit.SECONDS));
+            }
+            assertThat(statuses).allSatisfy(st -> assertThat(st).isIn(200, 409));
+            assertThat(statuses).contains(200);
+            assertThat(countByTenant("contas", tenant)).isEqualTo(1);
+            assertThat(countKey(tenant, key)).isEqualTo(1);
+        } finally {
+            pool.shutdownNow();
+            assertThat(pool.awaitTermination(5, TimeUnit.SECONDS)).isTrue();
         }
     }
 
@@ -711,7 +857,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
 
     @Test
     @DisplayName("Falhas (400, 403, 404, 500) devem liberar a chave para nova tentativa bem-sucedida")
-    void deveLiberarChaveEmFalhas400403404500() throws Exception {
+    void deveLiberarChaveEmFalhas400403404500(final CapturedOutput output) throws Exception {
         final String tenantA = "idem-fail-a-" + UUID.randomUUID();
         final String tenantB = "idem-fail-b-" + UUID.randomUUID();
         final Long contaA = criarConta(tenantA, "Conta A");
@@ -727,7 +873,10 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key400)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content("{\"descricao\":\"\",\"observacoes\":\"Obs\"}"))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertContextosEMdcLimpos();
         assertThat(countKey(tenantB, key400)).isZero();
         assertThat(listAppender.list.stream()
                 .filter(e -> e.getLevel() == Level.INFO && e.getFormattedMessage().contains("CRIAR"))
@@ -752,7 +901,10 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .content(objectMapper.writeValueAsString(new DespesaFixaRequestDTO(
                         "Desp Cross", new BigDecimal("100.00"), new IdReferenceDTO(contaA), new IdReferenceDTO(catB),
                         "Obs", LocalDate.of(2026, 1, 1)))))
-                .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden())
+                .andExpect(jsonPath("$.status").value(403))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertContextosEMdcLimpos();
         assertThat(countKey(tenantB, key403)).isZero();
         assertThat(listAppender.list.stream()
                 .filter(e -> e.getLevel() == Level.INFO && e.getFormattedMessage().contains("CRIAR"))
@@ -769,7 +921,10 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .content(objectMapper.writeValueAsString(new DespesaFixaRequestDTO(
                         "Desp Inex", new BigDecimal("100.00"), new IdReferenceDTO(999_999_999L), new IdReferenceDTO(catB),
                         "Obs", LocalDate.of(2026, 1, 1)))))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").isNotEmpty());
+        assertContextosEMdcLimpos();
         assertThat(countKey(tenantB, key404)).isZero();
         assertThat(listAppender.list.stream()
                 .filter(e -> e.getLevel() == Level.INFO && e.getFormattedMessage().contains("CRIAR"))
@@ -822,28 +977,51 @@ class IdempotencyIT extends AbstractIntegrationTest {
                         "Obs", LocalDate.of(2026, 1, 1)))))
                 .andExpect(status().isOk());
 
+        final MvcResult recovered500 = mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenantB))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key500)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(objectMapper.writeValueAsString(conta500)))
+                .andExpect(status().isOk())
+                .andReturn();
+        final Long recovered500Id = objectMapper.readTree(recovered500.getResponse().getContentAsString()).get("id").asLong();
+
+        assertThat(countByTenant("contas", tenantB)).isEqualTo(3);
+        assertThat(countByTenant("despesas_fixas", tenantB)).isEqualTo(2);
+
+        // Replay com chave recuperada responde 200 sem duplicar
         mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenantB))
                 .with(csrf())
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key500)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(objectMapper.writeValueAsString(conta500)))
-                .andExpect(status().isOk());
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(recovered500Id));
+        assertThat(countByTenant("contas", tenantB)).isEqualTo(3);
+
+        for (final String secret : List.of(
+                key400, key403, key404, key500, "Desp Cross", "Desp Inex", "Conta 500")) {
+            assertThat(output.getAll()).doesNotContain(secret);
+        }
     }
 
     @Test
-    @DisplayName("Deve isolar chaves por usuario_id e por rota sem colisão nem vazamento")
+    @DisplayName("Deve isolar chaves e replays/expirações por usuario_id e por rota sem colisão nem vazamento")
     void deveIsolarPorTenantERota() throws Exception {
         final String tenantA = "idem-iso-a-" + UUID.randomUUID();
         final String tenantB = "idem-iso-b-" + UUID.randomUUID();
         final String sharedKey = UUID.randomUUID().toString();
+        final String sharedContaJson = "{\"descricao\":\"Conta Compart\",\"observacoes\":\"Mesma\"}";
+        final String sharedCatJson = "{\"descricao\":\"Cat Compart\",\"observacoes\":\"Mesma\"}";
 
         final MvcResult resContaA = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenantA))
                 .with(csrf())
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"descricao\":\"Conta Compart\",\"observacoes\":\"A\"}"))
+                .content(sharedContaJson))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -852,7 +1030,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .with(csrf())
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"descricao\":\"Conta Compart B\",\"observacoes\":\"B\"}"))
+                .content(sharedContaJson))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -861,7 +1039,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                 .with(csrf())
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
                 .contentType(MediaType.APPLICATION_JSON)
-                .content("{\"descricao\":\"Cat Compart\",\"observacoes\":\"A\"}"))
+                .content(sharedCatJson))
                 .andExpect(status().isOk())
                 .andReturn();
 
@@ -870,19 +1048,90 @@ class IdempotencyIT extends AbstractIntegrationTest {
         final Long catAId = objectMapper.readTree(resCatA.getResponse().getContentAsString()).get("id").asLong();
 
         assertThat(contaAId).isNotEqualTo(contaBId);
+        assertThat(catAId).isPositive();
         assertThat(countByTenant("contas", tenantA)).isEqualTo(1);
         assertThat(countByTenant("contas", tenantB)).isEqualTo(1);
         assertThat(countByTenant("categorias", tenantA)).isEqualTo(1);
-        assertThat(catAId).isPositive();
+        assertThat(countByTenant("categorias", tenantB)).isZero();
+
+        // Replays com payload idêntico devem consultar/retornar exclusivamente o próprio tenant e rota
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenantB))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(sharedContaJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(contaBId));
+        mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
+                .cookie(authCookie(tenantA))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(sharedCatJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(catAId));
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenantA))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(sharedContaJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(contaAId));
+
+        // Expirar e reivindicar sharedKey apenas para tenantA em V1_CONTAS preserva tenantB e V1_CATEGORIAS de tenantA
+        jdbcTemplate.update(
+                "UPDATE idempotency_keys SET expira_em = :expira "
+                        + "WHERE usuario_id = :u AND rota = :r AND idempotency_key = :k",
+                Map.of(
+                        "expira", OffsetDateTime.ofInstant(Instant.now().minusSeconds(60), ZoneOffset.UTC),
+                        "u", tenantA,
+                        "r", ApiPaths.V1_CONTAS,
+                        "k", sharedKey
+                ));
+
+        final MvcResult reclaimedContaA = mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenantA))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(sharedContaJson))
+                .andExpect(status().isOk())
+                .andReturn();
+        final Long newContaAId = objectMapper.readTree(reclaimedContaA.getResponse().getContentAsString()).get("id").asLong();
+        assertThat(newContaAId).isNotEqualTo(contaAId);
+
+        mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenantB))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(sharedContaJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(contaBId));
+        mockMvc.perform(post(ApiPaths.V1_CATEGORIAS)
+                .cookie(authCookie(tenantA))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, sharedKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(sharedCatJson))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.id").value(catAId));
+
+        assertThat(countByTenant("contas", tenantA)).isEqualTo(2);
+        assertThat(countByTenant("contas", tenantB)).isEqualTo(1);
+        assertThat(countByTenant("categorias", tenantA)).isEqualTo(1);
     }
 
     @Test
-    @DisplayName("Chave expirada deve permitir nova criação; ApplicationReadyEvent e @Scheduled devem limpar apenas expirados")
+    @DisplayName("Chave expirada (CONCLUIDO ou EM_PROCESSAMENTO) deve permitir nova criação; boot e @Scheduled devem limpar apenas expirados")
     void deveReivindicarChaveExpiradaELimparNoStartupENoAgendamento(final CapturedOutput output) throws Exception {
         final String tenant = "idem-ttl-" + UUID.randomUUID();
         final String expiredReuseKey = UUID.randomUUID().toString();
+        final String expiredInProgressReuseKey = UUID.randomUUID().toString();
 
-        // Cria e força expiração no banco
+        // 1. Cria CONCLUIDO e força expiração no banco -> mesmo UUID cria novo recurso
         final MvcResult first = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
@@ -901,7 +1150,6 @@ class IdempotencyIT extends AbstractIntegrationTest {
                         "k", expiredReuseKey
                 ));
 
-        // Mesmo UUID após expiração cria novo recurso
         final MvcResult second = mockMvc.perform(post(ApiPaths.V1_CONTAS)
                 .cookie(authCookie(tenant))
                 .with(csrf())
@@ -913,34 +1161,132 @@ class IdempotencyIT extends AbstractIntegrationTest {
         final Long secondId = objectMapper.readTree(second.getResponse().getContentAsString()).get("id").asLong();
         assertThat(secondId).isNotEqualTo(firstId);
 
-        // Prepara uma chave expirada e uma ativa para validar ApplicationReadyEvent + @Scheduled
+        // 2. Lease EM_PROCESSAMENTO expirado (recurso_tipo/id nulos) deve ser removido e reivindicado em PostgreSQL
+        jdbcTemplate.update(
+                "INSERT INTO idempotency_keys(usuario_id, metodo, rota, idempotency_key, request_hash, status, recurso_tipo, recurso_id, criado_em, expira_em) "
+                        + "VALUES (:u, 'POST', '/api/v1/contas', :k, :h, 'EM_PROCESSAMENTO', NULL, NULL, :c, :e)",
+                Map.of(
+                        "u", tenant,
+                        "k", expiredInProgressReuseKey,
+                        "h", "d".repeat(64),
+                        "c", OffsetDateTime.ofInstant(Instant.now().minusSeconds(400), ZoneOffset.UTC),
+                        "e", OffsetDateTime.ofInstant(Instant.now().minusSeconds(60), ZoneOffset.UTC)
+                ));
+
+        final MvcResult reclaimedInProgress = mockMvc.perform(post(ApiPaths.V1_CONTAS)
+                .cookie(authCookie(tenant))
+                .with(csrf())
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, expiredInProgressReuseKey)
+                .contentType(MediaType.APPLICATION_JSON)
+                .content("{\"descricao\":\"Recuperada Lease\",\"observacoes\":\"Obs\"}"))
+                .andExpect(status().isOk())
+                .andReturn();
+        final Long reclaimedInProgressId = objectMapper
+                .readTree(reclaimedInProgress.getResponse().getContentAsString()).get("id").asLong();
+
+        final Map<String, Object> reclaimedRow = jdbcTemplate.queryForMap(
+                "SELECT status, recurso_id, criado_em, expira_em FROM idempotency_keys "
+                        + "WHERE usuario_id = :u AND idempotency_key = :k",
+                Map.of("u", tenant, "k", expiredInProgressReuseKey));
+        assertThat(reclaimedRow.get("status")).isEqualTo("CONCLUIDO");
+        assertThat(reclaimedRow.get("recurso_id")).isEqualTo(reclaimedInProgressId);
+        assertThat(Duration.between(
+                ((java.sql.Timestamp) reclaimedRow.get("criado_em")).toInstant(),
+                ((java.sql.Timestamp) reclaimedRow.get("expira_em")).toInstant()))
+                .isBetween(Duration.ofHours(24), Duration.ofHours(24).plusMinutes(1));
+
+        // 3. Limpeza de expirados (CONCLUIDO e EM_PROCESSAMENTO) isolada no boot (cleanup-interval=24h evita corrida com @Scheduled)
+        jdbcTemplate.update(
+                "DELETE FROM idempotency_keys WHERE expira_em <= :agora",
+                Map.of("agora", OffsetDateTime.ofInstant(Instant.now(), ZoneOffset.UTC)));
+
         final String expiredBootKey = UUID.randomUUID().toString();
+        final String expiredInProgressBootKey = UUID.randomUUID().toString();
         final String validBootKey = UUID.randomUUID().toString();
+        final String validInProgressKey = UUID.randomUUID().toString();
         final String expiredSchedKey = UUID.randomUUID().toString();
+        final String expiredInProgressSchedKey = UUID.randomUUID().toString();
 
+        insertIdempotencyRow(tenant, expiredBootKey, "a".repeat(64), "CONCLUIDO", 1L, -10);
+        insertIdempotencyRow(tenant, expiredInProgressBootKey, "e".repeat(64), "EM_PROCESSAMENTO", null, -10);
+        insertIdempotencyRow(tenant, validBootKey, "b".repeat(64), "CONCLUIDO", 2L, 3600);
+        insertIdempotencyRow(tenant, validInProgressKey, "f".repeat(64), "EM_PROCESSAMENTO", null, 3600);
+
+        final int bootLogStart = output.getAll().length();
+        try (var bootContext = startSecondaryContext("24h")) {
+            assertThat(bootContext.isActive()).isTrue();
+            assertThat(countKey(tenant, expiredBootKey)).isZero();
+            assertThat(countKey(tenant, expiredInProgressBootKey)).isZero();
+            assertThat(countKey(tenant, validBootKey)).isEqualTo(1);
+            assertThat(countKey(tenant, validInProgressKey)).isEqualTo(1);
+            assertThat(output.getAll().substring(bootLogStart))
+                    .contains("Limpeza de chaves de idempotência expiradas concluída: removidos=2");
+        }
+
+        // 4. Limpeza periódica via @Scheduled com polling monotônico (System.nanoTime)
+        try (var schedContext = startSecondaryContext("150ms")) {
+            assertThat(schedContext.isActive()).isTrue();
+            final int schedLogStart = output.getAll().length();
+            jdbcTemplate.update("""
+                    INSERT INTO idempotency_keys(usuario_id, metodo, rota, idempotency_key, request_hash, status, recurso_tipo, recurso_id, criado_em, expira_em)
+                    VALUES
+                      (:u, 'POST', '/api/v1/contas', :k1, :h1, 'CONCLUIDO', 'Conta', 3, :c, :e),
+                      (:u, 'POST', '/api/v1/contas', :k2, :h2, 'EM_PROCESSAMENTO', NULL, NULL, :c, :e)
+                    """, Map.of(
+                    "u", tenant,
+                    "k1", expiredSchedKey,
+                    "h1", "c".repeat(64),
+                    "k2", expiredInProgressSchedKey,
+                    "h2", "g".repeat(64),
+                    "c", OffsetDateTime.ofInstant(Instant.now().minusSeconds(3600), ZoneOffset.UTC),
+                    "e", OffsetDateTime.ofInstant(Instant.now().minusSeconds(5), ZoneOffset.UTC)));
+
+            final long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(5);
+            while (System.nanoTime() < deadline
+                    && (countKey(tenant, expiredSchedKey) > 0 || countKey(tenant, expiredInProgressSchedKey) > 0)) {
+                Thread.sleep(50L);
+            }
+            assertThat(countKey(tenant, expiredSchedKey)).isZero();
+            assertThat(countKey(tenant, expiredInProgressSchedKey)).isZero();
+            assertThat(countKey(tenant, validBootKey)).isEqualTo(1);
+            assertThat(countKey(tenant, validInProgressKey)).isEqualTo(1);
+            assertThat(output.getAll().substring(schedLogStart))
+                    .contains("Limpeza de chaves de idempotência expiradas concluída: removidos=2");
+        }
+
+        final String allLogs = output.getAll();
+        for (final String key : List.of(
+                expiredBootKey, expiredInProgressBootKey, validBootKey,
+                validInProgressKey, expiredSchedKey, expiredInProgressSchedKey)) {
+            assertThat(allLogs).doesNotContain(key);
+        }
+    }
+
+    private void insertIdempotencyRow(
+            final String tenant,
+            final String key,
+            final String hash,
+            final String status,
+            final Long recursoId,
+            final long expiraOffsetSeconds) {
+        final String recursoTipo = "CONCLUIDO".equals(status) ? "Conta" : null;
+        final MapSqlParameterSource params = new MapSqlParameterSource()
+                .addValue("u", tenant)
+                .addValue("k", key)
+                .addValue("h", hash)
+                .addValue("s", status)
+                .addValue("rt", recursoTipo)
+                .addValue("ri", recursoId)
+                .addValue("c", OffsetDateTime.ofInstant(Instant.now().minusSeconds(3600), ZoneOffset.UTC))
+                .addValue("e", OffsetDateTime.ofInstant(Instant.now().plusSeconds(expiraOffsetSeconds), ZoneOffset.UTC));
         jdbcTemplate.update(
                 "INSERT INTO idempotency_keys(usuario_id, metodo, rota, idempotency_key, request_hash, status, recurso_tipo, recurso_id, criado_em, expira_em) "
-                        + "VALUES (:u, 'POST', '/api/v1/contas', :k, :h, 'CONCLUIDO', 'Conta', 1, :c, :e)",
-                Map.of(
-                        "u", tenant,
-                        "k", expiredBootKey,
-                        "h", "a".repeat(64),
-                        "c", OffsetDateTime.ofInstant(Instant.now().minusSeconds(3600), ZoneOffset.UTC),
-                        "e", OffsetDateTime.ofInstant(Instant.now().minusSeconds(10), ZoneOffset.UTC)
-                ));
-        jdbcTemplate.update(
-                "INSERT INTO idempotency_keys(usuario_id, metodo, rota, idempotency_key, request_hash, status, recurso_tipo, recurso_id, criado_em, expira_em) "
-                        + "VALUES (:u, 'POST', '/api/v1/contas', :k, :h, 'CONCLUIDO', 'Conta', 2, :c, :e)",
-                Map.of(
-                        "u", tenant,
-                        "k", validBootKey,
-                        "h", "b".repeat(64),
-                        "c", OffsetDateTime.ofInstant(Instant.now(), ZoneOffset.UTC),
-                        "e", OffsetDateTime.ofInstant(Instant.now().plusSeconds(3600), ZoneOffset.UTC)
-                ));
+                        + "VALUES (:u, 'POST', '/api/v1/contas', :k, :h, :s, :rt, :ri, :c, :e)",
+                params);
+    }
 
-        // Sobe contexto secundário com intervalo curto para testar ApplicationReadyEvent (boot) e @Scheduled
-        try (var context = new SpringApplicationBuilder(BackendApplication.class)
+    private ConfigurableApplicationContext startSecondaryContext(final String cleanupInterval) {
+        return new SpringApplicationBuilder(BackendApplication.class)
                 .web(WebApplicationType.NONE)
                 .run(
                         "--spring.datasource.url=" + postgres.getJdbcUrl(),
@@ -951,36 +1297,7 @@ class IdempotencyIT extends AbstractIntegrationTest {
                         "--spring.security.oauth2.client.registration.google.client-id=fake-client-id",
                         "--spring.security.oauth2.client.registration.google.client-secret=fake-client-secret",
                         "--app.idempotency.ttl=24h",
-                        "--app.idempotency.cleanup-interval=150ms")) {
-            // Boot cleanup já deve ter removido expiredBootKey e preservado validBootKey
-            assertThat(countKey(tenant, expiredBootKey)).isZero();
-            assertThat(countKey(tenant, validBootKey)).isEqualTo(1);
-
-            // Insere novo expirado para confirmar execução periódica do @Scheduled
-            jdbcTemplate.update(
-                    "INSERT INTO idempotency_keys(usuario_id, metodo, rota, idempotency_key, request_hash, status, recurso_tipo, recurso_id, criado_em, expira_em) "
-                            + "VALUES (:u, 'POST', '/api/v1/contas', :k, :h, 'CONCLUIDO', 'Conta', 3, :c, :e)",
-                    Map.of(
-                            "u", tenant,
-                            "k", expiredSchedKey,
-                            "h", "c".repeat(64),
-                            "c", OffsetDateTime.ofInstant(Instant.now().minusSeconds(3600), ZoneOffset.UTC),
-                            "e", OffsetDateTime.ofInstant(Instant.now().minusSeconds(5), ZoneOffset.UTC)
-                    ));
-
-            final long deadline = System.currentTimeMillis() + 5_000L;
-            while (System.currentTimeMillis() < deadline && countKey(tenant, expiredSchedKey) > 0) {
-                Thread.sleep(50L);
-            }
-            assertThat(countKey(tenant, expiredSchedKey)).isZero();
-            assertThat(countKey(tenant, validBootKey)).isEqualTo(1);
-        }
-
-        assertThat(output.getAll())
-                .contains("Limpeza de chaves de idempotência expiradas concluída: removidos=")
-                .doesNotContain(expiredBootKey)
-                .doesNotContain(expiredSchedKey)
-                .doesNotContain(validBootKey);
+                        "--app.idempotency.cleanup-interval=" + cleanupInterval);
     }
 
     private long countKey(final String tenant, final String key) {
@@ -999,23 +1316,33 @@ class IdempotencyIT extends AbstractIntegrationTest {
         return count != null ? count : 0L;
     }
 
-    private void assertLogReplaySemCriarESemChave(final String rawKey, final String entidade, final Long recursoId) {
+    private void assertLogReplaySemCriarESemChave(
+            final String rawKey,
+            final String entidade,
+            final Long recursoId,
+            final String route,
+            final String resultado) {
         final List<ILoggingEvent> infos = listAppender.list.stream()
                 .filter(e -> e.getLevel() == Level.INFO)
                 .toList();
         assertThat(infos)
                 .hasSize(1)
                 .allSatisfy(ev -> {
+                    assertThat(ev.getThrowableProxy()).isNull();
                     assertThat(ev.getFormattedMessage())
-                            .contains("replay")
-                            .contains(entidade)
-                            .contains(String.valueOf(recursoId))
-                            .doesNotContain("CRIAR")
-                            .doesNotContain(rawKey)
-                            .doesNotContain(rawKey.toUpperCase());
+                            .contains("method=POST")
+                            .contains("uri=" + route)
+                            .contains("entidade=" + entidade)
+                            .contains("recursoId=" + recursoId)
+                            .contains("resultado=" + resultado)
+                            .doesNotContain("CRIAR");
                     assertThat(ev.getMDCPropertyMap().get("requestId")).isNotBlank();
                     assertThat(ev.getMDCPropertyMap().get("tenantId")).isNotBlank();
                 });
+        assertThat(listAppender.list)
+                .allSatisfy(ev -> assertThat(ev.getFormattedMessage())
+                        .doesNotContain(rawKey)
+                        .doesNotContain(rawKey.toUpperCase(Locale.ROOT)));
     }
 
     private Long criarConta(final String tenant, final String descricao) throws Exception {

@@ -98,34 +98,48 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
     }
   };
 
-  const handleFieldEdited = (field: string) => {
-    onFieldChange();
+  const handleRequestClose = () => {
+    if (isPending || isSubmittingRef.current) {
+      return;
+    }
+    onClose();
+  };
+
+  const handleFieldEdited = (field: string, hasChanged: boolean) => {
+    if (hasChanged) {
+      onFieldChange();
+    }
     clearFieldError(field);
   };
 
   const handleDescricaoChange = (val: string) => {
+    const hasChanged = val !== descricao;
     setDescricao(val);
-    handleFieldEdited('descricao');
+    handleFieldEdited('descricao', hasChanged);
   };
 
   const handleValorChange = (val: string) => {
+    const hasChanged = val !== valor;
     setValor(val);
-    handleFieldEdited('valor');
+    handleFieldEdited('valor', hasChanged);
   };
 
   const handleContaChange = (val: number | '') => {
+    const hasChanged = val !== contaId;
     setContaId(val);
-    handleFieldEdited('contaId');
+    handleFieldEdited('contaId', hasChanged);
   };
 
   const handleCategoriaChange = (val: number | '') => {
+    const hasChanged = val !== categoriaId;
     setCategoriaId(val);
-    handleFieldEdited('categoriaId');
+    handleFieldEdited('categoriaId', hasChanged);
   };
 
   const handleObservacoesChange = (val: string) => {
+    const hasChanged = val !== observacoes;
     setObservacoes(val);
-    handleFieldEdited('observacoes');
+    handleFieldEdited('observacoes', hasChanged);
   };
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -155,25 +169,30 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
 
     const idempotencyKey = getKey();
     isSubmittingRef.current = true;
-    onSubmit(
-      payload,
-      {
-        onSuccess: () => {
-          isSubmittingRef.current = false;
-          handleSuccess(idempotencyKey);
-          onClose();
+    try {
+      onSubmit(
+        payload,
+        {
+          onSuccess: () => {
+            isSubmittingRef.current = false;
+            handleSuccess(idempotencyKey);
+            onClose();
+          },
+          onError: (err) => {
+            isSubmittingRef.current = false;
+            handleError(err, idempotencyKey);
+            setErrors({ submit: err.message });
+          },
+          onSettled: () => {
+            isSubmittingRef.current = false;
+          },
         },
-        onError: (err) => {
-          isSubmittingRef.current = false;
-          handleError(err, idempotencyKey);
-          setErrors({ submit: err.message });
-        },
-        onSettled: () => {
-          isSubmittingRef.current = false;
-        },
-      },
-      idempotencyKey
-    );
+        idempotencyKey
+      );
+    } catch (err) {
+      isSubmittingRef.current = false;
+      throw err;
+    }
   };
 
   const defaultTitle = isDespesa
@@ -193,7 +212,7 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title={modalTitle}
       disableClose={isPending}
       maxWidth="max-w-4xl"
@@ -269,7 +288,7 @@ export const MovimentacaoFixaFormModal: React.FC<MovimentacaoFixaFormModalProps>
         <div className="flex justify-end space-x-3 mt-6">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             className="cursor-pointer px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none focus-visible:ring-2 focus-visible:ring-offset-2 focus-visible:ring-primary"
             disabled={isPending}
           >

@@ -38,6 +38,13 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
 
   const isPending = createMutation.isPending || updateMutation.isPending;
 
+  const handleRequestClose = () => {
+    if (isPending || isSubmittingRef.current) {
+      return;
+    }
+    onClose();
+  };
+
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     if (isPending || isSubmittingRef.current) {
@@ -49,51 +56,56 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
     }
 
     isSubmittingRef.current = true;
-    if (contaToEdit) {
-      updateMutation.mutate(
-        { id: contaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
-        {
-          onSuccess: () => {
-            isSubmittingRef.current = false;
-            onClose();
+    try {
+      if (contaToEdit) {
+        updateMutation.mutate(
+          { id: contaToEdit.id, descricao: descricao.trim(), observacoes: observacoes.trim() },
+          {
+            onSuccess: () => {
+              isSubmittingRef.current = false;
+              onClose();
+            },
+            onError: () => {
+              isSubmittingRef.current = false;
+            },
+            onSettled: () => {
+              isSubmittingRef.current = false;
+            },
+          }
+        );
+      } else {
+        const idempotencyKey = getKey();
+        createMutation.mutate(
+          {
+            data: { descricao: descricao.trim(), observacoes: observacoes.trim() },
+            idempotencyKey,
           },
-          onError: () => {
-            isSubmittingRef.current = false;
-          },
-          onSettled: () => {
-            isSubmittingRef.current = false;
-          },
-        }
-      );
-    } else {
-      const idempotencyKey = getKey();
-      createMutation.mutate(
-        {
-          data: { descricao: descricao.trim(), observacoes: observacoes.trim() },
-          idempotencyKey,
-        },
-        {
-          onSuccess: () => {
-            isSubmittingRef.current = false;
-            handleSuccess(idempotencyKey);
-            onClose();
-          },
-          onError: (err) => {
-            isSubmittingRef.current = false;
-            handleError(err, idempotencyKey);
-          },
-          onSettled: () => {
-            isSubmittingRef.current = false;
-          },
-        }
-      );
+          {
+            onSuccess: () => {
+              isSubmittingRef.current = false;
+              handleSuccess(idempotencyKey);
+              onClose();
+            },
+            onError: (err) => {
+              isSubmittingRef.current = false;
+              handleError(err, idempotencyKey);
+            },
+            onSettled: () => {
+              isSubmittingRef.current = false;
+            },
+          }
+        );
+      }
+    } catch (err) {
+      isSubmittingRef.current = false;
+      throw err;
     }
   };
 
   return (
     <Modal
       isOpen={isOpen}
-      onClose={onClose}
+      onClose={handleRequestClose}
       title={contaToEdit ? 'Editar Conta' : 'Nova Conta'}
       disableClose={isPending}
       maxWidth="max-w-lg"
@@ -108,9 +120,12 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
             id="descricao"
             value={descricao}
             onChange={(e) => {
-              setDescricao(e.target.value);
-              onFieldChange();
-              if (error && e.target.value.trim()) setError('');
+              const nextValue = e.target.value;
+              if (nextValue !== descricao) {
+                setDescricao(nextValue);
+                onFieldChange();
+              }
+              if (error && nextValue.trim()) setError('');
             }}
             onBlur={(e) => {
               if (!e.target.value.trim()) setError('A descrição é obrigatória.');
@@ -131,8 +146,11 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
             id="observacoes"
             value={observacoes}
             onChange={(e) => {
-              setObservacoes(e.target.value);
-              onFieldChange();
+              const nextValue = e.target.value;
+              if (nextValue !== observacoes) {
+                setObservacoes(nextValue);
+                onFieldChange();
+              }
             }}
             disabled={isPending}
             rows={12}
@@ -144,7 +162,7 @@ const ContaFormModal: React.FC<ContaFormModalProps> = ({ isOpen, onClose, contaT
         <div className="flex justify-end space-x-3 mt-6">
           <button
             type="button"
-            onClick={onClose}
+            onClick={handleRequestClose}
             className="cursor-pointer px-4 h-8 inline-flex items-center justify-center text-sm font-medium text-gray-700 bg-white border border-gray-300 rounded-md hover:bg-gray-50 focus:outline-none"
             disabled={isPending}
           >

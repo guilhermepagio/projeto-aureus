@@ -25,16 +25,18 @@ export function generateIdempotencyKey(): string {
   return `${hex.slice(0, 4).join('')}-${hex.slice(4, 6).join('')}-${hex.slice(6, 8).join('')}-${hex.slice(8, 10).join('')}-${hex.slice(10, 16).join('')}`;
 }
 
+const RETRYABLE_HTTP_STATUSES = new Set([0, 408, 409, 502, 503, 504]);
+
 export function isRetryableTransportError(error: unknown): boolean {
   if (error instanceof ApiError) {
-    return error.status === 0 || error.status === 408;
+    return RETRYABLE_HTTP_STATUSES.has(error.status);
   }
   if (error instanceof TypeError) {
     return true;
   }
   if (typeof error === 'object' && error !== null && 'status' in error) {
     const status = (error as { status?: unknown }).status;
-    return status === 0 || status === 408;
+    return typeof status === 'number' && RETRYABLE_HTTP_STATUSES.has(status);
   }
   return false;
 }

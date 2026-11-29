@@ -40,11 +40,11 @@ public class ReceitaVariavelController {
     public ResponseEntity<ReceitaVariavelResponseDTO> criar(
             final @RequestHeader(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
             final @Valid @RequestBody ReceitaVariavelRequestDTO dto) {
-        IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
+        final String normalizedKey = IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
         return ResponseEntity.ok(idempotencyService.execute(
                 HttpMethod.POST.name(),
                 ApiPaths.V1_RECEITAS_VARIAVEIS,
-                idempotencyKey,
+                normalizedKey,
                 dto,
                 "ReceitaVariavel",
                 () -> receitaVariavelService.criar(dto),

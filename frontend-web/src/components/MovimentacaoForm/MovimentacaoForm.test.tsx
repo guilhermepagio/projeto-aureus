@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
-import { describe, it, expect, vi, afterEach } from 'vitest';
-import { render, screen, fireEvent, cleanup } from '@testing-library/react';
+import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
+import { render, screen, fireEvent, cleanup, act } from '@testing-library/react';
 import FormField from './FormField';
 import ValorInput from './ValorInput';
 import ContaCategoriaFields from './ContaCategoriaFields';
@@ -41,37 +41,67 @@ vi.mock('../../hooks/useCategorias', () => ({
   }),
 }));
 
+const mockPendingState = {
+  despesaFixaCreate: false,
+  despesaFixaUpdate: false,
+  receitaFixaCreate: false,
+  receitaFixaUpdate: false,
+  despesaVariavelCreate: false,
+  despesaVariavelUpdate: false,
+  receitaVariavelCreate: false,
+  receitaVariavelUpdate: false,
+};
+
 const mockMutateDespesaFixaCreate = vi.fn();
 const mockMutateDespesaFixaUpdate = vi.fn();
 vi.mock('../../hooks/useDespesasFixas', () => ({
-  useCreateDespesaFixa: () => ({ mutate: mockMutateDespesaFixaCreate, isPending: false }),
-  useUpdateDespesaFixa: () => ({ mutate: mockMutateDespesaFixaUpdate, isPending: false }),
+  useCreateDespesaFixa: () => ({ mutate: mockMutateDespesaFixaCreate, isPending: mockPendingState.despesaFixaCreate }),
+  useUpdateDespesaFixa: () => ({ mutate: mockMutateDespesaFixaUpdate, isPending: mockPendingState.despesaFixaUpdate }),
 }));
 
 const mockMutateReceitaFixaCreate = vi.fn();
 const mockMutateReceitaFixaUpdate = vi.fn();
 vi.mock('../../hooks/useReceitasFixas', () => ({
-  useCreateReceitaFixa: () => ({ mutate: mockMutateReceitaFixaCreate, isPending: false }),
-  useUpdateReceitaFixa: () => ({ mutate: mockMutateReceitaFixaUpdate, isPending: false }),
+  useCreateReceitaFixa: () => ({ mutate: mockMutateReceitaFixaCreate, isPending: mockPendingState.receitaFixaCreate }),
+  useUpdateReceitaFixa: () => ({ mutate: mockMutateReceitaFixaUpdate, isPending: mockPendingState.receitaFixaUpdate }),
 }));
 
 const mockMutateDespesaVariavelCreate = vi.fn();
 const mockMutateDespesaVariavelUpdate = vi.fn();
 vi.mock('../../hooks/useDespesasVariaveis', () => ({
-  useCreateDespesaVariavel: () => ({ mutate: mockMutateDespesaVariavelCreate, isPending: false }),
-  useUpdateDespesaVariavel: () => ({ mutate: mockMutateDespesaVariavelUpdate, isPending: false }),
+  useCreateDespesaVariavel: () => ({ mutate: mockMutateDespesaVariavelCreate, isPending: mockPendingState.despesaVariavelCreate }),
+  useUpdateDespesaVariavel: () => ({ mutate: mockMutateDespesaVariavelUpdate, isPending: mockPendingState.despesaVariavelUpdate }),
 }));
 
 const mockMutateReceitaVariavelCreate = vi.fn();
 const mockMutateReceitaVariavelUpdate = vi.fn();
 vi.mock('../../hooks/useReceitasVariaveis', () => ({
-  useCreateReceitaVariavel: () => ({ mutate: mockMutateReceitaVariavelCreate, isPending: false }),
-  useUpdateReceitaVariavel: () => ({ mutate: mockMutateReceitaVariavelUpdate, isPending: false }),
+  useCreateReceitaVariavel: () => ({ mutate: mockMutateReceitaVariavelCreate, isPending: mockPendingState.receitaVariavelCreate }),
+  useUpdateReceitaVariavel: () => ({ mutate: mockMutateReceitaVariavelUpdate, isPending: mockPendingState.receitaVariavelUpdate }),
 }));
 
+const resetWrapperMocks = () => {
+  mockMutateDespesaFixaCreate.mockReset();
+  mockMutateDespesaFixaUpdate.mockReset();
+  mockMutateReceitaFixaCreate.mockReset();
+  mockMutateReceitaFixaUpdate.mockReset();
+  mockMutateDespesaVariavelCreate.mockReset();
+  mockMutateDespesaVariavelUpdate.mockReset();
+  mockMutateReceitaVariavelCreate.mockReset();
+  mockMutateReceitaVariavelUpdate.mockReset();
+  Object.keys(mockPendingState).forEach((key) => {
+    mockPendingState[key as keyof typeof mockPendingState] = false;
+  });
+};
+
 describe('MovimentacaoForm - Componentes Compartilhados', () => {
+  beforeEach(() => {
+    resetWrapperMocks();
+  });
+
   afterEach(() => {
     cleanup();
+    resetWrapperMocks();
     vi.restoreAllMocks();
   });
 
@@ -619,6 +649,56 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
       );
     });
 
+    it('renderiza DespesaFixaFormModal e delega edição (PUT) sem Idempotency-Key e libera após callbacks', () => {
+      const onClose = vi.fn();
+      render(
+        <DespesaFixaFormModal
+          isOpen={true}
+          onClose={onClose}
+          despesaToEdit={{
+            id: 21,
+            descricao: 'Aluguel',
+            valor: 2200,
+            conta: { id: 1, descricao: 'Nubank' },
+            categoria: { id: 20, descricao: 'Moradia' },
+            observacoes: 'Mensal',
+          }}
+        />
+      );
+
+      expect(screen.getByRole('heading', { name: 'Editar Despesa Fixa' })).toBeDefined();
+      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: '  Aluguel Novo  ' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: '  Atualizado  ' } });
+
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(mockMutateDespesaFixaUpdate).toHaveBeenCalledTimes(1);
+      expect(mockMutateDespesaFixaCreate).not.toHaveBeenCalled();
+
+      expect(mockMutateDespesaFixaUpdate.mock.calls[0][0]).toEqual({
+        id: 21,
+        descricao: 'Aluguel Novo',
+        valor: 2200,
+        conta: { id: 1 },
+        categoria: { id: 20 },
+        observacoes: 'Atualizado',
+      });
+      expect(mockMutateDespesaFixaUpdate.mock.calls[0][0]).not.toHaveProperty('idempotencyKey');
+
+      act(() => {
+        mockMutateDespesaFixaUpdate.mock.calls[0][1].onError(new ApiError('Erro ao atualizar', 500));
+      });
+      expect(screen.getByRole('alert').textContent).toBe('Erro ao atualizar');
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(mockMutateDespesaFixaUpdate).toHaveBeenCalledTimes(2);
+
+      act(() => {
+        mockMutateDespesaFixaUpdate.mock.calls[1][1].onSettled();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(mockMutateDespesaFixaUpdate).toHaveBeenCalledTimes(3);
+    });
+
     it('renderiza ReceitaFixaFormModal e delega edição com sucesso', () => {
       render(
         <ReceitaFixaFormModal
@@ -639,17 +719,30 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
+      expect(mockMutateReceitaFixaCreate).not.toHaveBeenCalled();
       expect(mockMutateReceitaFixaUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
+        {
           id: 15,
           descricao: 'Consultoria',
           valor: 3500,
-        }),
+          conta: { id: 1 },
+          categoria: { id: 10 },
+          observacoes: 'Projeto X',
+        },
         expect.any(Object)
       );
+      expect(mockMutateReceitaFixaUpdate.mock.calls[0][0]).not.toHaveProperty('idempotencyKey');
+
+      act(() => {
+        mockMutateReceitaFixaUpdate.mock.calls[0][1].onError(new ApiError('Falha PUT', 500));
+      });
+      expect(screen.getByRole('alert').textContent).toBe('Falha PUT');
+      act(() => {
+        mockMutateReceitaFixaUpdate.mock.calls[0][1].onSettled();
+      });
     });
 
-    it('renderiza DespesaVariavelFormModal e submete delegação de criação com campos de compra', () => {
+    it('renderiza DespesaVariavelFormModal e submete delegação de criação com campos de compra e normalização', () => {
       render(
         <DespesaVariavelFormModal
           isOpen={true}
@@ -662,12 +755,13 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
       expect(screen.getByLabelText('Local da Compra')).toBeDefined();
       expect(screen.getByLabelText('Data da Compra')).toBeDefined();
 
-      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Notebook Novo' } });
-      fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: 'Amazon' } });
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: '  Notebook Novo  ' } });
+      fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: '  Amazon  ' } });
       fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '400,00' } });
       fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '5' } });
       fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '2' } });
       fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: '   ' } });
 
       const monthPickerBtn = screen.getByRole('button', { name: 'Selecione o mês' });
       fireEvent.click(monthPickerBtn);
@@ -676,19 +770,84 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
       expect(mockMutateDespesaVariavelCreate).toHaveBeenCalledWith(
-        expect.objectContaining({
-          data: expect.objectContaining({
+        {
+          data: {
             descricao: 'Notebook Novo',
             localCompra: 'Amazon',
+            dataCompra: undefined,
             valorParcela: 400,
             quantidadeParcelas: 5,
+            dataInicio: expect.stringMatching(/^\d{4}-05-01$/),
             conta: { id: 2 },
             categoria: { id: 20 },
-          }),
+            observacoes: undefined,
+          },
           idempotencyKey: expect.stringMatching(UUID_REGEX),
-        }),
+        },
         expect.any(Object)
       );
+
+      // Também converte localCompra em branco para undefined
+      cleanup();
+      render(<DespesaVariavelFormModal isOpen={true} onClose={vi.fn()} despesaToEdit={null} />);
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Cabo USB' } });
+      fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: '   ' } });
+      fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '50,00' } });
+      fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+
+      expect(mockMutateDespesaVariavelCreate.mock.calls[1][0].data.localCompra).toBeUndefined();
+    });
+
+    it('renderiza DespesaVariavelFormModal em modo edição (PUT) sem Idempotency-Key e libera após callbacks', () => {
+      render(
+        <DespesaVariavelFormModal
+          isOpen={true}
+          onClose={vi.fn()}
+          despesaToEdit={{
+            id: 77,
+            descricao: 'Cadeira',
+            valorParcela: 250,
+            quantidadeParcelas: 4,
+            dataInicio: '2026-04-01',
+            conta: { id: 1, descricao: 'Nubank' },
+            categoria: { id: 20, descricao: 'Moradia' },
+            localCompra: 'Loja A',
+            dataCompra: '2026-03-15',
+            observacoes: 'Ergonômica',
+          }}
+        />
+      );
+
+      expect(screen.getByRole('heading', { name: 'Editar Despesa Variável' })).toBeDefined();
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(mockMutateDespesaVariavelUpdate).toHaveBeenCalledTimes(1);
+      expect(mockMutateDespesaVariavelCreate).not.toHaveBeenCalled();
+
+      expect(mockMutateDespesaVariavelUpdate.mock.calls[0][0]).toEqual({
+        id: 77,
+        descricao: 'Cadeira',
+        valorParcela: 250,
+        quantidadeParcelas: 4,
+        dataInicio: '2026-04-01',
+        conta: { id: 1 },
+        categoria: { id: 20 },
+        localCompra: 'Loja A',
+        dataCompra: '2026-03-15',
+        observacoes: 'Ergonômica',
+      });
+      expect(mockMutateDespesaVariavelUpdate.mock.calls[0][0]).not.toHaveProperty('idempotencyKey');
+
+      act(() => {
+        mockMutateDespesaVariavelUpdate.mock.calls[0][1].onSettled();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(mockMutateDespesaVariavelUpdate).toHaveBeenCalledTimes(2);
     });
 
     it('renderiza ReceitaVariavelFormModal sem campos de compra e submete delegação de edição', () => {
@@ -715,310 +874,390 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
 
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
 
+      expect(mockMutateReceitaVariavelCreate).not.toHaveBeenCalled();
       expect(mockMutateReceitaVariavelUpdate).toHaveBeenCalledWith(
-        expect.objectContaining({
+        {
           id: 88,
           descricao: 'Projeto Freelance',
           valorParcela: 1500,
           quantidadeParcelas: 3,
+          dataInicio: '2026-06-01',
           conta: { id: 1 },
           categoria: { id: 10 },
-        }),
+          observacoes: 'Etapa 1',
+        },
         expect.any(Object)
       );
+      expect(mockMutateReceitaVariavelUpdate.mock.calls[0][0]).not.toHaveProperty('idempotencyKey');
+
+      act(() => {
+        mockMutateReceitaVariavelUpdate.mock.calls[0][1].onError(new ApiError('Falha PUT', 500));
+      });
+      expect(screen.getByRole('alert').textContent).toBe('Falha PUT');
+      act(() => {
+        mockMutateReceitaVariavelUpdate.mock.calls[0][1].onSettled();
+      });
     });
   });
 
   describe('Ciclo de Idempotency-Key nos modais de movimentação', () => {
-    it('reaproveita UUID após erro de rede (0) e timeout (408) sem edição, e rotaciona após edição inclusive observacoes, HTTP 4xx/5xx, 200 e reabertura em DespesaFixaFormModal', () => {
-      mockMutateDespesaFixaCreate.mockReset();
-      const onClose = vi.fn();
+    const RETRYABLE_ERRORS: Array<{ label: string; error: unknown; alertText: string }> = [
+      { label: 'rede 0', error: new ApiError('Failed to fetch', 0), alertText: 'Failed to fetch' },
+      { label: '408 Timeout', error: new ApiError('Timeout', 408), alertText: 'Timeout' },
+      { label: '409 Conflict', error: new ApiError('Em processamento', 409), alertText: 'Em processamento' },
+      { label: '502 Bad Gateway', error: new ApiError('Bad Gateway', 502), alertText: 'Bad Gateway' },
+      { label: '503 Unavailable', error: new ApiError('Unavailable', 503), alertText: 'Unavailable' },
+      { label: '504 Gateway Timeout', error: new ApiError('Gateway Timeout', 504), alertText: 'Gateway Timeout' },
+      { label: 'TypeError rede', error: new TypeError('Network failure'), alertText: 'Network failure' },
+    ];
 
-      const { rerender } = render(
-        <DespesaFixaFormModal isOpen={true} onClose={onClose} despesaToEdit={null} />
-      );
+    it.each([
+      {
+        name: 'DespesaFixaFormModal',
+        renderModal: (isOpen: boolean, onClose: () => void) => (
+          <DespesaFixaFormModal isOpen={isOpen} onClose={onClose} despesaToEdit={null} />
+        ),
+        getMutateMock: () => mockMutateDespesaFixaCreate,
+        categoriaInicial: '20',
+        categoriaAlt: '10',
+        descricaoInicial: 'Internet',
+      },
+      {
+        name: 'ReceitaFixaFormModal',
+        renderModal: (isOpen: boolean, onClose: () => void) => (
+          <ReceitaFixaFormModal isOpen={isOpen} onClose={onClose} receitaToEdit={null} />
+        ),
+        getMutateMock: () => mockMutateReceitaFixaCreate,
+        categoriaInicial: '10',
+        categoriaAlt: '20',
+        descricaoInicial: 'Salário',
+      },
+    ])(
+      'executa ciclo completo de Idempotency-Key, erro inline, preservação de campos e rotação pós-200 isolada em $name',
+      ({ renderModal, getMutateMock, categoriaInicial, categoriaAlt, descricaoInicial }) => {
+        const mutateMock = getMutateMock();
+        const onClose = vi.fn();
 
-      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Internet' } });
-      fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '12000' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '20' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
-      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Obs inicial' } });
+        const { rerender } = render(renderModal(true, onClose));
 
-      // 1. Falha de rede (ApiError status 0) preserva campos e reaproveita UUID
-      mockMutateDespesaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Failed to fetch', 0));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const key1 = mockMutateDespesaFixaCreate.mock.calls[0][0].idempotencyKey;
-      expect(key1).toMatch(UUID_REGEX);
-      expect(screen.getByRole('alert').textContent).toBe('Failed to fetch');
-      expect((screen.getByRole('textbox', { name: /Descrição/ }) as HTMLInputElement).value).toBe('Internet');
-      expect((screen.getByRole('textbox', { name: /Observações/ }) as HTMLTextAreaElement).value).toBe('Obs inicial');
+        const fillRequired = (desc: string, valor = '12000', obs = 'Obs inicial') => {
+          fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: desc } });
+          fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: valor } });
+          fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: categoriaInicial } });
+          fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
+          fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: obs } });
+        };
 
-      // 2. Reenvio sem edição -> timeout (408) também reaproveita exatamente a mesma chave
-      mockMutateDespesaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Timeout', 408));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const key2 = mockMutateDespesaFixaCreate.mock.calls[1][0].idempotencyKey;
-      expect(key2).toBe(key1);
-      expect(screen.getByRole('alert').textContent).toBe('Timeout');
+        fillRequired(`  ${descricaoInicial}  `, '12000', '  Obs inicial  ');
 
-      // 3. Edição em observações rotaciona UUID
-      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Obs editada' } });
-      mockMutateDespesaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Payload divergente', 422));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const key3 = mockMutateDespesaFixaCreate.mock.calls[2][0].idempotencyKey;
-      expect(key3).toMatch(UUID_REGEX);
-      expect(key3).not.toBe(key2);
+        // 1. Falhas transportáveis/transitórias (0, 408, 409, 502, 503, 504, TypeError) preservam UUID, erro e campos
+        let firstKey = '';
+        RETRYABLE_ERRORS.forEach((entry, idx) => {
+          mutateMock.mockImplementationOnce((_vars, callbacks) => {
+            callbacks.onError(entry.error);
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+          const sentVars = mutateMock.mock.calls[idx][0];
+          if (idx === 0) {
+            firstKey = sentVars.idempotencyKey;
+            expect(firstKey).toMatch(UUID_REGEX);
+            expect(sentVars.data).toEqual({
+              descricao: descricaoInicial,
+              valor: 120,
+              conta: { id: 1 },
+              categoria: { id: Number(categoriaInicial) },
+              observacoes: 'Obs inicial',
+            });
+          } else {
+            expect(sentVars.idempotencyKey).toBe(firstKey);
+          }
+          expect(screen.getByRole('alert').textContent).toBe(entry.alertText);
+          expect((screen.getByRole('textbox', { name: /Descrição/ }) as HTMLInputElement).value).toBe(`  ${descricaoInicial}  `);
+          expect((screen.getByRole('combobox', { name: /Conta/ }) as HTMLSelectElement).value).toBe('1');
+          expect((screen.getByRole('combobox', { name: /Categoria/ }) as HTMLSelectElement).value).toBe(categoriaInicial);
+          expect((screen.getByRole('textbox', { name: /Observações/ }) as HTMLTextAreaElement).value).toBe('  Obs inicial  ');
+        });
 
-      // 4. Reenvio após HTTP 4xx/5xx sem edição já usa nova chave gerada no onError
-      mockMutateDespesaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Erro interno', 500));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const key4 = mockMutateDespesaFixaCreate.mock.calls[3][0].idempotencyKey;
-      expect(key4).toMatch(UUID_REGEX);
-      expect(key4).not.toBe(key3);
-
-      // 5. Sucesso 200 rotaciona chave e fecha modal
-      mockMutateDespesaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onSuccess();
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const key5 = mockMutateDespesaFixaCreate.mock.calls[4][0].idempotencyKey;
-      expect(key5).toMatch(UUID_REGEX);
-      expect(key5).not.toBe(key4);
-      expect(onClose).toHaveBeenCalledTimes(1);
-
-      // 6. Reabertura do modal gera novo UUID
-      rerender(<DespesaFixaFormModal isOpen={false} onClose={onClose} despesaToEdit={null} />);
-      rerender(<DespesaFixaFormModal isOpen={true} onClose={onClose} despesaToEdit={null} />);
-      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Água' } });
-      fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '9000' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '20' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const key6 = mockMutateDespesaFixaCreate.mock.calls[5][0].idempotencyKey;
-      expect(key6).toMatch(UUID_REGEX);
-      expect(key6).not.toBe(key5);
-    });
-
-    it('propaga { data, idempotencyKey } em ReceitaFixaFormModal e ReceitaVariavelFormModal com ciclo completo de chave', () => {
-      mockMutateReceitaFixaCreate.mockReset();
-      mockMutateReceitaVariavelCreate.mockReset();
-      const onCloseFixa = vi.fn();
-
-      const { rerender: rerenderFixa } = render(
-        <ReceitaFixaFormModal isOpen={true} onClose={onCloseFixa} receitaToEdit={null} />
-      );
-      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Salário' } });
-      fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '500000' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '10' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
-
-      // 1. Erro de rede (0) mantém mesmo UUID e encaminha payload
-      mockMutateReceitaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Failed to fetch', 0));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      expect(mockMutateReceitaFixaCreate.mock.calls[0][0].data).toEqual({
-        descricao: 'Salário',
-        valor: 5000,
-        conta: { id: 1 },
-        categoria: { id: 10 },
-        observacoes: '',
-      });
-      const rfKey1 = mockMutateReceitaFixaCreate.mock.calls[0][0].idempotencyKey;
-      expect(rfKey1).toMatch(UUID_REGEX);
-
-      // 2. Reenvio sem edição após 0 reaproveita rfKey1; resposta 500 rotaciona
-      mockMutateReceitaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Erro interno', 500));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const rfKey2 = mockMutateReceitaFixaCreate.mock.calls[1][0].idempotencyKey;
-      expect(rfKey2).toBe(rfKey1);
-
-      // 3. Próxima tentativa após 500 usa chave rotacionada; 200 fecha modal e rotaciona
-      mockMutateReceitaFixaCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onSuccess();
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const rfKey3 = mockMutateReceitaFixaCreate.mock.calls[2][0].idempotencyKey;
-      expect(rfKey3).toMatch(UUID_REGEX);
-      expect(rfKey3).not.toBe(rfKey2);
-      expect(onCloseFixa).toHaveBeenCalledTimes(1);
-
-      // 4. Reabertura gera novo UUID
-      rerenderFixa(<ReceitaFixaFormModal isOpen={false} onClose={onCloseFixa} receitaToEdit={null} />);
-      rerenderFixa(<ReceitaFixaFormModal isOpen={true} onClose={onCloseFixa} receitaToEdit={null} />);
-      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Bônus' } });
-      fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '100000' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '10' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const rfKey4 = mockMutateReceitaFixaCreate.mock.calls[3][0].idempotencyKey;
-      expect(rfKey4).toMatch(UUID_REGEX);
-      expect(rfKey4).not.toBe(rfKey3);
-
-      cleanup();
-
-      render(<ReceitaVariavelFormModal isOpen={true} onClose={vi.fn()} receitaToEdit={null} />);
-      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Freela' } });
-      fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '1200,00' } });
-      fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '2' } });
-      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
-      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '10' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
-
-      mockMutateReceitaVariavelCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Timeout', 408));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const keyVar1 = mockMutateReceitaVariavelCreate.mock.calls[0][0].idempotencyKey;
-      expect(keyVar1).toMatch(UUID_REGEX);
-
-      // Reenvio sem edição reaproveita keyVar1
-      mockMutateReceitaVariavelCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Failed to fetch', 0));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      expect(mockMutateReceitaVariavelCreate.mock.calls[1][0].idempotencyKey).toBe(keyVar1);
-
-      // Edição de observações rotaciona
-      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Nota' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const keyVar3 = mockMutateReceitaVariavelCreate.mock.calls[2][0].idempotencyKey;
-      expect(keyVar3).toMatch(UUID_REGEX);
-      expect(keyVar3).not.toBe(keyVar1);
-    });
-
-    it('reaproveita e rotaciona UUID em DespesaVariavelFormModal incluindo observações e erro 5xx', () => {
-      mockMutateDespesaVariavelCreate.mockReset();
-
-      render(<DespesaVariavelFormModal isOpen={true} onClose={vi.fn()} despesaToEdit={null} />);
-      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Monitor' } });
-      fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '300,00' } });
-      fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '3' } });
-      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
-      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
-
-      mockMutateDespesaVariavelCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Network down', 0));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const k1 = mockMutateDespesaVariavelCreate.mock.calls[0][0].idempotencyKey;
-
-      mockMutateDespesaVariavelCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Erro servidor', 500));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const k2 = mockMutateDespesaVariavelCreate.mock.calls[1][0].idempotencyKey;
-      expect(k2).toBe(k1);
-
-      mockMutateDespesaVariavelCreate.mockImplementationOnce((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Timeout', 408));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const k3 = mockMutateDespesaVariavelCreate.mock.calls[2][0].idempotencyKey;
-      expect(k3).toMatch(UUID_REGEX);
-      expect(k3).not.toBe(k2);
-
-      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Obs DV' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      const k4 = mockMutateDespesaVariavelCreate.mock.calls[3][0].idempotencyKey;
-      expect(k4).toMatch(UUID_REGEX);
-      expect(k4).not.toBe(k3);
-    });
-
-    it('rotaciona UUID após erro 0/408 ao editar qualquer campo de MovimentacaoFixa e DespesaVariavelFormModal', () => {
-      mockMutateDespesaFixaCreate.mockReset();
-      mockMutateDespesaVariavelCreate.mockReset();
-
-      // Movimentação fixa: descricao, valor, conta, categoria
-      render(<DespesaFixaFormModal isOpen={true} onClose={vi.fn()} despesaToEdit={null} />);
-      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Luz' } });
-      fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '20000' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '20' } });
-      fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
-
-      mockMutateDespesaFixaCreate.mockImplementation((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Timeout', 408));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      let prevFixaKey = mockMutateDespesaFixaCreate.mock.calls[0][0].idempotencyKey;
-
-      const fixaEdits = [
-        () => fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Luz Residencial' } }),
-        () => fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '25000' } }),
-        () => fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '2' } }),
-        () => fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '10' } }),
-      ];
-      fixaEdits.forEach((applyEdit, idx) => {
-        applyEdit();
+        // Edição no-op mantém mesma chave
+        fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), {
+          target: { value: `  ${descricaoInicial}  ` },
+        });
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Timeout', 408));
+        });
         fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        const nextKey = mockMutateDespesaFixaCreate.mock.calls[idx + 1][0].idempotencyKey;
-        expect(nextKey).toMatch(UUID_REGEX);
-        expect(nextKey).not.toBe(prevFixaKey);
-        prevFixaKey = nextKey;
-      });
+        expect(mutateMock.mock.calls[RETRYABLE_ERRORS.length][0].idempotencyKey).toBe(firstKey);
 
-      cleanup();
+        // 2. Edição de TODOS os campos (descricao, valor, conta, categoria, observacoes) após falha transportável rotaciona UUID
+        let prevKey = firstKey;
+        const fieldEdits = [
+          () => fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: `${descricaoInicial} Editada` } }),
+          () => fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '25000' } }),
+          () => fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '2' } }),
+          () => fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: categoriaAlt } }),
+          () => fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Obs editada' } }),
+        ];
+        let callIndex = RETRYABLE_ERRORS.length + 1;
+        fieldEdits.forEach((applyEdit) => {
+          applyEdit();
+          expect(screen.queryByRole('alert')).toBeNull();
+          mutateMock.mockImplementationOnce((_vars, callbacks) => {
+            callbacks.onError(new ApiError('Timeout', 408));
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+          const nextKey = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+          expect(nextKey).toMatch(UUID_REGEX);
+          expect(nextKey).not.toBe(prevKey);
+          prevKey = nextKey;
+        });
 
-      // Despesa variável: descricao, valorParcela, quantidadeParcelas, dataInicio, conta, categoria, localCompra, dataCompra
-      render(<DespesaVariavelFormModal isOpen={true} onClose={vi.fn()} despesaToEdit={null} />);
-      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Cadeira' } });
-      fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '100,00' } });
-      fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '2' } });
-      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
-      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
-      fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
-      fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
+        // 3. HTTP 422 e 500 definitivos rotacionam UUID para a tentativa seguinte
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Payload divergente', 422));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect(mutateMock.mock.calls[callIndex++][0].idempotencyKey).toBe(prevKey);
 
-      mockMutateDespesaVariavelCreate.mockImplementation((_vars, callbacks) => {
-        callbacks.onError(new ApiError('Failed to fetch', 0));
-      });
-      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-      let prevVarKey = mockMutateDespesaVariavelCreate.mock.calls[0][0].idempotencyKey;
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Erro interno', 500));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyAfter422 = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyAfter422).toMatch(UUID_REGEX);
+        expect(keyAfter422).not.toBe(prevKey);
 
-      const varEdits = [
-        () => fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Cadeira Gamer' } }),
-        () => fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '150,00' } }),
-        () => fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '3' } }),
-        () => {
-          fireEvent.click(screen.getByRole('button', { name: /Mai/ }));
-          fireEvent.click(screen.getByRole('button', { name: 'Jun' }));
-        },
-        () => fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '2' } }),
-        () => fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '10' } }),
-        () => fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: 'Kabum' } }),
-        () => {
-          fireEvent.click(document.getElementById('despesa-dataCompra') as HTMLElement);
+        // 4. Sucesso 200 rotaciona UUID via handleSuccess sem fechar nem editar
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onSuccess();
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyOn200 = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyOn200).toMatch(UUID_REGEX);
+        expect(keyOn200).not.toBe(keyAfter422);
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        // Reenvio imediato com isOpen=true e campos intactos comprova handleSuccess()
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Timeout', 408));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyAfter200 = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyAfter200).toMatch(UUID_REGEX);
+        expect(keyAfter200).not.toBe(keyOn200);
+
+        // 5. Fechar após 408 (sem onSuccess) e reabrir descarta a chave retida
+        rerender(renderModal(false, onClose));
+        rerender(renderModal(true, onClose));
+        fillRequired('Nova Conta Fixa', '9000', '');
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyAfterReopen = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyAfterReopen).toMatch(UUID_REGEX);
+        expect(keyAfterReopen).not.toBe(keyAfter200);
+      }
+    );
+
+    it.each([
+      {
+        name: 'DespesaVariavelFormModal',
+        hasCompraFields: true,
+        renderModal: (isOpen: boolean, onClose: () => void) => (
+          <DespesaVariavelFormModal isOpen={isOpen} onClose={onClose} despesaToEdit={null} />
+        ),
+        getMutateMock: () => mockMutateDespesaVariavelCreate,
+        categoriaInicial: '20',
+        categoriaAlt: '10',
+        descricaoInicial: 'Monitor',
+      },
+      {
+        name: 'ReceitaVariavelFormModal',
+        hasCompraFields: false,
+        renderModal: (isOpen: boolean, onClose: () => void) => (
+          <ReceitaVariavelFormModal isOpen={isOpen} onClose={onClose} receitaToEdit={null} />
+        ),
+        getMutateMock: () => mockMutateReceitaVariavelCreate,
+        categoriaInicial: '10',
+        categoriaAlt: '20',
+        descricaoInicial: 'Freela',
+      },
+    ])(
+      'executa ciclo completo de Idempotency-Key, erro inline, preservação, no-op e rotação pós-200 isolada em $name',
+      ({ hasCompraFields, renderModal, getMutateMock, categoriaInicial, categoriaAlt, descricaoInicial }) => {
+        const mutateMock = getMutateMock();
+        const onClose = vi.fn();
+
+        const { rerender } = render(renderModal(true, onClose));
+
+        const fillVariavel = (desc: string, valor = '300,00', obs = 'Obs variável') => {
+          fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: desc } });
+          fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: valor } });
+          fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '3' } });
+          fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
+          fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: categoriaInicial } });
+          fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
+          fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
+          if (hasCompraFields) {
+            fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: 'Kabum' } });
+          }
+          fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: obs } });
+        };
+
+        fillVariavel(`  ${descricaoInicial}  `, '300,00', '  Obs variável  ');
+
+        // 1. Falhas transportáveis/transitórias (0, 408, 409, 502, 503, 504, TypeError) preservam UUID, alerta e todos os campos
+        let firstKey = '';
+        RETRYABLE_ERRORS.forEach((entry, idx) => {
+          mutateMock.mockImplementationOnce((_vars, callbacks) => {
+            callbacks.onError(entry.error);
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+          const sentVars = mutateMock.mock.calls[idx][0];
+          if (idx === 0) {
+            firstKey = sentVars.idempotencyKey;
+            expect(firstKey).toMatch(UUID_REGEX);
+            expect(sentVars.data).toEqual({
+              descricao: descricaoInicial,
+              valorParcela: 300,
+              quantidadeParcelas: 3,
+              dataInicio: expect.stringMatching(/^\d{4}-05-01$/),
+              conta: { id: 1 },
+              categoria: { id: Number(categoriaInicial) },
+              observacoes: 'Obs variável',
+              ...(hasCompraFields ? { localCompra: 'Kabum', dataCompra: undefined } : {}),
+            });
+          } else {
+            expect(sentVars.idempotencyKey).toBe(firstKey);
+          }
+          expect(screen.getByRole('alert').textContent).toBe(entry.alertText);
+          expect((screen.getByLabelText(/Descrição/) as HTMLInputElement).value).toBe(`  ${descricaoInicial}  `);
+          expect((screen.getByLabelText(/Qtd\. Parcelas/) as HTMLInputElement).value).toBe('3');
+          expect((screen.getByLabelText(/Conta/) as HTMLSelectElement).value).toBe('1');
+          expect((screen.getByLabelText(/Categoria/) as HTMLSelectElement).value).toBe(categoriaInicial);
+          expect((screen.getByRole('textbox', { name: /Observações/ }) as HTMLTextAreaElement).value).toBe('  Obs variável  ');
+          if (hasCompraFields) {
+            expect((screen.getByLabelText(/Local da Compra/) as HTMLInputElement).value).toBe('Kabum');
+          }
+        });
+
+        // Edições no-op (ValorInput inválido parcial e re-seleção do mesmo mês) não rotacionam firstKey
+        let callIndex = RETRYABLE_ERRORS.length;
+        fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '300,00abc' } });
+        fireEvent.click(screen.getByRole('button', { name: /Mai/ }));
+        fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Timeout', 408));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect(mutateMock.mock.calls[callIndex++][0].idempotencyKey).toBe(firstKey);
+
+        // 2. Edição de TODOS os campos rotaciona UUID e limpa errors.submit
+        let prevKey = firstKey;
+        const varEdits: Array<() => void> = [
+          () => fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: `${descricaoInicial} Pro` } }),
+          () => fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '450,00' } }),
+          () => fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '4' } }),
+          () => {
+            fireEvent.click(screen.getByRole('button', { name: /Mai/ }));
+            fireEvent.click(screen.getByRole('button', { name: 'Jun' }));
+          },
+          () => fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '2' } }),
+          () => fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: categoriaAlt } }),
+          () => fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Obs atualizada' } }),
+          ...(hasCompraFields
+            ? [
+                () => fireEvent.change(screen.getByLabelText(/Local da Compra/), { target: { value: 'Amazon' } }),
+                () => {
+                  fireEvent.click(screen.getByRole('button', { name: 'DD/MM/AAAA' }));
+                  fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
+                },
+              ]
+            : []),
+        ];
+        varEdits.forEach((applyEdit) => {
+          applyEdit();
+          expect(screen.queryByRole('alert')).toBeNull();
+          mutateMock.mockImplementationOnce((_vars, callbacks) => {
+            callbacks.onError(new ApiError('Failed to fetch', 0));
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+          const nextKey = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+          expect(nextKey).toMatch(UUID_REGEX);
+          expect(nextKey).not.toBe(prevKey);
+          prevKey = nextKey;
+        });
+
+        // Em DespesaVariavel: clicar Hoje duas vezes sem alterar valor mantém chave; limpar data rotaciona
+        if (hasCompraFields) {
+          fireEvent.click(screen.getByRole('button', { name: /^\d{2}\/\d{2}\/\d{4}$/ }));
           fireEvent.click(screen.getByRole('button', { name: 'Hoje' }));
-        },
-      ];
-      varEdits.forEach((applyEdit, idx) => {
-        applyEdit();
-        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
-        const nextKey = mockMutateDespesaVariavelCreate.mock.calls[idx + 1][0].idempotencyKey;
-        expect(nextKey).toMatch(UUID_REGEX);
-        expect(nextKey).not.toBe(prevVarKey);
-        prevVarKey = nextKey;
-      });
-    });
+          mutateMock.mockImplementationOnce((_vars, callbacks) => {
+            callbacks.onError(new ApiError('Timeout', 408));
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+          expect(mutateMock.mock.calls[callIndex++][0].idempotencyKey).toBe(prevKey);
 
-    it('bloqueia duplo envio concorrente em MovimentacaoFixaFormModal e MovimentacaoVariavelFormModal', () => {
+          fireEvent.click(screen.getByRole('button', { name: 'Limpar data' }));
+          mutateMock.mockImplementationOnce((_vars, callbacks) => {
+            callbacks.onError(new ApiError('Timeout', 408));
+          });
+          fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+          const keyAfterClearDate = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+          expect(keyAfterClearDate).toMatch(UUID_REGEX);
+          expect(keyAfterClearDate).not.toBe(prevKey);
+          prevKey = keyAfterClearDate;
+        }
+
+        // 3. HTTP 422 e 500 definitivos rotacionam UUID
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Payload divergente', 422));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        expect(mutateMock.mock.calls[callIndex++][0].idempotencyKey).toBe(prevKey);
+
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Erro servidor', 500));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyAfter422 = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyAfter422).toMatch(UUID_REGEX);
+        expect(keyAfter422).not.toBe(prevKey);
+
+        // 4. Sucesso 200 rotaciona UUID via handleSuccess sem fechar nem editar
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onSuccess();
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyOn200 = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyOn200).toMatch(UUID_REGEX);
+        expect(keyOn200).not.toBe(keyAfter422);
+        expect(onClose).toHaveBeenCalledTimes(1);
+
+        // Reenvio imediato sem fechar nem editar comprova handleSuccess()
+        mutateMock.mockImplementationOnce((_vars, callbacks) => {
+          callbacks.onError(new ApiError('Timeout', 408));
+        });
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyAfter200 = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyAfter200).toMatch(UUID_REGEX);
+        expect(keyAfter200).not.toBe(keyOn200);
+
+        // 5. Fechar após 408 (sem onSuccess) e reabrir descarta a chave retida
+        rerender(renderModal(false, onClose));
+        rerender(renderModal(true, onClose));
+        fillVariavel('Novo Lançamento', '180,00', '');
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+        const keyAfterReopen = mutateMock.mock.calls[callIndex++][0].idempotencyKey;
+        expect(keyAfterReopen).toMatch(UUID_REGEX);
+        expect(keyAfterReopen).not.toBe(keyAfter200);
+      }
+    );
+
+    it('bloqueia duplo envio concorrente, Escape/Cancelar/X em voo e recupera após onError, onSettled e onSuccess em MovimentacaoFixa e Variavel', () => {
       const handleFixaSubmit = vi.fn();
+      const onCloseFixa = vi.fn();
       render(
         <MovimentacaoFixaFormModal
           isOpen={true}
-          onClose={vi.fn()}
+          onClose={onCloseFixa}
           tipo="despesa"
           onSubmit={handleFixaSubmit}
           isPending={false}
@@ -1038,18 +1277,42 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
       expect(handleFixaSubmit).toHaveBeenCalledTimes(1);
 
-      handleFixaSubmit.mock.calls[0][1].onError(new ApiError('Timeout', 408));
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar modal' }));
+      expect(onCloseFixa).not.toHaveBeenCalled();
+
+      act(() => {
+        handleFixaSubmit.mock.calls[0][1].onError(new ApiError('Timeout', 408));
+      });
+      expect(screen.getByRole('alert').textContent).toBe('Timeout');
+
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
       expect(handleFixaSubmit).toHaveBeenCalledTimes(2);
       expect(handleFixaSubmit.mock.calls[1][2]).toBe(handleFixaSubmit.mock.calls[0][2]);
 
+      act(() => {
+        handleFixaSubmit.mock.calls[1][1].onSettled();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(handleFixaSubmit).toHaveBeenCalledTimes(3);
+
+      act(() => {
+        handleFixaSubmit.mock.calls[2][1].onSuccess();
+      });
+      expect(onCloseFixa).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(handleFixaSubmit).toHaveBeenCalledTimes(4);
+      expect(handleFixaSubmit.mock.calls[3][2]).not.toBe(handleFixaSubmit.mock.calls[2][2]);
+
       cleanup();
 
       const handleVarSubmit = vi.fn();
+      const onCloseVar = vi.fn();
       render(
         <MovimentacaoVariavelFormModal
           isOpen={true}
-          onClose={vi.fn()}
+          onClose={onCloseVar}
           tipo="despesa"
           onSubmit={handleVarSubmit}
           isPending={false}
@@ -1071,10 +1334,216 @@ describe('MovimentacaoForm - Componentes Compartilhados', () => {
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
       expect(handleVarSubmit).toHaveBeenCalledTimes(1);
 
-      handleVarSubmit.mock.calls[0][1].onError(new ApiError('Network down', 0));
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar modal' }));
+      expect(onCloseVar).not.toHaveBeenCalled();
+
+      act(() => {
+        handleVarSubmit.mock.calls[0][1].onError(new ApiError('Network down', 0));
+      });
+      expect(screen.getByRole('alert').textContent).toBe('Network down');
+
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
       expect(handleVarSubmit).toHaveBeenCalledTimes(2);
       expect(handleVarSubmit.mock.calls[1][2]).toBe(handleVarSubmit.mock.calls[0][2]);
+
+      act(() => {
+        handleVarSubmit.mock.calls[1][1].onSettled();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(handleVarSubmit).toHaveBeenCalledTimes(3);
+
+      act(() => {
+        handleVarSubmit.mock.calls[2][1].onSuccess();
+      });
+      expect(onCloseVar).toHaveBeenCalledTimes(1);
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(handleVarSubmit).toHaveBeenCalledTimes(4);
+      expect(handleVarSubmit.mock.calls[3][2]).not.toBe(handleVarSubmit.mock.calls[2][2]);
+    });
+
+    it('libera isSubmittingRef se onSubmit lançar erro síncrono reutilizando UUID, bloqueia segundo clique pós-falha, respeita isPending=true e ignora callbacks tardios pós-edição', () => {
+      const dispatchAndCaptureSyncError = (trigger: () => void): unknown => {
+        let captured: unknown = null;
+        const onWindowError = (event: ErrorEvent) => {
+          captured = event.error;
+          event.preventDefault();
+        };
+        window.addEventListener('error', onWindowError);
+        try {
+          trigger();
+        } catch (err) {
+          captured = err;
+        } finally {
+          window.removeEventListener('error', onWindowError);
+        }
+        return captured;
+      };
+
+      const onCloseFixa = vi.fn();
+      const syncThrowFixa = vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error('Falha síncrona fixa');
+        })
+        .mockImplementation(() => undefined);
+
+      const { rerender: rerenderFixa } = render(
+        <MovimentacaoFixaFormModal
+          isOpen={true}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          onSubmit={syncThrowFixa}
+          isPending={false}
+        />
+      );
+
+      fireEvent.change(screen.getByRole('textbox', { name: /Descrição/ }), { target: { value: 'Aluguel' } });
+      fireEvent.change(screen.getByRole('textbox', { name: /Valor/ }), { target: { value: '100000' } });
+      fireEvent.change(screen.getByRole('combobox', { name: /Conta/ }), { target: { value: '1' } });
+      fireEvent.change(screen.getByRole('combobox', { name: /Categoria/ }), { target: { value: '20' } });
+
+      const errFixa = dispatchAndCaptureSyncError(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      });
+      expect(errFixa).toBeInstanceOf(Error);
+      expect((errFixa as Error).message).toBe('Falha síncrona fixa');
+
+      // Segunda tentativa após erro síncrono reutiliza mesmo UUID e volta a bloquear duplo clique + fechamento (Escape/Cancelar/X)
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(syncThrowFixa).toHaveBeenCalledTimes(2);
+      expect(syncThrowFixa.mock.calls[1][2]).toBe(syncThrowFixa.mock.calls[0][2]);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar modal' }));
+      expect(onCloseFixa).not.toHaveBeenCalled();
+
+      // Edição durante sessão ativa + callback tardio (HTTP 500) da tentativa anterior não rotaciona nova chave
+      fireEvent.change(screen.getByRole('textbox', { name: /Observações/ }), { target: { value: 'Editado em voo' } });
+      act(() => {
+        syncThrowFixa.mock.calls[1][1].onError(new ApiError('Erro tardio 500', 500));
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      const editedKey = syncThrowFixa.mock.calls[2][2];
+      expect(editedKey).not.toBe(syncThrowFixa.mock.calls[1][2]);
+      act(() => {
+        syncThrowFixa.mock.calls[1][1].onError(new ApiError('Erro tardio pós-edição', 500));
+        syncThrowFixa.mock.calls[2][1].onSettled();
+      });
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(syncThrowFixa.mock.calls[3][2]).toBe(editedKey);
+
+      // Estado isPending=true exibe Salvando... e desabilita controles/fechamento
+      rerenderFixa(
+        <MovimentacaoFixaFormModal
+          isOpen={true}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          onSubmit={syncThrowFixa}
+          isPending={true}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Salvando...' })).toHaveProperty('disabled', true);
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveProperty('disabled', true);
+      expect(screen.getByRole('button', { name: 'Fechar modal' })).toHaveProperty('disabled', true);
+      expect(screen.getByRole('textbox', { name: /Descrição/ })).toHaveProperty('disabled', true);
+
+      // Troca itemToEdit com isOpen=true (null -> item1 -> item2) atualiza formulário
+      rerenderFixa(
+        <MovimentacaoFixaFormModal
+          isOpen={true}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          itemToEdit={{
+            id: 50,
+            descricao: 'Item 1',
+            valor: 500,
+            conta: { id: 1 },
+            categoria: { id: 20 },
+            observacoes: 'Obs 1',
+          }}
+          onSubmit={syncThrowFixa}
+          isPending={false}
+        />
+      );
+      expect((screen.getByRole('textbox', { name: /Descrição/ }) as HTMLInputElement).value).toBe('Item 1');
+      rerenderFixa(
+        <MovimentacaoFixaFormModal
+          isOpen={true}
+          onClose={onCloseFixa}
+          tipo="despesa"
+          itemToEdit={{
+            id: 51,
+            descricao: 'Item 2',
+            valor: 750,
+            conta: { id: 2 },
+            categoria: { id: 10 },
+            observacoes: 'Obs 2',
+          }}
+          onSubmit={syncThrowFixa}
+          isPending={false}
+        />
+      );
+      expect((screen.getByRole('textbox', { name: /Descrição/ }) as HTMLInputElement).value).toBe('Item 2');
+
+      cleanup();
+
+      const onCloseVar = vi.fn();
+      const syncThrowVar = vi
+        .fn()
+        .mockImplementationOnce(() => {
+          throw new Error('Falha síncrona variável');
+        })
+        .mockImplementation(() => undefined);
+
+      const { rerender: rerenderVar } = render(
+        <MovimentacaoVariavelFormModal
+          isOpen={true}
+          onClose={onCloseVar}
+          tipo="despesa"
+          onSubmit={syncThrowVar}
+          isPending={false}
+        />
+      );
+
+      fireEvent.change(screen.getByLabelText(/Descrição/), { target: { value: 'Teclado' } });
+      fireEvent.change(screen.getByLabelText(/Valor Parcela/), { target: { value: '100,00' } });
+      fireEvent.change(screen.getByLabelText(/Qtd\. Parcelas/), { target: { value: '2' } });
+      fireEvent.change(screen.getByLabelText(/Conta/), { target: { value: '1' } });
+      fireEvent.change(screen.getByLabelText(/Categoria/), { target: { value: '20' } });
+      fireEvent.click(screen.getByRole('button', { name: 'Selecione o mês' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Mai' }));
+
+      const errVar = dispatchAndCaptureSyncError(() => {
+        fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      });
+      expect(errVar).toBeInstanceOf(Error);
+      expect((errVar as Error).message).toBe('Falha síncrona variável');
+
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }));
+      expect(syncThrowVar).toHaveBeenCalledTimes(2);
+      expect(syncThrowVar.mock.calls[1][2]).toBe(syncThrowVar.mock.calls[0][2]);
+      fireEvent.keyDown(document, { key: 'Escape' });
+      fireEvent.click(screen.getByRole('button', { name: 'Cancelar' }));
+      fireEvent.click(screen.getByRole('button', { name: 'Fechar modal' }));
+      expect(onCloseVar).not.toHaveBeenCalled();
+
+      rerenderVar(
+        <MovimentacaoVariavelFormModal
+          isOpen={true}
+          onClose={onCloseVar}
+          tipo="despesa"
+          onSubmit={syncThrowVar}
+          isPending={true}
+        />
+      );
+      expect(screen.getByRole('button', { name: 'Salvando...' })).toHaveProperty('disabled', true);
+      expect(screen.getByRole('button', { name: 'Cancelar' })).toHaveProperty('disabled', true);
+      expect(screen.getByRole('button', { name: 'Fechar modal' })).toHaveProperty('disabled', true);
+      expect(screen.getByLabelText(/Descrição/)).toHaveProperty('disabled', true);
     });
   });
 });

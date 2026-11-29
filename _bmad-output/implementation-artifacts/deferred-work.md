@@ -1280,4 +1280,11 @@ Todas as decisões abaixo foram aprovadas por Guilherme nos grupos 1 a 6. Não h
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md`
   summary: Exibir banner inline de erro de servidor (`role="alert"`) em `ContaFormModal` quando falhar a criação/atualização (`POST`/`PUT`), alinhando-o a `CategoriaFormModal`, `MovimentacaoFixaFormModal` e `MovimentacaoVariavelFormModal`.
-  evidence: Preexistente fora do recorte da Story 7.8 (`ContaFormModal.tsx:44-65` não exibia erro de submissão do servidor antes da Story 7.8, delegando o feedback visual apenas ao `toast.error` do hook `useContas.ts:47-49`, enquanto `CategoriaFormModal.tsx:56-67` e os modais de movimentação já renderizavam erro inline).
+  evidence: Preexistente fora do recorte da Story 7.8 (`frontend-web/src/pages/Contas/components/ContaFormModal.tsx:48-103`, `onError` em `68-92`, não renderizava erro de submissão do servidor antes da Story 7.8, delegando o feedback visual apenas ao `toast.error` em `frontend-web/src/hooks/useContas.ts:55-57` e `69-71`, enquanto `CategoriaFormModal.tsx` e os modais de movimentação já renderizavam erro inline).
+
+
+## Deferred from: code review of spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md (2026-11-29)
+
+- source_spec: `_bmad-output/implementation-artifacts/spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md`
+  summary: Corrigir a associação entre `<label htmlFor="descricao">` e `<input id="categoria-descricao">` e adicionar `role="alert"` na mensagem de erro inline em `CategoriaFormModal`.
+  evidence: Preexistente fora do recorte da Story 7.8 em `frontend-web/src/pages/Categorias/components/CategoriaFormModal.tsx:117-141` (`<label htmlFor="descricao">` na L117 diverge de `<input id="categoria-descricao">` na L122 e o `<p>` de erro na L141 não possui `role="alert"`), mantido diferido em conjunto com o banner inline de `ContaFormModal`.

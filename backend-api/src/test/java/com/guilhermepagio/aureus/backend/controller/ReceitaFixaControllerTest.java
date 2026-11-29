@@ -1,5 +1,7 @@
 package com.guilhermepagio.aureus.backend.controller;
 
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import java.util.function.Supplier;
 
@@ -101,7 +104,7 @@ public class ReceitaFixaControllerTest {
         String key = UUID.randomUUID().toString();
 
         mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
-                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, key)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "  " + key.toUpperCase(Locale.ROOT) + "  ")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isOk())
@@ -135,15 +138,25 @@ public class ReceitaFixaControllerTest {
         mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
+
+        mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
+                .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "   ")
+                .contentType(MediaType.APPLICATION_JSON)
+                .content(json))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400));
 
         mockMvc.perform(post(ApiPaths.V1_RECEITAS_FIXAS)
                 .header(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, "nao-uuid")
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.status").value(400))
+                .andExpect(jsonPath("$.message", not(containsString("nao-uuid"))));
 
-        verifyNoInteractions(idempotencyService);
+        verifyNoInteractions(idempotencyService, receitaFixaService);
     }
 
     @Test
@@ -155,6 +168,8 @@ public class ReceitaFixaControllerTest {
                 .contentType(MediaType.APPLICATION_JSON)
                 .content(json))
                 .andExpect(status().isBadRequest());
+
+        verifyNoInteractions(idempotencyService, receitaFixaService);
     }
 
     @Test

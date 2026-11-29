@@ -20,6 +20,10 @@ public record IdempotencyProperties(
 
         @NotNull(message = "app.idempotency.cleanup-interval é obrigatório")
         @DurationMin(millis = 1, message = "app.idempotency.cleanup-interval deve ser maior que zero")
-        Duration cleanupInterval
+        Duration cleanupInterval,
+
+        @NotNull(message = "app.idempotency.in-progress-lease é obrigatório")
+        @DurationMin(millis = 1, message = "app.idempotency.in-progress-lease deve ser maior que zero")
+        Duration inProgressLease
 ) {
 }

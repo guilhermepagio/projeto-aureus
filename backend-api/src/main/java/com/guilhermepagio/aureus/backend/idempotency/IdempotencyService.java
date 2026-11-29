@@ -136,6 +136,9 @@ public class IdempotencyService {
                     "Já existe uma requisição em processamento para esta Idempotency-Key.");
         }
         if (outcome.state() == ClaimState.COMPLETED) {
+            if (!normalizedRecursoTipo.equals(outcome.recursoTipo())) {
+                throw new IllegalStateException("Tipo de recurso divergente para registro de idempotência concluído");
+            }
             return resolveReplay(
                     normalizedMethod, normalizedRoute, normalizedRecursoTipo, outcome.recursoId(), finderById);
         }
@@ -169,7 +172,8 @@ public class IdempotencyService {
                 if (recursoId == null) {
                     throw new IllegalStateException("ID do recurso criado não pode ser nulo");
                 }
-                final int updated = markCompleted(claimId, normalizedRecursoTipo, recursoId);
+                final Instant completedExpiraEm = Instant.now(clock).plus(properties.ttl());
+                final int updated = markCompleted(claimId, normalizedRecursoTipo, recursoId, completedExpiraEm);
                 if (updated != 1) {
                     throw new IllegalStateException("Falha ao concluir registro de idempotência em processamento");
                 }
@@ -230,7 +234,7 @@ public class IdempotencyService {
         final ClaimOutcome outcome = requiresNewTransactionTemplate.execute(status -> {
             for (int attempt = 0; attempt < MAX_CLAIM_ATTEMPTS; attempt++) {
                 final Instant now = Instant.now(clock);
-                final Instant expiraEm = now.plus(properties.ttl());
+                final Instant expiraEm = now.plus(properties.inProgressLease());
 
                 final MapSqlParameterSource params = baseParams(usuarioId, metodo, rota, idempotencyKey)
                         .addValue("requestHash", requestHash)
@@ -291,7 +295,7 @@ public class IdempotencyService {
                     return ClaimOutcome.inProgress();
                 }
                 if (STATUS_COMPLETED.equals(existing.status())) {
-                    return ClaimOutcome.completed(existing.recursoId());
+                    return ClaimOutcome.completed(existing.recursoId(), existing.recursoTipo());
                 }
                 throw new IllegalStateException("Estado de idempotência inválido: " + existing.status());
             }
@@ -306,18 +310,21 @@ public class IdempotencyService {
     private int markCompleted(
             final Long claimId,
             final String recursoTipo,
-            final Long recursoId) {
+            final Long recursoId,
+            final Instant expiraEm) {
         final MapSqlParameterSource params = new MapSqlParameterSource()
                 .addValue("claimId", claimId)
                 .addValue("statusConcluido", STATUS_COMPLETED)
                 .addValue("statusEmProcessamento", STATUS_IN_PROGRESS)
                 .addValue("recursoTipo", recursoTipo)
-                .addValue("recursoId", recursoId);
+                .addValue("recursoId", recursoId)
+                .addValue("expiraEm", OffsetDateTime.ofInstant(expiraEm, ZoneOffset.UTC));
         return jdbcTemplate.update("""
                 UPDATE idempotency_keys
                 SET status = :statusConcluido,
                     recurso_tipo = :recursoTipo,
-                    recurso_id = :recursoId
+                    recurso_id = :recursoId,
+                    expira_em = :expiraEm
                 WHERE id = :claimId
                   AND status = :statusEmProcessamento
                 """, params);
@@ -373,21 +380,21 @@ public class IdempotencyService {
         PAYLOAD_MISMATCH
     }
 
-    private record ClaimOutcome(ClaimState state, Long claimId, Long recursoId) {
+    private record ClaimOutcome(ClaimState state, Long claimId, Long recursoId, String recursoTipo) {
         static ClaimOutcome claimed(final Long claimId) {
-            return new ClaimOutcome(ClaimState.CLAIMED, claimId, null);
+            return new ClaimOutcome(ClaimState.CLAIMED, claimId, null, null);
         }
 
-        static ClaimOutcome completed(final Long recursoId) {
-            return new ClaimOutcome(ClaimState.COMPLETED, null, recursoId);
+        static ClaimOutcome completed(final Long recursoId, final String recursoTipo) {
+            return new ClaimOutcome(ClaimState.COMPLETED, null, recursoId, recursoTipo);
         }
 
         static ClaimOutcome inProgress() {
-            return new ClaimOutcome(ClaimState.IN_PROGRESS, null, null);
+            return new ClaimOutcome(ClaimState.IN_PROGRESS, null, null, null);
         }
 
         static ClaimOutcome payloadMismatch() {
-            return new ClaimOutcome(ClaimState.PAYLOAD_MISMATCH, null, null);
+            return new ClaimOutcome(ClaimState.PAYLOAD_MISMATCH, null, null, null);
         }
     }
 }

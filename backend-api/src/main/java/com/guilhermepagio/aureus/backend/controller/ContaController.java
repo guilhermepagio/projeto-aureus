@@ -48,11 +48,11 @@ public class ContaController {
     public ContaResponseDTO criar(
             final @RequestHeader(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
             final @Valid @RequestBody ContaRequestDTO dto) {
-        IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
+        final String normalizedKey = IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
         return idempotencyService.execute(
                 HttpMethod.POST.name(),
                 ApiPaths.V1_CONTAS,
-                idempotencyKey,
+                normalizedKey,
                 dto,
                 "Conta",
                 () -> contaService.criar(dto),

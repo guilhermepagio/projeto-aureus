@@ -67,6 +67,7 @@ class IdempotencyCleanupSchedulerTest {
                 .filter(e -> e.getLevel() == Level.WARN)
                 .toList();
         assertThat(warns).hasSize(1);
+        assertThat(warns.get(0).getThrowableProxy()).isNull();
         assertThat(warns.get(0).getFormattedMessage())
                 .contains("Falha na limpeza inicial de chaves expiradas")
                 .contains("excecao=DataAccessResourceFailureException")
@@ -84,6 +85,7 @@ class IdempotencyCleanupSchedulerTest {
                 .filter(e -> e.getLevel() == Level.WARN)
                 .toList();
         assertThat(warns).hasSize(1);
+        assertThat(warns.get(0).getThrowableProxy()).isNull();
         assertThat(warns.get(0).getFormattedMessage())
                 .contains("Falha na limpeza periódica de chaves de idempotência expiradas")
                 .contains("excecao=IllegalStateException")

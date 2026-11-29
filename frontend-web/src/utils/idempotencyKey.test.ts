@@ -4,6 +4,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { ApiError } from '../services/apiClient';
 import {
+  IDEMPOTENCY_KEY_HEADER,
   generateIdempotencyKey,
   isRetryableTransportError,
 } from './idempotencyKey';
@@ -17,6 +18,10 @@ describe('idempotencyKey utils', () => {
     vi.restoreAllMocks();
   });
 
+  it('expõe o nome canônico do cabeçalho Idempotency-Key', () => {
+    expect(IDEMPOTENCY_KEY_HEADER).toBe('Idempotency-Key');
+  });
+
   it('usa crypto.randomUUID quando disponível', () => {
     const fixed = '12345678-1234-4123-8123-1234567890ab';
     vi.stubGlobal('crypto', {
@@ -26,46 +31,70 @@ describe('idempotencyKey utils', () => {
     expect(generateIdempotencyKey()).toBe(fixed);
   });
 
-  it('faz fallback para crypto.getRandomValues quando randomUUID não está disponível', () => {
-    const getRandomValues = vi.fn((arr: Uint8Array) => {
-      for (let i = 0; i < arr.length; i++) {
-        arr[i] = i + 1;
-      }
-      return arr;
-    });
+  it('faz fallback para crypto.getRandomValues incluindo bytes extremos 0x00 e 0xff quando randomUUID não está disponível', () => {
+    const mockGetRandomValuesForByte = (fillValue: number) =>
+      vi.fn((arr: Uint8Array) => {
+        arr.fill(fillValue);
+        return arr;
+      });
 
-    vi.stubGlobal('crypto', { getRandomValues });
+    const getRandomValuesZero = mockGetRandomValuesForByte(0x00);
+    vi.stubGlobal('crypto', { getRandomValues: getRandomValuesZero });
+    expect(generateIdempotencyKey()).toBe('00000000-0000-4000-8000-000000000000');
+    expect(getRandomValuesZero).toHaveBeenCalledTimes(1);
 
-    const key = generateIdempotencyKey();
-    expect(getRandomValues).toHaveBeenCalledTimes(1);
-    expect(key).toMatch(UUID_V4_REGEX);
+    const getRandomValuesMax = mockGetRandomValuesForByte(0xff);
+    vi.stubGlobal('crypto', { getRandomValues: getRandomValuesMax });
+    const maxKey = generateIdempotencyKey();
+    expect(maxKey).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff');
+    expect(maxKey).toMatch(UUID_V4_REGEX);
   });
 
-  it('faz fallback para Math.random quando crypto está ausente', () => {
+  it('faz fallback para Math.random quando crypto está ausente ou vazio ({})', () => {
     vi.stubGlobal('crypto', undefined);
-    const randomSpy = vi.spyOn(Math, 'random').mockReturnValue(0.5);
+    const randomZeroSpy = vi.spyOn(Math, 'random').mockReturnValue(0);
+    expect(generateIdempotencyKey()).toBe('00000000-0000-4000-8000-000000000000');
+    expect(randomZeroSpy).toHaveBeenCalledTimes(16);
 
-    const key = generateIdempotencyKey();
-    expect(randomSpy).toHaveBeenCalledTimes(16);
-    expect(key).toMatch(UUID_V4_REGEX);
+    vi.restoreAllMocks();
+    vi.stubGlobal('crypto', {});
+    const randomMaxSpy = vi.spyOn(Math, 'random').mockReturnValue(0.999999);
+    const keyFromEmptyCrypto = generateIdempotencyKey();
+    expect(randomMaxSpy).toHaveBeenCalledTimes(16);
+    expect(keyFromEmptyCrypto).toBe('ffffffff-ffff-4fff-bfff-ffffffffffff');
+    expect(keyFromEmptyCrypto).toMatch(UUID_V4_REGEX);
   });
 
-  it('identifica corretamente erros transportáveis elegíveis a reuso de chave', () => {
+  it('identifica corretamente erros transportáveis e transitórios elegíveis a reuso de chave', () => {
     expect(isRetryableTransportError(new ApiError('Network down', 0))).toBe(true);
     expect(isRetryableTransportError(new ApiError('Timeout', 408))).toBe(true);
+    expect(isRetryableTransportError(new ApiError('Conflict', 409))).toBe(true);
+    expect(isRetryableTransportError(new ApiError('Bad Gateway', 502))).toBe(true);
+    expect(isRetryableTransportError(new ApiError('Service Unavailable', 503))).toBe(true);
+    expect(isRetryableTransportError(new ApiError('Gateway Timeout', 504))).toBe(true);
     expect(isRetryableTransportError(new TypeError('Failed to fetch'))).toBe(true);
+    expect(isRetryableTransportError(Object.assign(new Error('Timeout'), { status: 408 }))).toBe(true);
     expect(isRetryableTransportError({ status: 0 })).toBe(true);
     expect(isRetryableTransportError({ status: 408 })).toBe(true);
+    expect(isRetryableTransportError({ status: 409 })).toBe(true);
+    expect(isRetryableTransportError({ status: 502 })).toBe(true);
+    expect(isRetryableTransportError({ status: 503 })).toBe(true);
+    expect(isRetryableTransportError({ status: 504 })).toBe(true);
 
     expect(isRetryableTransportError(new ApiError('Bad Request', 400))).toBe(false);
     expect(isRetryableTransportError(new ApiError('Unauthorized', 401))).toBe(false);
     expect(isRetryableTransportError(new ApiError('Forbidden', 403))).toBe(false);
     expect(isRetryableTransportError(new ApiError('Not Found', 404))).toBe(false);
-    expect(isRetryableTransportError(new ApiError('Conflict', 409))).toBe(false);
     expect(isRetryableTransportError(new ApiError('Unprocessable', 422))).toBe(false);
+    expect(isRetryableTransportError(new ApiError('Too Many Requests', 429))).toBe(false);
     expect(isRetryableTransportError(new ApiError('Internal Error', 500))).toBe(false);
+    expect(isRetryableTransportError(Object.assign(new Error('Server'), { status: 500 }))).toBe(false);
     expect(isRetryableTransportError({ status: 500 })).toBe(false);
     expect(isRetryableTransportError({ status: '408' })).toBe(false);
+    expect(isRetryableTransportError({ status: Number.NaN })).toBe(false);
+    expect(isRetryableTransportError({ status: undefined })).toBe(false);
+    expect(isRetryableTransportError(408)).toBe(false);
+    expect(isRetryableTransportError('408')).toBe(false);
     expect(
       isRetryableTransportError(new DOMException('The operation was aborted', 'AbortError'))
     ).toBe(false);

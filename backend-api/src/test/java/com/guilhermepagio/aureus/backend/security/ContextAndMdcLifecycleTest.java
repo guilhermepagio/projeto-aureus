@@ -70,6 +70,7 @@ import org.springframework.web.HttpMediaTypeNotAcceptableException;
 import org.springframework.web.HttpMediaTypeNotSupportedException;
 import org.springframework.web.HttpRequestMethodNotSupportedException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingRequestHeaderException;
 import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.method.annotation.HandlerMethodValidationException;
 import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
@@ -92,7 +93,11 @@ import com.guilhermepagio.aureus.backend.domain.dto.IdReferenceDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaFixaRequestDTO;
 import com.guilhermepagio.aureus.backend.domain.dto.ReceitaVariavelRequestDTO;
 import com.guilhermepagio.aureus.backend.exception.GlobalExceptionHandler;
+import com.guilhermepagio.aureus.backend.exception.IdempotencyConflictException;
+import com.guilhermepagio.aureus.backend.exception.IdempotencyPayloadMismatchException;
+import com.guilhermepagio.aureus.backend.exception.InvalidIdempotencyKeyException;
 import com.guilhermepagio.aureus.backend.exception.ResourceNotFoundException;
+import com.guilhermepagio.aureus.backend.idempotency.IdempotencyKeySupport;
 import com.guilhermepagio.aureus.backend.repository.CategoriaRepository;
 import com.guilhermepagio.aureus.backend.repository.ContaRepository;
 import com.guilhermepagio.aureus.backend.repository.DespesaFixaRepository;
@@ -631,6 +636,26 @@ class ContextAndMdcLifecycleTest {
         // 500 Exception genérica com stack trace
         handler.handleGenericException(new RuntimeException("Falha interna simulada"), req);
 
+        // 400/409/422 de idempotência com sanitização de method/URI via SecurityLogSupport e sigilo de chave/exceção
+        final String headerKeySecret = "chave-header-sigilosa-999";
+        final String invalidExSecret = "segredo-invalid-key-400";
+        final String conflictExSecret = "segredo-conflict-409";
+        final String mismatchExSecret = "segredo-mismatch-422";
+        final MockHttpServletRequest dirtyIdemReq = new MockHttpServletRequest(
+                "POST\r\n= ",
+                ApiPaths.V1_CONTAS + "\r\n=?secret=chave-bruta-vazada;jsessionid=xyz#frag");
+        dirtyIdemReq.addHeader(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER, headerKeySecret);
+        MDC.put("requestId", "req-idem-handler-1");
+        MDC.put("tenantId", "tenant-idem-handler-1");
+        try {
+            handler.handleMissingRequestHeader(new MissingRequestHeaderException("Idempotency-Key", methodParam), dirtyIdemReq);
+            handler.handleInvalidIdempotencyKey(new InvalidIdempotencyKeyException(invalidExSecret), dirtyIdemReq);
+            handler.handleIdempotencyConflict(new IdempotencyConflictException(conflictExSecret), dirtyIdemReq);
+            handler.handleIdempotencyPayloadMismatch(new IdempotencyPayloadMismatchException(mismatchExSecret), dirtyIdemReq);
+        } finally {
+            MDC.clear();
+        }
+
         final List<ILoggingEvent> events = listAppender.list;
 
         assertThat(events)
@@ -703,20 +728,59 @@ class ContextAndMdcLifecycleTest {
                         && e.getFormattedMessage().contains("regra=erro_interno_inesperado")
                         && e.getThrowableProxy() != null);
 
+        for (final Map.Entry<String, String> handlerExpectation : List.of(
+                Map.entry("MissingRequestHeaderException", "status=400|header=Idempotency-Key|regra=cabecalho_obrigatorio_ausente"),
+                Map.entry("InvalidIdempotencyKeyException", "status=400|regra=idempotency_key_invalida"),
+                Map.entry("IdempotencyConflictException", "status=409|regra=idempotency_em_processamento"),
+                Map.entry("IdempotencyPayloadMismatchException", "status=422|regra=idempotency_payload_divergente"))) {
+            final String excecaoNome = handlerExpectation.getKey();
+            final String[] fragmentos = handlerExpectation.getValue().split("\\|");
+            final List<ILoggingEvent> matches = events.stream()
+                    .filter(e -> e.getLevel() == Level.WARN && e.getFormattedMessage().contains("excecao=" + excecaoNome))
+                    .toList();
+            assertThat(matches).hasSize(1);
+            final ILoggingEvent idemEvent = matches.get(0);
+            assertThat(idemEvent.getThrowableProxy()).isNull();
+            assertThat(idemEvent.getMDCPropertyMap())
+                    .containsEntry("requestId", "req-idem-handler-1")
+                    .containsEntry("tenantId", "tenant-idem-handler-1");
+            assertThat(idemEvent.getFormattedMessage())
+                    .contains("method=POST ")
+                    .contains("uri=" + ApiPaths.V1_CONTAS + " ")
+                    .contains(fragmentos)
+                    .doesNotContain("\r")
+                    .doesNotContain("\n")
+                    .doesNotContain("#frag");
+        }
+
         for (final ILoggingEvent event : events) {
             assertThat(event.getFormattedMessage())
                     .doesNotContain("Descricao Secreta Rejeitada")
                     .doesNotContain("99887.66")
                     .doesNotContain("Conta Privada SQL")
                     .doesNotContain("44556.77")
-                    .doesNotContain("valor-secreto-param");
+                    .doesNotContain("valor-secreto-param")
+                    .doesNotContain("chave-bruta-vazada")
+                    .doesNotContain("jsessionid")
+                    .doesNotContain("#frag")
+                    .doesNotContain(headerKeySecret)
+                    .doesNotContain(invalidExSecret)
+                    .doesNotContain(conflictExSecret)
+                    .doesNotContain(mismatchExSecret);
         }
         assertThat(output.getAll())
                 .doesNotContain("Descricao Secreta Rejeitada")
                 .doesNotContain("99887.66")
                 .doesNotContain("Conta Privada SQL")
                 .doesNotContain("44556.77")
-                .doesNotContain("valor-secreto-param");
+                .doesNotContain("valor-secreto-param")
+                .doesNotContain("chave-bruta-vazada")
+                .doesNotContain("jsessionid")
+                .doesNotContain("#frag")
+                .doesNotContain(headerKeySecret)
+                .doesNotContain(invalidExSecret)
+                .doesNotContain(conflictExSecret)
+                .doesNotContain(mismatchExSecret);
     }
 
     @Test

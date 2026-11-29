@@ -40,11 +40,11 @@ public class DespesaFixaController {
     public ResponseEntity<DespesaFixaResponseDTO> criar(
             final @RequestHeader(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
             final @Valid @RequestBody DespesaFixaRequestDTO dto) {
-        IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
+        final String normalizedKey = IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
         return ResponseEntity.ok(idempotencyService.execute(
                 HttpMethod.POST.name(),
                 ApiPaths.V1_DESPESAS_FIXAS,
-                idempotencyKey,
+                normalizedKey,
                 dto,
                 "DespesaFixa",
                 () -> despesaFixaService.criar(dto),

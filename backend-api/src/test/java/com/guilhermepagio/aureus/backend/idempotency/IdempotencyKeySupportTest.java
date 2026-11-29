@@ -29,30 +29,50 @@ class IdempotencyKeySupportTest {
         assertThat(support.normalizeKey(lower)).isEqualTo(lower);
         assertThat(support.normalizeKey(upper)).isEqualTo(lower);
         assertThat(support.normalizeKey(withSpaces)).isEqualTo(lower);
+        assertThat(IdempotencyKeySupport.validateAndNormalize(upper)).isEqualTo(lower);
+        assertThat(IdempotencyKeySupport.validateAndNormalize(withSpaces)).isEqualTo(lower);
     }
 
     @Test
     void deveRejeitarIdempotencyKeyAusenteBrancaOuForaDoFormatoUuid844412() {
+        final String[] missingOrBlankKeys = { null, "", "   " };
+        for (final String missing : missingOrBlankKeys) {
+            assertThatThrownBy(() -> IdempotencyKeySupport.validateAndNormalize(missing))
+                    .isInstanceOf(InvalidIdempotencyKeyException.class)
+                    .hasMessage("O cabeçalho 'Idempotency-Key' é obrigatório e não pode estar em branco.");
+            assertThatThrownBy(() -> support.normalizeKey(missing))
+                    .isInstanceOf(InvalidIdempotencyKeyException.class);
+        }
+
         final String[] invalidKeys = {
-                null,
-                "",
-                "   ",
+                "\u00A0",
                 "nao-e-uuid",
                 "1-2-3-4-5",
+                "550e840-e29b1-41d4-a716-446655440000",
                 "550e8400-e29b-41d4-a716-44665544000g",
                 "550e8400-e29b-41d4-a716-446655440000-extra",
-                "550e8400e29b41d4a716446655440000"
+                "550e8400e29b41d4a716446655440000",
+                "550e8400-e29b-41d4-a716-446655440000\n",
+                "550e8400-e29b-41d4-a716-446655440000\r",
+                "\t550e8400-e29b-41d4-a716-446655440000",
+                "550e8400-e29b-41d4-a716-446655440000\0",
+                "550e8400-e29b-41d4-a716-446655440000\u007F",
+                "550e8400-e29b-41d4-a716-446655440000\u00A0",
+                "550e8400-e29b-41d4-a716-446655440000\u200B"
         };
 
         for (final String invalid : invalidKeys) {
-            assertThatThrownBy(() -> support.normalizeKey(invalid))
+            assertThatThrownBy(() -> IdempotencyKeySupport.validateAndNormalize(invalid))
                     .isInstanceOf(InvalidIdempotencyKeyException.class)
-                    .satisfies(ex -> {
-                        if (invalid != null && !invalid.isBlank()) {
-                            assertThat(ex.getMessage()).doesNotContain(invalid);
-                        }
-                    });
+                    .hasMessage("O cabeçalho 'Idempotency-Key' deve estar no formato UUID válido.")
+                    .satisfies(ex -> assertThat(ex.getMessage()).doesNotContain(invalid.trim()));
         }
+    }
+
+    @Test
+    void deveRejeitarPayloadNuloAoCalcularHash() {
+        assertThatThrownBy(() -> support.hashRequest(null))
+                .isInstanceOf(NullPointerException.class);
     }
 
     @Test
@@ -111,16 +131,31 @@ class IdempotencyKeySupportTest {
                 LocalDate.of(2026, 1, 1)
         );
         assertThat(support.hashRequest(valorDistinto)).isNotEqualTo(hash1);
+
+        assertThat(support.hashRequest(Map.of("v", new BigDecimal("-100.50"))))
+                .isEqualTo(support.hashRequest(Map.of("v", new BigDecimal("-100.5"))));
+        assertThat(support.hashRequest(Map.of("v", new BigDecimal("1E-7"))))
+                .isEqualTo(support.hashRequest(Map.of("v", new BigDecimal("0.00000010"))));
     }
 
     @Test
     void deveGerarHashCanonicoIndependenteDeOrdemDeChavesEmMapaENormalizandoZero() {
+        final Map<String, Object> aninhadoA = new LinkedHashMap<>();
+        aninhadoA.put("y", new BigDecimal("-0.00"));
+        aninhadoA.put("x", 1);
+
+        final Map<String, Object> aninhadoB = new LinkedHashMap<>();
+        aninhadoB.put("x", 1);
+        aninhadoB.put("y", new BigDecimal("0.000"));
+
         final Map<String, Object> mapaA = new LinkedHashMap<>();
-        mapaA.put("b", new BigDecimal("0.00"));
+        mapaA.put("b", new BigDecimal("-0.00"));
+        mapaA.put("nested", aninhadoA);
         mapaA.put("a", "texto");
 
         final Map<String, Object> mapaB = new LinkedHashMap<>();
         mapaB.put("a", "texto");
+        mapaB.put("nested", aninhadoB);
         mapaB.put("b", BigDecimal.ZERO);
 
         assertThat(support.hashRequest(mapaA)).isEqualTo(support.hashRequest(mapaB));
@@ -130,10 +165,12 @@ class IdempotencyKeySupportTest {
     void deveDistinguirPayloadsDiferentesEmDtos() {
         final ContaRequestDTO contaA = new ContaRequestDTO("Nubank", "Obs 1");
         final ContaRequestDTO contaB = new ContaRequestDTO("Nubank", "Obs 2");
+        final ContaRequestDTO contaVazia = new ContaRequestDTO("Nubank", "");
         final ContaRequestDTO contaNull = new ContaRequestDTO("Nubank", null);
 
         assertThat(support.hashRequest(contaA)).isNotEqualTo(support.hashRequest(contaB));
         assertThat(support.hashRequest(contaA)).isNotEqualTo(support.hashRequest(contaNull));
+        assertThat(support.hashRequest(contaVazia)).isNotEqualTo(support.hashRequest(contaNull));
 
         final DespesaVariavelRequestDTO dv1 = new DespesaVariavelRequestDTO(
                 "Notebook", "Loja", LocalDate.of(2026, 5, 10),
@@ -145,6 +182,32 @@ class IdempotencyKeySupportTest {
                 new BigDecimal("250.5"), 4, LocalDate.of(2026, 5, 1),
                 new IdReferenceDTO(1L), new IdReferenceDTO(2L), "Obs"
         );
-        assertThat(support.hashRequest(dv1)).isEqualTo(support.hashRequest(dv2));
+        final DespesaVariavelRequestDTO dvOutroLocal = new DespesaVariavelRequestDTO(
+                "Notebook", "Outra Loja", LocalDate.of(2026, 5, 10),
+                new BigDecimal("250.50"), 4, LocalDate.of(2026, 5, 1),
+                new IdReferenceDTO(1L), new IdReferenceDTO(2L), "Obs"
+        );
+        final DespesaVariavelRequestDTO dvOutraData = new DespesaVariavelRequestDTO(
+                "Notebook", "Loja", LocalDate.of(2026, 5, 11),
+                new BigDecimal("250.50"), 4, LocalDate.of(2026, 5, 1),
+                new IdReferenceDTO(1L), new IdReferenceDTO(2L), "Obs"
+        );
+        final DespesaVariavelRequestDTO dvOutraParcela = new DespesaVariavelRequestDTO(
+                "Notebook", "Loja", LocalDate.of(2026, 5, 10),
+                new BigDecimal("250.50"), 5, LocalDate.of(2026, 5, 1),
+                new IdReferenceDTO(1L), new IdReferenceDTO(2L), "Obs"
+        );
+        final DespesaVariavelRequestDTO dvOutraConta = new DespesaVariavelRequestDTO(
+                "Notebook", "Loja", LocalDate.of(2026, 5, 10),
+                new BigDecimal("250.50"), 4, LocalDate.of(2026, 5, 1),
+                new IdReferenceDTO(9L), new IdReferenceDTO(2L), "Obs"
+        );
+        final String baseHash = support.hashRequest(dv1);
+        assertThat(baseHash)
+                .isEqualTo(support.hashRequest(dv2))
+                .isNotEqualTo(support.hashRequest(dvOutroLocal))
+                .isNotEqualTo(support.hashRequest(dvOutraData))
+                .isNotEqualTo(support.hashRequest(dvOutraParcela))
+                .isNotEqualTo(support.hashRequest(dvOutraConta));
     }
 }

@@ -5,6 +5,7 @@ import java.security.MessageDigest;
 import java.security.NoSuchAlgorithmException;
 import java.util.HexFormat;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.regex.Pattern;
 
 import org.springframework.stereotype.Component;
@@ -66,6 +67,10 @@ public class IdempotencyKeySupport {
             throw new InvalidIdempotencyKeyException(
                     "O cabeçalho 'Idempotency-Key' é obrigatório e não pode estar em branco.");
         }
+        if (containsControlCharacter(rawKey)) {
+            throw new InvalidIdempotencyKeyException(
+                    "O cabeçalho 'Idempotency-Key' deve estar no formato UUID válido.");
+        }
         final String trimmed = rawKey.trim();
         if (!UUID_8_4_4_4_12_PATTERN.matcher(trimmed).matches()) {
             throw new InvalidIdempotencyKeyException(
@@ -74,11 +79,21 @@ public class IdempotencyKeySupport {
         return trimmed.toLowerCase(Locale.ROOT);
     }
 
+    private static boolean containsControlCharacter(final String value) {
+        for (int i = 0; i < value.length(); i++) {
+            if (Character.isISOControl(value.charAt(i))) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public String normalizeKey(final String rawKey) {
         return validateAndNormalize(rawKey);
     }
 
     public String hashRequest(final Object payload) {
+        Objects.requireNonNull(payload, "payload não pode ser nulo");
         final byte[] canonicalJson = CANONICAL_MAPPER.writeValueAsBytes(payload);
         try {
             final MessageDigest digest = MessageDigest.getInstance("SHA-256");

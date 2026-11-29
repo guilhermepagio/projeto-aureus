@@ -40,11 +40,11 @@ public class ReceitaFixaController {
     public ResponseEntity<ReceitaFixaResponseDTO> criar(
             final @RequestHeader(IdempotencyKeySupport.IDEMPOTENCY_KEY_HEADER) String idempotencyKey,
             final @Valid @RequestBody ReceitaFixaRequestDTO dto) {
-        IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
+        final String normalizedKey = IdempotencyKeySupport.validateAndNormalize(idempotencyKey);
         return ResponseEntity.ok(idempotencyService.execute(
                 HttpMethod.POST.name(),
                 ApiPaths.V1_RECEITAS_FIXAS,
-                idempotencyKey,
+                normalizedKey,
                 dto,
                 "ReceitaFixa",
                 () -> receitaFixaService.criar(dto),
