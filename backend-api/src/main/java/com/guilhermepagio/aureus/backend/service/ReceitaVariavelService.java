@@ -42,15 +42,6 @@ public class ReceitaVariavelService {
         return receitaVariavelRepository.findById(id).map(ReceitaVariavelResponseDTO::fromEntity);
     }
 
-    private void preencherDataFim(final ReceitaVariavel receitaVariavel) {
-        if (receitaVariavel.getDataInicio() != null && receitaVariavel.getQuantidadeParcelas() != null && receitaVariavel.getQuantidadeParcelas() > 0) {
-            receitaVariavel.setDataInicio(receitaVariavel.getDataInicio().withDayOfMonth(1));
-            receitaVariavel.setDataFim(receitaVariavel.getUltimaParcela());
-        } else {
-            receitaVariavel.setDataFim(null);
-        }
-    }
-
     private Conta validarEObterConta(final Long contaId) {
         if (contaId == null) {
             throw new ResourceNotFoundException("Conta não encontrada: null");
@@ -93,7 +84,7 @@ public class ReceitaVariavelService {
         receita.setValorParcela(dto.valorParcela());
         receita.setQuantidadeParcelas(dto.quantidadeParcelas());
         receita.setDataInicio(dto.dataInicio());
-        preencherDataFim(receita);
+        receita.normalizarPeriodoParcelamento();
         receita.setConta(conta);
         receita.setCategoria(categoria);
         receita.setObservacoes(dto.observacoes());
@@ -116,7 +107,7 @@ public class ReceitaVariavelService {
         existente.setValorParcela(dto.valorParcela());
         existente.setQuantidadeParcelas(dto.quantidadeParcelas());
         existente.setDataInicio(dto.dataInicio());
-        preencherDataFim(existente);
+        existente.normalizarPeriodoParcelamento();
         existente.setConta(conta);
         existente.setCategoria(categoria);
         existente.setObservacoes(dto.observacoes());

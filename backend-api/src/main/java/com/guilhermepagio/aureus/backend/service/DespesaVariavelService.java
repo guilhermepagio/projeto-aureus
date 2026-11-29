@@ -42,15 +42,6 @@ public class DespesaVariavelService {
         return despesaVariavelRepository.findById(id).map(DespesaVariavelResponseDTO::fromEntity);
     }
 
-    private void preencherDataFim(final DespesaVariavel despesaVariavel) {
-        if (despesaVariavel.getDataInicio() != null && despesaVariavel.getQuantidadeParcelas() != null && despesaVariavel.getQuantidadeParcelas() > 0) {
-            despesaVariavel.setDataInicio(despesaVariavel.getDataInicio().withDayOfMonth(1));
-            despesaVariavel.setDataFim(despesaVariavel.getUltimaParcela());
-        } else {
-            despesaVariavel.setDataFim(null);
-        }
-    }
-
     private Conta validarEObterConta(final Long contaId) {
         if (contaId == null) {
             throw new ResourceNotFoundException("Conta não encontrada: null");
@@ -95,7 +86,7 @@ public class DespesaVariavelService {
         despesa.setValorParcela(dto.valorParcela());
         despesa.setQuantidadeParcelas(dto.quantidadeParcelas());
         despesa.setDataInicio(dto.dataInicio());
-        preencherDataFim(despesa);
+        despesa.normalizarPeriodoParcelamento();
         despesa.setConta(conta);
         despesa.setCategoria(categoria);
         despesa.setObservacoes(dto.observacoes());
@@ -120,7 +111,7 @@ public class DespesaVariavelService {
         existente.setValorParcela(dto.valorParcela());
         existente.setQuantidadeParcelas(dto.quantidadeParcelas());
         existente.setDataInicio(dto.dataInicio());
-        preencherDataFim(existente);
+        existente.normalizarPeriodoParcelamento();
         existente.setConta(conta);
         existente.setCategoria(categoria);
         existente.setObservacoes(dto.observacoes());

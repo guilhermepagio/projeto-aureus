@@ -1,13 +1,14 @@
 import ActionMenu from '../../components/ui/ActionMenu';
 import React, { useState } from 'react';
-import { useReceitasVariaveis, type ReceitaVariavel } from '../../hooks/useReceitasVariaveis';
+import { useReceitasVariaveis, useDeleteReceitaVariavel, type ReceitaVariavel } from '../../hooks/useReceitasVariaveis';
 import ReceitaVariavelFormModal from './components/ReceitaVariavelFormModal';
-import DeleteConfirmModal from './components/DeleteConfirmModal';
+import DeleteConfirmModal from '../../components/ui/DeleteConfirmModal';
 import { useMonthStore } from '../../store/monthStore';
 import EmptyState from '../../components/ui/EmptyState';
 
 const ReceitasVariaveisPage: React.FC = () => {
   const { data: receitas, isLoading, isError } = useReceitasVariaveis();
+  const deleteMutation = useDeleteReceitaVariavel();
   const { selectedMonth, isGlobalFilterActive, toggleGlobalFilter } = useMonthStore();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
@@ -190,7 +191,19 @@ const ReceitasVariaveisPage: React.FC = () => {
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        receitaToDelete={selectedReceita}
+        title="Excluir Receita Variável"
+        itemArticleAndLabel="a receita variável"
+        itemDescription={selectedReceita?.descricao}
+        onConfirm={() => {
+          if (selectedReceita) {
+            deleteMutation.mutate(selectedReceita.id, {
+              onSuccess: () => setIsDeleteModalOpen(false),
+            });
+          }
+        }}
+        onReset={deleteMutation.reset}
+        isPending={deleteMutation.isPending}
+        errorMessage={deleteMutation.isError ? deleteMutation.error?.message : null}
       />
     </div>
   );

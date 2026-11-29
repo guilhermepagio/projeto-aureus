@@ -299,7 +299,9 @@ public class ReceitaFixaControllerTest {
         when(receitaFixaService.excluir(999L)).thenReturn(false);
 
         mockMvc.perform(delete(ApiPaths.V1_RECEITAS_FIXAS + "/999"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Receita fixa não encontrada: 999"));
     }
 
     @Test

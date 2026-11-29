@@ -319,7 +319,9 @@ public class ReceitaVariavelControllerTest {
         when(receitaVariavelService.excluir(999L)).thenReturn(false);
 
         mockMvc.perform(delete(ApiPaths.V1_RECEITAS_VARIAVEIS + "/999"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Receita variável não encontrada: 999"));
     }
 
     @Test

@@ -1,13 +1,14 @@
 import ActionMenu from '../../components/ui/ActionMenu';
 import React, { useState } from 'react';
-import { useContas, type Conta } from '../../hooks/useContas';
+import { useContas, useDeleteConta, type Conta } from '../../hooks/useContas';
 import ContaFormModal from './components/ContaFormModal';
-import DeleteConfirmModal from './components/DeleteConfirmModal';
+import DeleteConfirmModal from '../../components/ui/DeleteConfirmModal';
 import EmptyState from '../../components/ui/EmptyState';
 import PlusIcon from '../../components/ui/PlusIcon';
 
 const ContasPage: React.FC = () => {
   const { data: contas, isLoading, isError } = useContas();
+  const deleteMutation = useDeleteConta();
   const [isFormModalOpen, setIsFormModalOpen] = useState(false);
   const [isDeleteModalOpen, setIsDeleteModalOpen] = useState(false);
   const [selectedConta, setSelectedConta] = useState<Conta | null>(null);
@@ -100,7 +101,19 @@ const ContasPage: React.FC = () => {
       <DeleteConfirmModal
         isOpen={isDeleteModalOpen}
         onClose={() => setIsDeleteModalOpen(false)}
-        contaToDelete={selectedConta}
+        title="Excluir Conta"
+        itemArticleAndLabel="a conta"
+        itemDescription={selectedConta?.descricao}
+        onConfirm={() => {
+          if (selectedConta) {
+            deleteMutation.mutate(selectedConta.id, {
+              onSuccess: () => setIsDeleteModalOpen(false),
+            });
+          }
+        }}
+        onReset={deleteMutation.reset}
+        isPending={deleteMutation.isPending}
+        errorMessage={deleteMutation.isError ? deleteMutation.error?.message : null}
       />
     </div>
   );

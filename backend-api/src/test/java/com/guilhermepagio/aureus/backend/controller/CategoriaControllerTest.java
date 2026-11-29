@@ -194,7 +194,9 @@ public class CategoriaControllerTest {
         when(categoriaService.excluir(999L)).thenReturn(false);
 
         mockMvc.perform(delete(ApiPaths.V1_CATEGORIAS + "/999"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Categoria não encontrada: 999"));
     }
 
     @Test

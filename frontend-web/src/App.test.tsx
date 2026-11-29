@@ -1,4 +1,4 @@
-import { render, screen, waitFor, cleanup } from '@testing-library/react';
+import { render, screen, waitFor, cleanup, fireEvent } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
@@ -49,13 +49,19 @@ const queryClient = new QueryClient({
   },
 });
 
+let shouldCategoriasThrow = true;
+
 vi.mock('./pages/Categorias/CategoriasPage', () => ({
   default: () => {
-    throw new Error('Falha simulada na página de categorias');
+    if (shouldCategoriasThrow) {
+      throw new Error('Falha simulada na página de categorias');
+    }
+    return <div>Categorias restauradas</div>;
   },
 }));
 
 beforeEach(() => {
+  shouldCategoriasThrow = true;
   setUnauthorizedHandler(null);
   (useAuthStore as any).setState({
     isAuthenticated: true,
@@ -67,12 +73,18 @@ beforeEach(() => {
   (useAuthStore as any).getState().setLoading.mockClear();
   queryClient.clear();
 
-  globalThis.fetch = vi.fn().mockResolvedValue({
-    ok: true,
-    status: 200,
-    headers: new Headers({ 'content-type': 'application/json' }),
-    text: vi.fn().mockResolvedValue('[]'),
-  } as unknown as Response);
+  globalThis.fetch = vi.fn().mockImplementation((input: RequestInfo | URL) => {
+    const url = typeof input === 'string' ? input : input.toString();
+    const isAuthMe = url === API_ENDPOINTS.AUTH.ME || url.endsWith(API_ENDPOINTS.AUTH.ME);
+    return Promise.resolve({
+      ok: true,
+      status: 200,
+      headers: new Headers({ 'content-type': 'application/json' }),
+      text: vi.fn().mockResolvedValue(
+        isAuthMe ? JSON.stringify({ subjectId: '1', fotoPerfil: null }) : '[]'
+      ),
+    } as unknown as Response);
+  });
 });
 
 afterEach(() => {
@@ -92,10 +104,16 @@ describe('App Routing', () => {
     
     // Check if initial route renders correctly
     expect(screen.getAllByText('Consolidação').length).toBeGreaterThan(0);
+
+    await waitFor(() => {
+      expect((useAuthStore as any).getState().setAuth).toHaveBeenCalledWith(true, '1', null);
+    });
+    expect((useAuthStore as any).getState().setAuth).not.toHaveBeenCalledWith(false, null, null);
   });
 
-  it('captura falhas de renderização em rotas com o ErrorBoundary global', async () => {
+  it('captura falhas de renderização em rotas com o ErrorBoundary global e reseta queries no retry', async () => {
     const consoleErrorSpy = vi.spyOn(console, 'error').mockImplementation(() => {});
+    const resetQueriesSpy = vi.spyOn(queryClient, 'resetQueries');
 
     render(
       <QueryClientProvider client={queryClient}>
@@ -108,6 +126,18 @@ describe('App Routing', () => {
     expect(screen.getByRole('alert')).toBeDefined();
     expect(screen.getByText('Ops! Algo deu errado')).toBeDefined();
     expect(screen.getByText(/Falha simulada na página de categorias/)).toBeDefined();
+
+    await waitFor(() => {
+      expect((useAuthStore as any).getState().setAuth).toHaveBeenCalledWith(true, '1', null);
+    });
+
+    shouldCategoriasThrow = false;
+    fireEvent.click(screen.getByRole('button', { name: /tentar novamente/i }));
+
+    await waitFor(() => {
+      expect(resetQueriesSpy).toHaveBeenCalledTimes(1);
+      expect(screen.getByText('Categorias restauradas')).toBeDefined();
+    });
 
     consoleErrorSpy.mockRestore();
   });

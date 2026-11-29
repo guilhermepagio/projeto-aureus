@@ -1,6 +1,6 @@
 import { Routes, Route, Navigate, useLocation, useNavigate } from 'react-router-dom';
 import { Toaster } from 'react-hot-toast';
-import { useQueryClient } from '@tanstack/react-query';
+import { QueryErrorResetBoundary, useQueryClient } from '@tanstack/react-query';
 import Header from './components/Header/Header';
 import Navigation from './components/Navigation/Navigation';
 import Login from './components/Login/Login';
@@ -97,21 +97,31 @@ function App() {
   return (
     <>
       <Toaster position="top-right" containerStyle={{ zIndex: 10000 }} />
-      <ErrorBoundary resetKeys={[location.pathname]}>
-        <Routes>
-          <Route path="/login" element={<Login />} />
-          
-          <Route path="/" element={<ProtectedRoute><RequiresDependencies><ConsolidacaoPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/despesas-variaveis" element={<ProtectedRoute><RequiresDependencies><DespesasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/despesas-fixas" element={<ProtectedRoute><RequiresDependencies><DespesasFixasPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/receitas-variaveis" element={<ProtectedRoute><RequiresDependencies><ReceitasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/receitas-fixas" element={<ProtectedRoute><RequiresDependencies><ReceitasFixasPage /></RequiresDependencies></ProtectedRoute>} />
-          <Route path="/contas" element={<ProtectedRoute><ContasPage /></ProtectedRoute>} />
-          <Route path="/categorias" element={<ProtectedRoute><CategoriasPage /></ProtectedRoute>} />
-          
-          <Route path="*" element={<ProtectedRoute><div style={{ padding: '24px' }}><h2>404 - Página não encontrada</h2></div></ProtectedRoute>} />
-        </Routes>
-      </ErrorBoundary>
+      <QueryErrorResetBoundary>
+        {({ reset }) => (
+          <ErrorBoundary
+            resetKeys={[location.pathname]}
+            onReset={() => {
+              reset();
+              queryClient.resetQueries();
+            }}
+          >
+            <Routes>
+              <Route path="/login" element={<Login />} />
+
+              <Route path="/" element={<ProtectedRoute><RequiresDependencies><ConsolidacaoPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/despesas-variaveis" element={<ProtectedRoute><RequiresDependencies><DespesasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/despesas-fixas" element={<ProtectedRoute><RequiresDependencies><DespesasFixasPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/receitas-variaveis" element={<ProtectedRoute><RequiresDependencies><ReceitasVariaveisPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/receitas-fixas" element={<ProtectedRoute><RequiresDependencies><ReceitasFixasPage /></RequiresDependencies></ProtectedRoute>} />
+              <Route path="/contas" element={<ProtectedRoute><ContasPage /></ProtectedRoute>} />
+              <Route path="/categorias" element={<ProtectedRoute><CategoriasPage /></ProtectedRoute>} />
+
+              <Route path="*" element={<ProtectedRoute><div style={{ padding: '24px' }}><h2>404 - Página não encontrada</h2></div></ProtectedRoute>} />
+            </Routes>
+          </ErrorBoundary>
+        )}
+      </QueryErrorResetBoundary>
     </>
   );
 }

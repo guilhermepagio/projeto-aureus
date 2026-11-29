@@ -2,6 +2,7 @@ package com.guilhermepagio.aureus.backend.security;
 
 import java.io.IOException;
 
+import org.slf4j.MDC;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.ResponseCookie;
@@ -79,17 +80,24 @@ public class OAuth2LoginSuccessHandler extends SimpleUrlAuthenticationSuccessHan
 
         final String token = jwtUtil.generateToken(usuario.getId().toString());
 
-        final ResponseCookie cookie = ResponseCookie.from("AUREUS_SESSION", token)
-                .httpOnly(true)
-                .secure(request.isSecure())
-                .sameSite("Lax")
-                .path("/")
-                .maxAge(jwtUtil.getExpiration() / 1000)
-                .build();
+        final ResponseCookie cookie = SessionCookieSupport.createSessionCookie(
+                request, token, jwtUtil.getExpiration());
         response.addHeader(HttpHeaders.SET_COOKIE, cookie.toString());
 
-        log.info("Login OAuth2 concluído: method={} uri={} resultado=sucesso usuarioId={}",
-                method, uri, usuario.getId());
+        final String previousTenantMdc = MDC.get("tenantId");
+        try {
+            if (usuario.getId() != null) {
+                MDC.put("tenantId", usuario.getId().toString());
+            }
+            log.info("Login OAuth2 concluído: method={} uri={} resultado=sucesso usuarioId={}",
+                    method, uri, usuario.getId());
+        } finally {
+            if (previousTenantMdc == null) {
+                MDC.remove("tenantId");
+            } else {
+                MDC.put("tenantId", previousTenantMdc);
+            }
+        }
 
         getRedirectStrategy().sendRedirect(request, response, baseFrontendUrl);
     }

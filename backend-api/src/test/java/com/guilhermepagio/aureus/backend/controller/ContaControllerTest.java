@@ -214,7 +214,9 @@ public class ContaControllerTest {
         when(contaService.excluir(999L)).thenReturn(false);
 
         mockMvc.perform(delete(ApiPaths.V1_CONTAS + "/999"))
-                .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound())
+                .andExpect(jsonPath("$.status").value(404))
+                .andExpect(jsonPath("$.message").value("Conta não encontrada: 999"));
     }
 
     @Test

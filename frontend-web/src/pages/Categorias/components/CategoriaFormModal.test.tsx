@@ -358,4 +358,15 @@ describe('CategoriaFormModal', () => {
     expect(screen.queryByText('Erro antigo')).toBeNull();
     expect(onClose).not.toHaveBeenCalled();
   });
+
+  it('associa o label Descrição ao input de descrição e marca erro inline com role="alert"', () => {
+    render(<CategoriaFormModal isOpen={true} onClose={vi.fn()} categoriaToEdit={null} />);
+
+    const descInput = screen.getByLabelText(/Descrição/i) as HTMLInputElement;
+    expect(descInput.id).toBe('categoria-descricao');
+
+    fireEvent.blur(descInput);
+    const alert = screen.getByRole('alert');
+    expect(alert.textContent).toBe('A descrição é obrigatória.');
+  });
 });

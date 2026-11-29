@@ -119,7 +119,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
     >
       <form onSubmit={handleSubmit} className="space-y-4">
         <div>
-          <label htmlFor="descricao" className="block text-sm font-medium text-gray-700">
+          <label htmlFor="categoria-descricao" className="block text-sm font-medium text-gray-700">
             Descrição *
           </label>
           <input
@@ -145,7 +145,7 @@ const CategoriaFormModal: React.FC<CategoriaFormModalProps> = ({ isOpen, onClose
             placeholder="Ex: Alimentação, Transporte, Salário"
             maxLength={20}
           />
-          {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+          {error && <p role="alert" className="mt-1 text-sm text-red-600">{error}</p>}
         </div>
 
         <div>

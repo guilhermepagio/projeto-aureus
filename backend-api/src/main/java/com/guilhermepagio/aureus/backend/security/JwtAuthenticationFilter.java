@@ -63,7 +63,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
     }
 
     private void authenticateFromCookie(final HttpServletRequest request, final HttpServletResponse response) {
-        final Cookie cookie = request != null ? WebUtils.getCookie(request, "AUREUS_SESSION") : null;
+        final Cookie cookie = request != null ? WebUtils.getCookie(request, SessionCookieSupport.SESSION_COOKIE_NAME) : null;
         if (cookie != null) {
             final String token = cookie.getValue();
             try {
@@ -90,13 +90,7 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                         method, uri, motivo, SecurityLogSupport.resolveExceptionType(e));
 
                 if (response != null && !response.isCommitted()) {
-                    final ResponseCookie clearCookie = ResponseCookie.from("AUREUS_SESSION", "")
-                            .maxAge(0)
-                            .path("/")
-                            .httpOnly(true)
-                            .secure(request != null && request.isSecure())
-                            .sameSite("Lax")
-                            .build();
+                    final ResponseCookie clearCookie = SessionCookieSupport.clearSessionCookie(request);
                     response.addHeader(HttpHeaders.SET_COOKIE, clearCookie.toString());
                 }
             }

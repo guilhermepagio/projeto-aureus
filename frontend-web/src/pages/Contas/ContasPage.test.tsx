@@ -120,7 +120,7 @@ describe('ContasPage', () => {
     const actionBtns = screen.getAllByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtns[0]);
 
-    const editBtn = screen.getByRole('button', { name: 'Editar' });
+    const editBtn = screen.getByRole('menuitem', { name: 'Editar' });
     fireEvent.click(editBtn);
 
     expect(screen.getByRole('dialog')).toBeDefined();
@@ -135,7 +135,7 @@ describe('ContasPage', () => {
     const actionBtns = screen.getAllByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtns[0]);
 
-    const deleteBtn = screen.getByRole('button', { name: 'Excluir' });
+    const deleteBtn = screen.getByRole('menuitem', { name: 'Excluir' });
     fireEvent.click(deleteBtn);
 
     const dialog = screen.getByRole('dialog');
@@ -150,7 +150,7 @@ describe('ContasPage', () => {
     const actionBtns = screen.getAllByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtns[0]);
 
-    const menuDeleteBtn = screen.getByRole('button', { name: 'Excluir' });
+    const menuDeleteBtn = screen.getByRole('menuitem', { name: 'Excluir' });
     fireEvent.click(menuDeleteBtn);
 
     const dialog = screen.getByRole('dialog');

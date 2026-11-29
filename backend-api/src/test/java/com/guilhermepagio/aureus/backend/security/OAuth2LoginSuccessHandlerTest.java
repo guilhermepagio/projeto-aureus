@@ -96,7 +96,9 @@ class OAuth2LoginSuccessHandlerTest {
         final Authentication authentication = new OAuth2AuthenticationToken(
                 principal, principal.getAuthorities(), "google");
 
+        MDC.put("tenantId", "anon");
         handler.onAuthenticationSuccess(dirtyRequest, response, authentication);
+        assertThat(MDC.get("tenantId")).isEqualTo("anon");
 
         assertThat(response.getRedirectedUrl()).isEqualTo("https://app.aureus.com");
         final String setCookie = response.getHeader(HttpHeaders.SET_COOKIE);
@@ -110,6 +112,7 @@ class OAuth2LoginSuccessHandlerTest {
                 .filter(e -> e.getLevel() == Level.INFO)
                 .toList();
         assertThat(infos).hasSize(1);
+        assertThat(infos.get(0).getMDCPropertyMap()).containsEntry("tenantId", "77");
         assertThat(infos.get(0).getFormattedMessage())
                 .contains("method=GET ")
                 .contains("uri=" + ApiPaths.OAUTH2_GOOGLE_CALLBACK + " ")

@@ -185,7 +185,7 @@ describe('ReceitasVariaveisPage', () => {
     const actionBtn = screen.getByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtn);
 
-    const deleteOption = screen.getByRole('button', { name: 'Excluir' });
+    const deleteOption = screen.getByRole('menuitem', { name: 'Excluir' });
     fireEvent.click(deleteOption);
 
     const dialog = screen.getByRole('dialog');
@@ -200,7 +200,7 @@ describe('ReceitasVariaveisPage', () => {
     const actionBtn = screen.getByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtn);
 
-    const deleteOption = screen.getByRole('button', { name: 'Excluir' });
+    const deleteOption = screen.getByRole('menuitem', { name: 'Excluir' });
     fireEvent.click(deleteOption);
 
     const dialog = screen.getByRole('dialog');
@@ -216,7 +216,7 @@ describe('ReceitasVariaveisPage', () => {
     const actionBtn = screen.getByRole('button', { name: 'Ações' });
     fireEvent.click(actionBtn);
 
-    const editOption = screen.getByRole('button', { name: 'Editar' });
+    const editOption = screen.getByRole('menuitem', { name: 'Editar' });
     fireEvent.click(editOption);
 
     expect(screen.getByRole('dialog')).toBeDefined();
