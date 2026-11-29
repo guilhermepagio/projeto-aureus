@@ -749,14 +749,14 @@ So that reenvios após oscilação de rede ou timeout na criação de contas, ca
 **When** o cliente reenvia a requisição,
 **Then** o backend aplica a semântica IETF do `Idempotency-Key`:
 - se o `request_hash` for idêntico e a primeira requisição já tiver concluído, não cria novo registro, consulta o recurso atual (`recurso_id`) do próprio tenant e retorna `200 OK` com seu `ResponseDTO` (ou `404 Not Found` se o recurso tiver sido excluído nesse meio-tempo), emitindo log `INFO` específico de replay sem disparar novo log de criação e sem expor o valor bruto da `Idempotency-Key` nos logs (`OBS-09`);
-- se o `request_hash` divergir do corpo original para a mesma chave composta, rejeita com `422 Unprocessable Entity` (`ApiErrorResponse`) sem criar nem alterar registros;
+- se o `request_hash` divergir do corpo original para a mesma chave composta, rejeita com `422 Unprocessable Content` (`ApiErrorResponse`) sem criar nem alterar registros;
 - se a primeira requisição com a mesma chave composta ainda estiver em processamento concorrente, rejeita a requisição concorrente com `409 Conflict` (`ApiErrorResponse`);
 - se o mesmo valor de `Idempotency-Key` for enviado por outro `usuario_id` ou em outra `rota`, é tratado de forma independente sem colisão nem vazamento entre tenants;
 **And** tanto o TTL de expiração das chaves quanto o intervalo entre execuções da rotina de limpeza ficam parametrizados em `application.yaml` (com suporte a variáveis de ambiente e valor padrão de `24h`, sem constantes fixas no código Java), e a rotina interna do Spring Boot remove automaticamente os registros expirados (`expira_em <= agora`) na inicialização da aplicação (após o Flyway) e periodicamente conforme o intervalo configurado.
 
 **Given** os formulários de criação das 6 entidades no `frontend-web` (`ContaFormModal`, `CategoriaFormModal` e os modais de despesas/receitas fixas e variáveis) e os respectivos hooks `useCreate*` consumindo `apiClient.post`,
 **When** o usuário abre o modal de criação e submete o formulário,
-**Then** o cliente envia `Idempotency-Key` com um UUID gerado no ciclo da submissão, gera um novo UUID ao abrir o formulário, ao alterar qualquer campo, após sucesso (`200`) ou após qualquer resposta HTTP de erro do servidor (`4xx`/`5xx`), e reaproveita o mesmo UUID exclusivamente quando a submissão anterior falhou por erro de rede ou timeout (`408`/falha de `fetch` sem resposta HTTP do servidor) e o usuário clica em Salvar novamente sem ter alterado os dados, sem retentativa automática silenciosa no `apiClient`.
+**Then** o cliente envia `Idempotency-Key` com um UUID gerado no ciclo da submissão, gera um novo UUID ao abrir o formulário, ao alterar qualquer campo, após sucesso (`200`) ou após qualquer resposta HTTP de erro definitivo do servidor (`4xx`/`5xx`, exceto `408`/`409`/`502`/`503`/`504`), e reaproveita o mesmo UUID exclusivamente quando a submissão anterior falhou por erro de transporte ou falha transitória (`408`/`409`/`502`/`503`/`504`/falha de `fetch`) e o usuário clica em Salvar novamente sem ter alterado os dados, sem retentativa automática silenciosa no `apiClient`.
 
 **Escopo, dependências e limites da extensão V1 (`CAP-13`):**
 - **Ordem e dependências:** Depende da conclusão das **Stories 7.6** (`/api/v1`) e **7.7** (observabilidade complementar e logs pós-commit).

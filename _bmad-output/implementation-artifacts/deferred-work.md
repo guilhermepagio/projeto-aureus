@@ -14,16 +14,18 @@ Organizado em 2026-10-14 a partir das decisões de Guilherme no [relatório de t
 
 | Situação dos registros D | Quantidade |
 |---|---:|
-| Resolvido — histórico | 43 |
-| Investigar — segurança | 2 |
+| Resolvido — histórico (inclui entregas Epic 7) | 55 |
+| Investigar — segurança (ativos) | 2 |
 | Descartado por critério | 91 |
-| Manter — segurança | 8 |
+| Manter — segurança (ativos) | 0 |
 | Encerrado — inaplicável | 7 |
 | Consolidado | 11 |
-| Investigar — desempenho | 5 |
-| Planejar — condicional | 1 |
+| Investigar — desempenho (ativos) | 2 |
+| Planejar — condicional (ativos) | 0 |
 | Duplicado — histórico | 22 |
 | **Total de origens D** | **190** |
+
+> Reconciliação de contagem em `2026-11-29`: dos ativos iniciais pós-triagem (`8` manter segurança, `1` planejar condicional e `7` investigações), `12` registros foram concluídos no Épico 7 (`DW-13/14/26/35/36/37/60/176` em `7.1–7.3`, `DW-155`/`DW-161` em `7.4`, e `DW-139`/`DW-147` pós-retrospectiva), restando `4` ativos (`DW-2`, `DW-160`, `DW-117`, `DW-153`).
 
 Os 15 action items A ficam em `sprint-status.yaml`, com vínculos para estes representantes quando aplicável. Não somar registros consolidados como tarefas independentes.
 
@@ -370,22 +372,23 @@ origin: Deferred from: code review (spec-4-3-bloco-analitico-de-categorias.md); 
 location: backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:74
 severity: medium
 reason: Medir leitura integral e agregação da consolidação e escolher SQL/corte por período se o custo justificar. Preservar cálculo de saldo histórico, que usa período anterior à grade.
-status: open
-decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 4, vinculada a A10. Sem implementação.
+status: done
+decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 4, vinculada a A10. Implementação SQL concluída e verificada em 2026-11-29 pós-retrospectiva do Épico 7.
 triage_id: D139
 triage_classification: Pendente confirmado
 triage_report: _bmad-output/planning-artifacts/backlog-triage-2026-10-14.md
 related_records: D162/A10; origens duplicadas: D142, D162, A10
-verification: [backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:74](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:74); [backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:262](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:262).
-next_step: Com as medições 7.5 revisadas, deliberar implementação posterior de A10; comparar qualquer otimização com o oráculo financeiro e preservar saldo pré-grade.
+verification: [backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:53](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/ConsolidacaoService.java:53); [backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/ConsolidacaoAndListQueryIT.java:65](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/ConsolidacaoAndListQueryIT.java:65).
+next_step: Nenhuma pendência; agregação SQL por período e soma histórica pré-grade em PostgreSQL implementadas e verificadas contra oráculo financeiro.
 
-data: 2026-10-25
-historia: 7-5-investigacoes-tecnicas-de-seguranca-e-desempenho
-resultado: investigação; custos e equivalência financeira demonstrados, sem otimização implementada
-evidencia: 7-5-evidencias-investigacoes.md e 7-5-investigation-evidence/measurement.json; consolidações por conta/categoria em três cargas, oráculo independente em centavos, 24 meses e histórico de 2021 preservados; revisão c389e76e518d66099fef384448ec27b7d1800233 e hashes no JSON.
-revisao: Três camadas de revisão concluídas em 2026-10-25; nove patches aplicados e conferidos pelo agente principal; 225 unitários e 72 integrações aprovados, 74 hashes válidos e JSON arquivado preservado na regressão. Limites e evidências no relatório 7.5 e verification.json. Code review adicional de 2026-10-25 sobre e7738c9f2b24ea133fccd8149bcbf47049ec6021, fracionado em três grupos, quatro camadas por grupo, sem achados relevantes.
-pendencias: A10 permanece open: SQL agregado/índices do compromisso original não foram implementados. Necessária decisão de implementação e validação comparável, ou renegociação explícita de escopo; investigação não encerra o compromisso.
-estado_do_registro: open
+data: 2026-11-29
+historia: pos-retro-epico-7-hardening
+resultado: implementação verificada
+evidencia: ConsolidacaoService substituído por agregação nativa em PostgreSQL (`sumValorAgrupadoPorContaAte`, `sumValorAgrupadoPorCategoriaAte`, `sumValorAgrupadoPorContaNoPeriodo`, `sumValorAgrupadoPorCategoriaNoPeriodo` e `sumHistoricoAntesDeMes`) aproveitando índices compostos de tenant e datas sem hidratar entidades de movimentação na JVM; validado por `ConsolidacaoServiceTest` (12 testes) e `ConsolidacaoAndListQueryIT` (`Statistics.getEntityLoadCount() <= 4`, saldo histórico e 24 meses conferidos em centavos).
+revisao: Aplicado em conjunto com V4 (8 índices de FK) e eliminação de N+1 na suíte completa `./scripts/run-unit-tests.sh --with-integration` (286 unitários, 282 Vitest e 96 ITs aprovados).
+pendencias: nenhuma
+estado_do_registro: done
+data_da_resolucao: 2026-11-29
 
 ### DW-147: Verificar se conversão de DTOs provoca consultas N+1
 
@@ -393,22 +396,23 @@ origin: Deferred from: code review of spec-5-1-backend-service-layer-e-dtos-reco
 location: backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/DespesaVariavelService.java:43
 severity: medium
 reason: Contar consultas na conversão DTO antes de adotar JOIN FETCH. LAZY e acesso ao ID não comprovam N+1.
-status: open
-decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 5: contar SQL real nas listagens; DTOs de movimentação acessam descrição/observações de conta/categoria LAZY, não apenas IDs. N+1 ainda não medido. Implementação condicionada aos resultados.
+status: done
+decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 5; N+1 confirmado em 7.5 (21/201/2001 SQL) e eliminado com `@EntityGraph` em 2026-11-29 pós-retrospectiva do Épico 7.
 triage_id: D147
 triage_classification: Necessita esclarecimento ou validação adicional
 triage_report: _bmad-output/planning-artifacts/backlog-triage-2026-10-14.md
 related_records: —
-verification: [backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/DespesaVariavelService.java:43](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/DespesaVariavelService.java:43).
-next_step: Com o N+1 da 7.5 revisado, escolher estratégia futura com medição comparável, preservando todos os campos do DTO e isolamento.
+verification: [backend-api/src/main/java/com/guilhermepagio/aureus/backend/repository/DespesaFixaRepository.java:14](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/main/java/com/guilhermepagio/aureus/backend/repository/DespesaFixaRepository.java:14); [backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/ConsolidacaoAndListQueryIT.java:152](/home/guilhermepagio/developer/workspace/projeto-aureus/backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/ConsolidacaoAndListQueryIT.java:152).
+next_step: Nenhuma pendência; todas as 4 listagens de movimentações carregam conta e categoria em 1 consulta JOIN preservando DTO e isolamento multi-tenant.
 
-data: 2026-10-25
-historia: 7-5-investigacoes-tecnicas-de-seguranca-e-desempenho
-resultado: investigação; N+1 real confirmado na leitura de descrição/observações LAZY
-evidencia: 7-5-evidencias-investigacoes.md e 7-5-investigation-evidence/measurement.json; 10/100/1000 movimentos com pares compartilhados usam 3 SQL e pares distintos usam 21/201/2001; quatro famílias e DTOs completos verificados; revisão c389e76e518d66099fef384448ec27b7d1800233 e hashes no JSON.
-revisao: Três camadas de revisão concluídas em 2026-10-25; nove patches aplicados e conferidos pelo agente principal; 225 unitários e 72 integrações aprovados, 74 hashes válidos e JSON arquivado preservado na regressão. Limites e evidências no relatório 7.5 e verification.json. Code review adicional de 2026-10-25 sobre e7738c9f2b24ea133fccd8149bcbf47049ec6021, fracionado em três grupos, quatro camadas por grupo, sem achados relevantes.
-pendencias: Aprovação e desenho de eventual otimização; JOIN FETCH, paginação, projeção ou batching não foram implementados. Investigação verificada; registro aberto para decisão de encaminhamento, sem implementação autorizada.
-estado_do_registro: open
+data: 2026-11-29
+historia: pos-retro-epico-7-hardening
+resultado: implementação verificada
+evidencia: `@EntityGraph(attributePaths = {"conta", "categoria"})` aplicado em `findAllByOrderByDescricaoAsc()` nos 4 repositórios (`DespesaFixaRepository`, `ReceitaFixaRepository`, `DespesaVariavelRepository`, `ReceitaVariavelRepository`); `ConsolidacaoAndListQueryIT` comprova `Statistics.getPrepareStatementCount() == 1` para cada uma das 4 listagens com pares conta/categoria distintos e `MultiTenancyIT` confirma isolamento por tenant.
+revisao: Aplicado pós-retrospectiva na suíte completa `./scripts/run-unit-tests.sh --with-integration` (286 unitários, 282 Vitest e 96 ITs aprovados).
+pendencias: nenhuma
+estado_do_registro: done
+data_da_resolucao: 2026-11-29
 
 ### DW-153: Medir custo das consultas de validação de propriedade dos relacionamentos
 

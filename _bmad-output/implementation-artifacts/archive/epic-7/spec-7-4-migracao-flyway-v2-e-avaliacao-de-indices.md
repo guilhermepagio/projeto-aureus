@@ -124,3 +124,9 @@ DW-155 e DW-161 encerrados após a revisão do recorte aprovado. A13 permanece a
 
 - Comparar as definições completas das oito FKs, além de sua contagem.
   [IndexMigrationIT.java:335](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/integration/IndexMigrationIT.java#L335)
+
+## Regra operacional pré-deploy e limites do ferramental
+
+- **Ensaio obrigatório antes de deploy em banco real:** ensaiar as migrações Flyway `V2` (e incrementos posteriores como `V4__add_fk_indexes.sql`) em cópia sanitizada do banco real (`aureus-db`) com dados históricos antes de publicar em produção, verificando eventual emissão de `NOTICE` sobre o catálogo da tabela `usuarios`.
+- **Limite do ferramental de evidência:** as medições arquivadas refletem amostra sequencial sintética em contêiner descartável local sem concorrência ou cache frio controlado, não podendo extrapolar latência absoluta de produção.
+- **Regra de parada para loops de revisão:** encerrar ciclos iterativos de revisão após convergência (zero novos achados substantivos ou ao atingir o limite acordado de rodadas), evitando alterações pós-congelamento sem nova validação de hashes e suíte.

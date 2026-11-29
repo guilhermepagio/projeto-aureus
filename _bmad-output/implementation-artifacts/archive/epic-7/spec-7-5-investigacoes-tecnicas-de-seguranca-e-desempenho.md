@@ -155,3 +155,8 @@ Conferidos o SHA do JSON arquivado, 74 fontes, 32 séries e a coerência entre c
 
 - Testa preservação na falha e isolamento de execuções.
   [InvestigationEvidenceTest.java:32](../../backend-api/src/test/java/com/guilhermepagio/aureus/backend/investigation/InvestigationEvidenceTest.java#L32)
+
+## Regra de parada e limites do ferramental de evidência
+
+- **Regra de parada para loops de revisão:** limitar revisões multi-camadas em suítes investigativas à estabilização sem achados substantivos novos (ou no máximo um ciclo de rechecagem pós-patch), preservando exatamente as fontes hashadas após o congelamento da coleta.
+- **Limite do ferramental:** o `StatementInspector`, métricas de alocação síncrona/heap e tempos MockMvc medem comportamento relativo em execução local sequencial com Postgres em contêiner; não substituem perfilhamento sob concorrência, rede/TLS reais nem ensaio Flyway em cópia do banco histórico (`aureus-db`).

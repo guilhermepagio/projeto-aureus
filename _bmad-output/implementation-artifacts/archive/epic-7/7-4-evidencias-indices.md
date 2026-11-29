@@ -2,7 +2,7 @@
 
 Data: 2026-10-24. Escopo: CAP-8, PERF-01–03 e PERF-07–11; DW-155, DW-161 e A13.
 
-Revisão-base: `dc416175d794645372abf9331201868e76ab6a90`, com as alterações locais desta implementação. Os SHA-256 do script, V1 e V2 medidos constam de `sha256_fontes` no [registro da coleta](7-4-index-evidence/measurement.json). Os patches das três camadas de revisão foram aplicados e verificados; a conferência final pelo agente principal está pendente. Este relatório não a substitui.
+Revisão-base: `dc416175d794645372abf9331201868e76ab6a90`, com as alterações locais desta implementação. Os SHA-256 do script, V1 e V2 medidos constam de `sha256_fontes` no [registro da coleta](7-4-index-evidence/measurement.json). Os patches das três camadas de revisão e a conferência final pelo agente principal foram concluídos em 2026-10-24 (conforme registrado ao final deste documento).
 
 ## Ambiente e procedimento histórico da coleta
 
@@ -96,4 +96,4 @@ Em `backend-api/`, com `$env:JAVA_HOME='C:\Program Files\Java\jdk-21'`:
 
 O blob Git da V1 continua `804b92a07f01c2fd9462c854836981ccd224d92c`. O arquivo do checkout Windows e a cópia compilada têm SHA-256 `d3084565f56325b7b22faabb99bd8759dc14a1924203065647c03fa91c8d9369`; o checkout conserva seu CRLF original, e o Git conserva o blob LF original. Nenhuma escrita foi feita na V1. `IndexMigrationIT` compara o checksum efetivamente registrado pelo Flyway antes/depois do upgrade, além de `validate` e reaplicação sem pendências.
 
-A revisão em três camadas e a conferência final dos patches pelo agente principal foram concluídas em 2026-10-24. Os hashes das fontes e os XMLs finais confirmam 219 unitários e 70 integrações aprovados. DW-155 e DW-161 foram encerrados no recorte de implementação/investigação aprovado; A13 permanece aberto pela adição histórica dos índices de FK, ainda condicionada ao perfil real de uso. Nenhuma execução em banco real foi realizada.
+A revisão em três camadas e a conferência final dos patches pelo agente principal foram concluídas em 2026-10-24. Os hashes das fontes e os XMLs finais confirmam 219 unitários e 70 integrações aprovados. DW-155 e DW-161 foram encerrados no recorte de implementação/investigação aprovado; posteriormente, em 2026-11-29, a migração incremental `V4__add_fk_indexes.sql` entregou os 8 índices de FK encerrando o resíduo de A13 (mantendo V2 e esta evidência histórica como referência do experimento original). A execução em banco `aureus-db` real com dados históricos permanece como ensaio pré-deploy recomendado.
