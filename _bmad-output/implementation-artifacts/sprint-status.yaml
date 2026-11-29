@@ -429,8 +429,8 @@ backlog_triage:
     Guilherme.
   active_deferred_counts:
     security_retained: 0
-    security_investigation: 2
-    performance_investigation: 2
+    security_investigation: 0
+    performance_investigation: 0
     performance_conditional_planning: 0
   note: action_items contém apenas compromissos retrospectivos ainda ativos. Os 
     demais estão em action_items_history; detalhes ativos de segurança e 
@@ -461,13 +461,13 @@ backlog_triage:
     plan_conditionally: [DW-161]
     investigate: [DW-2, DW-160, DW-117, DW-139, DW-147, DW-153, DW-155]
     consolidated: {DW-38: DW-160}
-    discarded: [DW-63, DW-27, DW-28, DW-92]
+    discarded: [DW-63, DW-27, DW-28, DW-92, DW-2, DW-160, DW-117, DW-153]
     lower_priority_investigation: [DW-153]
     action_item_links: {A10: [DW-139], A13: [DW-155, DW-161]}
     story_completion_rule: Atualizar os DW e action items declarados com 
       data/evidência após testes e revisão, antes de marcar a história done; não
       encerrar escopo parcial nem tratar investigação como implementação.
-    execution_status: resolved-except-product-decisions
+    execution_status: resolved-and-remaining-discarded
   branch_policy:
     housekeeping_branch: planning/organizacao-backlog
     next_planning_branch: planning/epico-7

@@ -15,17 +15,17 @@ Organizado em 2026-10-14 a partir das decisões de Guilherme no [relatório de t
 | Situação dos registros D | Quantidade |
 |---|---:|
 | Resolvido — histórico (inclui entregas Epic 7) | 55 |
-| Investigar — segurança (ativos) | 2 |
-| Descartado por critério | 91 |
+| Investigar — segurança (ativos) | 0 |
+| Descartado por critério | 95 |
 | Manter — segurança (ativos) | 0 |
 | Encerrado — inaplicável | 7 |
 | Consolidado | 11 |
-| Investigar — desempenho (ativos) | 2 |
+| Investigar — desempenho (ativos) | 0 |
 | Planejar — condicional (ativos) | 0 |
 | Duplicado — histórico | 22 |
 | **Total de origens D** | **190** |
 
-> Reconciliação de contagem em `2026-11-29`: dos ativos iniciais pós-triagem (`8` manter segurança, `1` planejar condicional e `7` investigações), `12` registros foram concluídos no Épico 7 (`DW-13/14/26/35/36/37/60/176` em `7.1–7.3`, `DW-155`/`DW-161` em `7.4`, e `DW-139`/`DW-147` pós-retrospectiva), restando `4` ativos (`DW-2`, `DW-160`, `DW-117`, `DW-153`).
+> Reconciliação de contagem em `2026-11-29`: dos ativos iniciais pós-triagem (`8` manter segurança, `1` planejar condicional e `7` investigações), `12` registros foram concluídos no Épico 7 (`DW-13/14/26/35/36/37/60/176` em `7.1–7.3`, `DW-155`/`DW-161` em `7.4`, e `DW-139`/`DW-147` pós-retrospectiva) e os `4` restantes (`DW-2`, `DW-160`, `DW-117`, `DW-153`) foram descartados em `2026-11-29` por decisão explícita de Guilherme ao encerrar os débitos técnicos da retrospectiva (`c157778`), restando `0` registros ativos.
 
 Os 15 action items A ficam em `sprint-status.yaml`, com vínculos para estes representantes quando aplicável. Não somar registros consolidados como tarefas independentes.
 
@@ -298,8 +298,8 @@ origin: Registros iniciais sem seção; triage D002
 location: _bmad-output/planning-artifacts/decisions/2026-08-13-autenticacao-v1.md:15
 severity: medium
 reason: Decidir necessidade de revogação/renovação de sessão. Investigar risco/contrato; não exigir entidade refresh token como solução automática.
-status: open
-decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 3, restrita à revogação de sessão; renovação automática não aprovada. Sem implementação.
+status: discarded
+decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 3, restrita à revogação de sessão; renovação automática não aprovada. Sem implementação. | 2026-11-29 Descartado por decisão de Guilherme pós-retrospectiva do Épico 7 (não é problema para a V1; sem implementação).
 triage_id: D002
 triage_classification: Necessita esclarecimento ou validação adicional
 triage_report: _bmad-output/planning-artifacts/backlog-triage-2026-10-14.md
@@ -312,8 +312,8 @@ historia: 7-5-investigacoes-tecnicas-de-seguranca-e-desempenho
 resultado: investigação; replay após logout demonstrado, sem correção de produção
 evidencia: 7-5-evidencias-investigacoes.md e 7-5-investigation-evidence/measurement.json; SecurityInvestigationIT verifica logout com CSRF, replay 200, expiração 401 e pedido não entregue; revisão c389e76e518d66099fef384448ec27b7d1800233 e hashes das fontes no JSON.
 revisao: Três camadas de revisão concluídas em 2026-10-25; nove patches aplicados e conferidos pelo agente principal; 225 unitários e 72 integrações aprovados, 74 hashes válidos e JSON arquivado preservado na regressão. Limites e evidências no relatório 7.5 e verification.json. Code review adicional de 2026-10-25 sobre e7738c9f2b24ea133fccd8149bcbf47049ec6021, fracionado em três grupos, quatro camadas por grupo, sem achados relevantes.
-pendencias: Decisão explícita de produto sobre janela residual e requisito de revogação; alternativas/custos comparados qualitativamente, sem renovação automática ou solução imposta.
-estado_do_registro: open
+pendencias: nenhuma (descartado por decisão de Guilherme em 2026-11-29)
+estado_do_registro: discarded
 
 ### DW-160: Validar isolamento quando o contexto de tenant está ausente
 
@@ -323,8 +323,8 @@ source_spec: _bmad-output/implementation-artifacts/archive/epic-5/spec-5-2-trata
 source_spec_original: _bmad-output/implementation-artifacts/spec-5-2-tratamento-global-erros-validacao-tenant-e-indices.md
 severity: medium
 reason: Investigar acesso/persistência sem contexto e requisitos de bootstrap antes de trocar fallback public. Risco de isolamento ainda não demonstrado.
-status: open
-decision: 2026-10-14 Grupo 2 — Investigação aprovada, incluindo DW-38; confirmar isolamento sem contexto e bootstrap antes de decidir alteração.
+status: discarded
+decision: 2026-10-14 Grupo 2 — Investigação aprovada, incluindo DW-38; confirmar isolamento sem contexto e bootstrap antes de decidir alteração. | 2026-11-29 Descartado por decisão de Guilherme pós-retrospectiva do Épico 7 (não é problema para a V1; sem implementação).
 triage_id: D160
 triage_classification: Necessita esclarecimento ou validação adicional
 triage_report: _bmad-output/planning-artifacts/backlog-triage-2026-10-14.md
@@ -337,8 +337,8 @@ historia: 7-5-investigacoes-tecnicas-de-seguranca-e-desempenho
 resultado: investigação; fallback e sessões caracterizados sem alterar resolver/configuração
 evidencia: 7-5-evidencias-investigacoes.md e 7-5-investigation-evidence/measurement.json; SecurityInvestigationIT cobre nulo/vazio/branco, ID/HQL/nativo/escrita, sessões existentes/novas, Flyway/JPA e OAuth sintético; revisão c389e76e518d66099fef384448ec27b7d1800233 e hashes no JSON.
 revisao: Três camadas de revisão concluídas em 2026-10-25; nove patches aplicados e conferidos pelo agente principal; 225 unitários e 72 integrações aprovados, 74 hashes válidos e JSON arquivado preservado na regressão. Limites e evidências no relatório 7.5 e verification.json. Code review adicional de 2026-10-25 sobre e7738c9f2b24ea133fccd8149bcbf47049ec6021, fracionado em três grupos, quatro camadas por grupo, sem achados relevantes.
-pendencias: Escrita interna sem contexto recebe public; nenhuma leitura financeira de A demonstrada pelo fallback e HTTP anônimo permanece 401. Decidir o limite financeiro apropriado antes de trocar o fallback ou o ciclo de vida do resolver.
-estado_do_registro: open
+pendencias: nenhuma (descartado por decisão de Guilherme em 2026-11-29)
+estado_do_registro: discarded
 
 ## Investigações aprovadas — desempenho
 
@@ -349,8 +349,8 @@ location: backend-api/src/main/java/com/guilhermepagio/aureus/backend/service/De
 source_spec: /home/guilhermepagio/developer/workspace/projeto-aureus/_bmad-output/implementation-artifacts/archive/epic-3/spec-3-2-lancamentos-variaveis-e-parcelados-com-arredondamento-de-centavos.md
 severity: medium
 reason: Consolidar paginação de Contas, Categorias e movimentações. Listas sem limite confirmadas; necessidade depende do volume/latência. Seletores não podem perder opções ao paginar.
-status: open
-decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 5: medir volume, tamanho de resposta e latência para decidir paginação, preservando acesso completo dos seletores. Implementação condicionada aos resultados.
+status: discarded
+decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 5: medir volume, tamanho de resposta e latência para decidir paginação, preservando acesso completo dos seletores. Implementação condicionada aos resultados. | 2026-11-29 Descartado por decisão de Guilherme pós-retrospectiva do Épico 7 (não é problema para a V1; sem implementação).
 triage_id: D117
 triage_classification: Pendente confirmado
 triage_report: _bmad-output/planning-artifacts/backlog-triage-2026-10-14.md
@@ -363,8 +363,8 @@ historia: 7-5-investigacoes-tecnicas-de-seguranca-e-desempenho
 resultado: investigação; seis listagens serializadas e cardinalidade dos seletores verificadas
 evidencia: 7-5-evidencias-investigacoes.md e 7-5-investigation-evidence/measurement.json; PerformanceInvestigationIT mede 100/1000/10000 movimentos por família e 10/100/1000 referências por tenant, com bytes/tempo/SQL/alocação; revisão c389e76e518d66099fef384448ec27b7d1800233 e hashes no JSON.
 revisao: Três camadas de revisão concluídas em 2026-10-25; nove patches aplicados e conferidos pelo agente principal; 225 unitários e 72 integrações aprovados, 74 hashes válidos e JSON arquivado preservado na regressão. Limites e evidências no relatório 7.5 e verification.json. Code review adicional de 2026-10-25 sobre e7738c9f2b24ea133fccd8149bcbf47049ec6021, fracionado em três grupos, quatro camadas por grupo, sem achados relevantes.
-pendencias: Decisão de implementação futura para movimentações volumosas; nenhum truncamento, paginação ou mudança de seletores implementado. Investigação verificada; registro aberto para decisão de encaminhamento, sem implementação autorizada.
-estado_do_registro: open
+pendencias: nenhuma (descartado por decisão de Guilherme em 2026-11-29)
+estado_do_registro: discarded
 
 ### DW-139: Medir e avaliar custo da consolidação sem perder saldo histórico
 
@@ -422,8 +422,8 @@ source_spec: _bmad-output/implementation-artifacts/archive/epic-5/spec-5-2-trata
 source_spec_original: _bmad-output/implementation-artifacts/spec-5-2-tratamento-global-erros-validacao-tenant-e-indices.md
 severity: medium
 reason: Medir custo das duas consultas de validação de relacionamento; reduzir roundtrips preservando propriedade do tenant e respostas 403/404.
-status: open
-decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 5 com prioridade menor: medir custo da consulta de proprietário seguida da entidade, preservando checagem de tenant e contratos 403/404. Implementação condicionada aos resultados.
+status: discarded
+decision: 2026-10-14 Investigação aprovada por Guilherme no grupo 5 com prioridade menor: medir custo da consulta de proprietário seguida da entidade, preservando checagem de tenant e contratos 403/404. Implementação condicionada aos resultados. | 2026-11-29 Descartado por decisão de Guilherme pós-retrospectiva do Épico 7 (não é problema para a V1; sem implementação).
 triage_id: D153
 triage_classification: Pendente confirmado
 triage_report: _bmad-output/planning-artifacts/backlog-triage-2026-10-14.md
@@ -436,8 +436,8 @@ historia: 7-5-investigacoes-tecnicas-de-seguranca-e-desempenho
 resultado: investigação; consulta de proprietário seguida de entidade medida separadamente e contra criação revertida
 evidencia: 7-5-evidencias-investigacoes.md e 7-5-investigation-evidence/measurement.json; PerformanceInvestigationIT mede quatro SELECTs de validação para conta/categoria, criação revertida com cinco statements e razão de medianas, sem COMMIT durável; 403/404 sem mutação; revisão c389e76e518d66099fef384448ec27b7d1800233 e hashes no JSON.
 revisao: Três camadas de revisão concluídas em 2026-10-25; nove patches aplicados e conferidos pelo agente principal; 225 unitários e 72 integrações aprovados, 74 hashes válidos e JSON arquivado preservado na regressão. Limites e evidências no relatório 7.5 e verification.json. Code review adicional de 2026-10-25 sobre e7738c9f2b24ea133fccd8149bcbf47049ec6021, fracionado em três grupos, quatro camadas por grupo, sem achados relevantes.
-pendencias: Decisão de eventual redução de consultas preservando checagem global do proprietário e isolamento; prioridade menor mantida. Investigação verificada; registro aberto para decisão de encaminhamento, sem implementação autorizada.
-estado_do_registro: open
+pendencias: nenhuma (descartado por decisão de Guilherme em 2026-11-29)
+estado_do_registro: discarded
 
 ### DW-155: Avaliar índices de FKs e de usuário em contas/categorias
 
@@ -1266,29 +1266,42 @@ Todas as decisões abaixo foram aprovadas por Guilherme nos grupos 1 a 6. Não h
 
 ## Deferred from: code review of spec-7-6-migracao-direta-rotas-api-e-auth-para-v1.md (2026-11-15)
 
-- Unificar helpers duplicados de expiração/emissão do cookie `AUREUS_SESSION` entre `AuthController`, `JwtAuthenticationFilter` e `OAuth2LoginSuccessHandler`, bem como a resolução de `method`/`uri` restante entre `AuthController` e `OAuth2LoginSuccessHandler` (`JwtAuthenticationFilter` já adotou `SecurityLogSupport` na Story 7.7) [backend-api/src/main/java/com/guilhermepagio/aureus/backend/controller/AuthController.java:107-127] — deferred, pre-existing
-- Substituir mock `'[]'` do `fetch` padrão em `App.test.tsx` por payload de `/api/v1/auth/me` para evitar `subjectId` indefinido em background nos 3 primeiros testes [frontend-web/src/App.test.tsx:70-75] — deferred, pre-existing
+- Unificar helpers duplicados de expiração/emissão do cookie `AUREUS_SESSION` entre `AuthController`, `JwtAuthenticationFilter` e `OAuth2LoginSuccessHandler`, bem como a resolução de `method`/`uri` restante entre `AuthController` e `OAuth2LoginSuccessHandler` — **resolved in `0139f73` / `c157778` (`SecurityLogSupport` + `SessionCookieSupport`)**
+- Substituir mock `'[]'` do `fetch` padrão em `App.test.tsx` por payload de `/api/v1/auth/me` para evitar `subjectId` indefinido em background nos 3 primeiros testes [frontend-web/src/App.test.tsx:70-75] — **resolved in `c157778`**
 
 
 ## Deferred from: code review of spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md (2026-11-26)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md`
   summary: Adotar `SecurityLogSupport` em `OAuth2LoginSuccessHandler`, `AuthController` e `GlobalExceptionHandler` para sanitização uniforme de `method`, `uri` e `excecao`.
-  evidence: Preexistente fora do recorte da Story 7.7 (cujo contrato proíbe alterar fluxo de sucesso OAuth2 e formatos externos de erro); `OAuth2LoginSuccessHandler:74-81`, `AuthController:117-127` e `GlobalExceptionHandler:39-61` mantêm helpers inline sem remoção de CRLF/parâmetros de matriz.
+  status: resolved (`0139f73`)
+  evidence: Preexistente fora do recorte da Story 7.7 (cujo contrato proíbe alterar fluxo de sucesso OAuth2 e formatos externos de erro); corrigido em `0139f73`.
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit.md`
   summary: Atualizar `MDC[tenantId]` para o `usuarioId` autenticado no log `INFO` de `OAuth2LoginSuccessHandler` (`OAuth2LoginSuccessHandler:80-81`) após o isolamento do callback OAuth2 em `JwtAuthenticationFilter`.
-  evidence: Na revisão de 2026-11-27, o `Set-Cookie` duplicado e o `tenantId` alheio em falhas OAuth2 foram resolvidos em `JwtAuthenticationFilter` (isolando `/login/oauth2/code/**` da leitura/expiração de `AUREUS_SESSION`); permanece apenas o ajuste opcional em `OAuth2LoginSuccessHandler:80-81` (fora do recorte da Story 7.7 por regra `Ask First` sobre o fluxo de sucesso OAuth2), onde o `INFO` de sucesso ainda exibe `tenant:anon` no prefixo do `MDC` embora já registre `usuarioId={}`.
+  status: resolved (`c157778`)
+  evidence: Resolvido em `c157778` (`OAuth2LoginSuccessHandler` popula `MDC[tenantId]` temporariamente durante o `log.info` de sucesso e restaura o valor prévio em `finally`, coberto por `OAuth2LoginSuccessHandlerTest` e `SecurityIT`).
 
 
 ## Deferred from: code review of spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md (2026-11-28)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md`
   summary: Exibir banner inline de erro de servidor (`role="alert"`) em `ContaFormModal` quando falhar a criação/atualização (`POST`/`PUT`), alinhando-o a `CategoriaFormModal`, `MovimentacaoFixaFormModal` e `MovimentacaoVariavelFormModal`.
-  evidence: Preexistente fora do recorte da Story 7.8 (`frontend-web/src/pages/Contas/components/ContaFormModal.tsx:48-103`, `onError` em `68-92`, não renderizava erro de submissão do servidor antes da Story 7.8, delegando o feedback visual apenas ao `toast.error` em `frontend-web/src/hooks/useContas.ts:55-57` e `69-71`, enquanto `CategoriaFormModal.tsx` e os modais de movimentação já renderizavam erro inline).
+  status: discarded (`2026-11-29` — mantido apenas `toast.error` em `useContas.ts` por decisão de Guilherme ao fechar débitos técnicos sem alterar fluxo de UI)
+  evidence: Preexistente fora do recorte da Story 7.8 (`frontend-web/src/pages/Contas/components/ContaFormModal.tsx`).
 
 
 ## Deferred from: code review of spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md (2026-11-29)
 
 - source_spec: `_bmad-output/implementation-artifacts/spec-7-8-idempotencia-nos-posts-financeiros-com-idempotency-key.md`
   summary: Corrigir a associação entre `<label htmlFor="descricao">` e `<input id="categoria-descricao">` e adicionar `role="alert"` na mensagem de erro inline em `CategoriaFormModal`.
-  evidence: Preexistente fora do recorte da Story 7.8 em `frontend-web/src/pages/Categorias/components/CategoriaFormModal.tsx:117-141` (`<label htmlFor="descricao">` na L117 diverge de `<input id="categoria-descricao">` na L122 e o `<p>` de erro na L141 não possui `role="alert"`), mantido diferido em conjunto com o banner inline de `ContaFormModal`.
+  status: resolved (`c157778`)
+  evidence: Corrigido `htmlFor="categoria-descricao"` e `role="alert"` em `CategoriaFormModal.tsx`, coberto em `CategoriaFormModal.test.tsx`.
+
+
+## Resolvidos pós-retrospectiva do Épico 7 (2026-11-29 — `c157778`)
+
+- Unificação de controllers CRUD (`AbstractIdempotentCrudController`) e padronização de `404` JSON estruturado via `ResourceNotFoundException` na exclusão dos 6 recursos (`ContaController` e demais controllers CRUD + assertions `404` nos 6 testes unitários).
+- Abstração comum de parcelamento em `MovimentacaoParcelada` implementada por `DespesaVariavel` e `ReceitaVariavel`, eliminando duplicação de cálculo e `preencherDataFim` nos serviços.
+- Unificação dos 6 modais duplicados `DeleteConfirmModal` em `frontend-web/src/components/ui/DeleteConfirmModal.tsx` (com `DeleteConfirmModal.test.tsx`).
+- WAI-ARIA (`aria-haspopup`, `aria-expanded`, `aria-controls`, `role="menu"`, `role="menuitem"`, navegação por setas e `Escape`) em `ActionMenu.tsx` e `ActionMenu.test.tsx`.
+- Integração de `ErrorBoundary` com `QueryErrorResetBoundary` e `queryClient.resetQueries()` em `App.tsx`, coberta em `ErrorBoundary.test.tsx` e `App.test.tsx`.
