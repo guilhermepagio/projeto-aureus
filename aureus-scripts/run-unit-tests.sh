@@ -31,13 +31,13 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-BACKEND_DIR="${PROJECT_ROOT}/backend-api"
-FRONTEND_DIR="${PROJECT_ROOT}/frontend-web"
+BACKEND_DIR="${PROJECT_ROOT}/aureus-backend-api"
+FRONTEND_DIR="${PROJECT_ROOT}/aureus-frontend-web"
 
 # Exibe o menu de ajuda
 show_help() {
   cat << EOF
-${BOLD}Uso:${NC} ./scripts/run-unit-tests.sh [OPÇÕES]
+${BOLD}Uso:${NC} ./aureus-scripts/run-unit-tests.sh [OPÇÕES]
 
 ${BOLD}Descrição:${NC}
   Script unificado de execução de testes locais para o projeto Aureus.
@@ -57,8 +57,8 @@ ${BOLD}Fluxo padrão (sem parâmetros):${NC}
     4. Frontend: Checagem de tipos TypeScript e Build (npm run build)
 
 ${BOLD}Exemplos:${NC}
-  ./scripts/run-unit-tests.sh                    # Validação rápida de rotina
-  ./scripts/run-unit-tests.sh --with-integration # Validação completa pré-PR (com Testcontainers)
+  ./aureus-scripts/run-unit-tests.sh                    # Validação rápida de rotina
+  ./aureus-scripts/run-unit-tests.sh --with-integration # Validação completa pré-PR (com Testcontainers)
 EOF
 }
 

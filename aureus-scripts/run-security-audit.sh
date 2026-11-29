@@ -36,8 +36,8 @@ fi
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 PROJECT_ROOT="$(cd "${SCRIPT_DIR}/.." && pwd)"
 
-BACKEND_DIR="${PROJECT_ROOT}/backend-api"
-FRONTEND_DIR="${PROJECT_ROOT}/frontend-web"
+BACKEND_DIR="${PROJECT_ROOT}/aureus-backend-api"
+FRONTEND_DIR="${PROJECT_ROOT}/aureus-frontend-web"
 
 # Configurações padrão
 AUDIT_BACKEND=true
@@ -46,7 +46,7 @@ SKIP_NVD_UPDATE=false
 
 show_help() {
   cat << EOF
-${BOLD}Uso:${NC} ./scripts/run-security-audit.sh [OPÇÕES]
+${BOLD}Uso:${NC} ./aureus-scripts/run-security-audit.sh [OPÇÕES]
 
 ${BOLD}Descrição:${NC}
   Audita vulnerabilidades e falhas de segurança (CVEs) nas dependências do projeto Aureus.
@@ -64,9 +64,9 @@ ${BOLD}Variáveis de Ambiente Recomendadas:${NC}
                          Sem a chave, a NIST limita requisições drasticamente, tornando o primeiro download do feed lento.
 
 ${BOLD}Exemplos:${NC}
-  ./scripts/security-audit.sh                   # Auditoria completa (Frontend + Backend)
-  ./scripts/security-audit.sh --frontend-only   # Auditoria rápida apenas do npm
-  NVD_API_KEY=xxx ./scripts/security-audit.sh   # Auditoria backend com velocidade máxima de API
+  ./aureus-scripts/run-security-audit.sh                   # Auditoria completa (Frontend + Backend)
+  ./aureus-scripts/run-security-audit.sh --frontend-only   # Auditoria rápida apenas do npm
+  NVD_API_KEY=xxx ./aureus-scripts/run-security-audit.sh   # Auditoria backend com velocidade máxima de API
 
 EOF
 }
