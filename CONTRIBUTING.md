@@ -7,6 +7,16 @@ O Aureus é um projeto de portfólio pessoal, sem fins comerciais no momento, de
 - `_bmad-output/` centraliza a documentação viva, planejamento, requisitos e artefatos de trabalho do BMad.
 - `aureus-docs/architecture/testing.md` formaliza a arquitetura canônica de testes automatizados, matriz de cobertura e decisões de engenharia de qualidade.
 
+## BMad Method
+
+O projeto utiliza o **BMad Method** na versão **`6.12.4`**. Para reproduzir a mesma versão em outro ambiente, instale com a tag fixada:
+
+```bash
+npx bmad-method@6.12.4 install
+```
+
+As configurações compartilhadas ficam versionadas em `_bmad/config.toml` e `_bmad/custom/`, enquanto preferências pessoais (`*.user.toml`), módulos reinstaláveis e pastas de skills das ferramentas permanecem ignorados no Git.
+
 ## Validação local contínua (Pré-PR)
 
 Antes de abrir um Pull Request para a branch `main`, execute sempre a validação contínua local para garantir que os testes unitários, linter, tipagem e build estejam 100% íntegros:
