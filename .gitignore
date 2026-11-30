@@ -1,7 +1,11 @@
 # ─────────────────────────────────────────────────────────────────
-# BMad Method — framework reinstalável (equivalente a node_modules)
+# BMad Method — framework reinstalável; configs compartilhadas no Git
 # ─────────────────────────────────────────────────────────────────
-_bmad/
+_bmad/*
+!_bmad/config.toml
+!_bmad/custom/
+_bmad/custom/*.user.toml
+_bmad/custom/**/*.user.toml
 .agent/
 .agents/
 .claude/
