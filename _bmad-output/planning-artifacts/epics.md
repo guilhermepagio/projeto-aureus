@@ -91,10 +91,12 @@ UX-DR10: Desenvolver Componente Empty State visual (ícone esmaecido + texto sec
 UX-DR11: Adicionar componente Global Filter Toggle na header das listas (alternar entre mês atual e visão total).
 UX-DR12: Criar visualização de Calculation Preview assíncrona exibida dentro dos formulários de movimentação parcelada.
 UX-DR13: Adicionar Notificações em Toast para confirmar ações concluídas e erros não contornáveis.
-UX-DR14: Garantir capacidade de interação via Swipe para mudar o mês visualizado na Consolidação Mobile.
-UX-DR15: Adicionar transição com Skeleton Loaders no lugar de spinners bloqueantes globais durante o fetch.
+UX-DR14: ~~Garantir capacidade de interação via Swipe para mudar o mês visualizado na Consolidação Mobile.~~ *(Substituído por decisão explícita de 2026-11-29: navegação estritamente por botões para evitar conflito com gestos nativos do navegador).*
+UX-DR15: Adicionar transição com Skeleton Loaders no lugar de textos simples/spinners bloqueantes durante o fetch *(pendente no código atual — absorvido no Epic 8).*
 UX-DR16: Implementar confirmação através de janela interativa explícita para prevenir perda de dados em deleções.
 UX-DR17: Utilizar atributos ARIA (grid, row, gridcell) obrigatórios na matriz 24-meses para Screen Readers.
+UX-DR18: Experiência Mobile (`< 768px` / `md`) com zero scroll horizontal em todas as telas: Consolidação exibindo 1 mês por vez via botões e listagens CRUD em layout de cards.
+UX-DR19: Landing Page interativa em `aureus.guilhermepagio.com.br` (`.com` redirecionando para `.com.br`) com demonstração sem login e CTA para o app em `aureus.guilhermepagio.dev`.
 
 ### FR Coverage Map
 
@@ -158,6 +160,17 @@ FR52: Epic 7 - Versionamento Direto da API de Negócio e Sessão (`/api/v1`) Pre
 FR53: Epic 7 - Observabilidade Complementar (Cobertura de Rejeições CSRF 403 e Falha OAuth, Correlação MDC Pré-CsrfFilter e Emissão de Sucesso Operacional Pós-Commit)
 FR54: Epic 7 - Idempotência nos 6 POSTs de Negócio em `/api/v1` com `Idempotency-Key` Isolada por Tenant e Ciclo de Chave no Frontend
 
+FR55: Epic 8 - Shell, Login, Toolbars, Pickers e Modais Responsivos (`< 768px`) com Zero Scroll Horizontal
+FR56: Epic 8 - Visão Mobile em Cards para as 6 Telas de CRUD (`Contas`, `Categorias`, `Despesas` e `Receitas`)
+FR57: Epic 8 - Consolidação Mobile 1 Mês por Vez com Navegação por Botões (sem Swipe e sem Scroll Horizontal)
+FR58: Epic 8 - Loading Skeletons Estruturais em Substituição aos Textos `"Carregando..."` (`UX-DR15`)
+FR59: Epic 9 - Ambiente E2E Reproduzível com Docker Compose, Mock OIDC e Isolamento de Dados
+FR60: Epic 9 - Suíte Playwright Ponta a Ponta (Desktop e Mobile) Cobrindo Fluxos Financeiros, Multi-Viewport e Zero Overflow
+FR61: Epic 10 - Landing Page Interativa (`aureus.guilhermepagio.com` -> `.com.br`) Apresentando a Ideia e Virtudes do Aureus com Ponte para `.dev`
+FR62: Epic 11 - Quality Gates Bloqueantes em Pull Requests no GitHub Actions (Backend Unit/IT, Frontend Lint/Vitest/Build, Playwright E2E e Auditoria)
+FR63: Epic 12 - Containerização de Produção (`Dockerfile` Multi-Stage + `docker-compose.prod.yml` para KVM1 com Limites de Memória e Proxy TLS)
+FR64: Epic 12 - Deploy Contínuo (CD) via GitHub Actions para Vercel (Landing `.com.br` + App `.dev`) e Hostinger KVM1 (API `/api` + Postgres)
+
 ## Epic List
 
 * **Epic 1: Autenticação e Navegação Segura (Auth & Shell)** — Permitir que o usuário acesse o sistema de forma segura via Google e que seus dados fiquem completamente isolados por usuário, fornecendo a casca visual e navegação principal (Pill Nav Desktop e Bottom Nav Mobile).
@@ -167,6 +180,11 @@ FR54: Epic 7 - Idempotência nos 6 POSTs de Negócio em `/api/v1` com `Idempoten
 * **Epic 5: Saneamento Arquitetural e Resolução de Débitos Técnicos (Hardening)** — Resolução definitiva dos débitos técnicos acumulados: Service Layer e DTOs Records no backend, `@RestControllerAdvice` global, validação de propriedade multi-tenant em relacionamentos, índices de banco, cliente HTTP centralizado no frontend e abstração compartilhada de formulários (DRY).
 * **Epic 6: Testes Automatizados e Qualidade Contínua (Testing Strategy)** — Suíte robusta de testes em 3 camadas sobre a base saneada (Unitários Backend com JUnit 5/Mockito, Integração com Testcontainers e Failsafe, e Componentes Frontend com Vitest), complementada por pipeline unificado e documentação canônica.
 * **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho, instrumentação de observabilidade e preparação técnica V1: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, investigações técnicas reproduzíveis de sessão e banco de dados, e extensão V1 em sequência (`7.6 → 7.7 → 7.8`): corte direto para `/api/v1` preservando OAuth2, observabilidade complementar (CSRF 403, falha OAuth, `MDC` pré-`CsrfFilter` e emissão de sucesso operacional apenas após commit transacional) e idempotência nos 6 `POST`s de negócio com `Idempotency-Key` e ciclo de chave no frontend.
+* **Epic 8: Responsividade Mobile Completa e Loading Skeletons** — Tornar toda a V1 utilizável no celular (`< 768px`) com zero scroll horizontal: adaptação de shell/login/modais/pickers, transformação das 6 listagens CRUD em cards mobile, Consolidação exibindo 1 mês por vez via botões (preservando a grade de 24 meses em tablet/desktop) e implementação dos Loading Skeletons (`UX-DR15`).
+* **Epic 9: Testes E2E com Playwright (Desktop e Mobile)** — Viabilizar validação ponta a ponta determinística em navegador real via Docker Compose + Mock OIDC (sem depender do Google OAuth real), cobrindo todos os fluxos críticos, cálculos, idempotência e contratos visuais/anti-overflow em desktop e mobile.
+* **Epic 10: Landing Page Interativa (`aureus.guilhermepagio.com` / `.com.br`)** — Página de apresentação para defender a proposta e as virtudes do Aureus (horizonte de 24 meses, controle real de parcelas e rigor técnico AI-First) com demonstração interativa sem login na própria página e chamada para aprofundar no app em `aureus.guilhermepagio.dev`.
+* **Epic 11: CI Quality Gates em Pull Requests (GitHub Actions)** — Automação de integração contínua bloqueando PRs para a `main` caso critérios objetivos não sejam atendidos: testes unitários e Testcontainers no backend, lint/Vitest/build no frontend, suíte Playwright (desktop e mobile) e auditoria de segurança.
+* **Epic 12: CD & Produção (Hostinger KVM1 + Vercel)** — Empacotamento da API e Postgres via Dockerfile/Docker Compose na Hostinger KVM1 com proxy TLS e limites de memória ajustados, deploy contínuo via GitHub Actions para Vercel (Landing `.com.br` + App `.dev`) e KVM1 (`/api`), resolvendo rewrite/roteamento de `/api` e `/login/oauth2/code/*` para cookies `HttpOnly` e OAuth2 em HTTPS.
 
 ---
 
@@ -762,4 +780,225 @@ So that reenvios após oscilação de rede ou timeout na criação de contas, ca
 - **Ordem e dependências:** Depende da conclusão das **Stories 7.6** (`/api/v1`) e **7.7** (observabilidade complementar e logs pós-commit).
 - **Escopo rastreado:** `CAP-13`, `OBS-09` | **DW vinculados:** `nenhum` | **Action items:** `nenhum`
 - Atualizar todos os testes existentes de controller/integração no backend e Vitest no frontend que exercitam os 6 `POST`s de negócio para incluir o cabeçalho `Idempotency-Key`, além da suíte dedicada cobrindo primeira execução, replay `200`, replay após exclusão `404`, payload divergente `422`, concorrência `409`, ausência/UUID inválido `400`, isolamento multi-tenant, expiração/limpeza de 24h e ciclo de chave no frontend.
+
+---
+
+## Epic 8: Responsividade Mobile Completa e Loading Skeletons
+
+Tornar toda a V1 funcional e confortável em telas de celular (`< 768px`, abaixo do breakpoint `md` do Tailwind), garantindo **zero scroll horizontal** e **zero navegação por gestos de swipe** (uso exclusivo de botões para não conflitar com gestos nativos do navegador), preservando intactas as tabelas e a grade de 24 meses em tablets (`>= 768px`) e desktops, e elevando a percepção de fluidez com Loading Skeletons (`UX-DR15`).
+
+### Story 8.1: Shell, Login, Toolbars, Pickers e Modais Responsivos (`< 768px`)
+
+As a Usuário acessando o Aureus pelo celular,
+I want que a navegação, login, cabeçalho, modais de formulário, seletores de data/mês e menus funcionem dentro da largura da tela sem cortes nem barra de rolagem horizontal,
+So that toda operação básica (entrar, navegar pelas 5 abas, abrir Contas/Categorias, preencher formulários e sair) seja ergonômica em telas estreitas.
+
+**Acceptance Criteria:**
+
+**Given** que o usuário acessa o aplicativo em viewport mobile (`< 768px`, ex.: `390x844` ou `360x800`)
+**When** navega por `Login`, `Header`, `Navigation` (bottom bar), `Modal`, `DeleteConfirmModal`, `DatePicker`, `MonthPicker`, `ActionMenu` e cabeçalhos das páginas
+**Then** nenhum componente ultrapassa a largura útil da viewport (`document.documentElement.scrollWidth <= window.innerWidth`)
+**And** popovers, modais e pickers respeitam `100dvh`, `env(safe-area-inset-bottom)` e alvos de toque confortáveis sem invadir a barra inferior fixa.
+
+### Story 8.2: Visão Mobile em Cards para as 6 Telas de CRUD
+
+As a Usuário gerenciando suas finanças no celular,
+I want visualizar Contas, Categorias, Despesas Fixas, Despesas Variáveis, Receitas Fixas e Receitas Variáveis como cards verticais no mobile (`< 768px`),
+So that eu consiga consultar, editar e excluir registros sem enfrentar tabelas largas com scroll horizontal.
+
+**Acceptance Criteria:**
+
+**Given** que o usuário acessa qualquer uma das 6 telas de CRUD em viewport `< 768px`
+**When** há registros cadastrados
+**Then** a lista é renderizada em **cards verticais** (1 coluna) exibindo os campos essenciais (descrição/título, valor, conta/categoria, status/parcela quando aplicável e `ActionMenu` acessível), mantendo observações longas para edição ou expansão controlada
+**And** em viewports `>= 768px` (tablet e desktop) as tabelas atuais continuam sendo exibidas sem regressão, preservando filtros (`Ver Todos`), `EmptyState` e fluxo de criação/edição/exclusão.
+
+### Story 8.3: Consolidação Mobile 1 Mês por Vez com Navegação por Botões
+
+As a Usuário acompanhando meu orçamento pelo celular,
+I want visualizar na Consolidação apenas 1 mês por vez em blocos verticais e trocar de mês por botões,
+So that eu tenha leitura imediata do mês sem scroll horizontal e sem conflitar com o gesto de voltar página do navegador móvel.
+
+**Acceptance Criteria:**
+
+**Given** que o usuário acessa a tela de Consolidação em viewport `< 768px`
+**When** a tela é renderizada
+**Then** a grade horizontal de 24 meses não é exibida no celular; em seu lugar são exibidos blocos verticais exclusivamente do mês selecionado (`Resumo Geral`, `Receitas por Conta`, `Despesas por Conta` e `Despesas por Categoria` com valor e percentual), com scroll apenas vertical quando necessário
+**And** a troca de mês ocorre exclusivamente pelos botões da toolbar (`<`, seletor de mês/ano, `>`, `Mês Atual`), sem listeners de swipe horizontal, mantendo a matriz completa de 24 meses intacta para `>= 768px` (tablet e desktop).
+
+### Story 8.4: Loading Skeletons Estruturais (`UX-DR15`)
+
+As a Usuário carregando o Aureus em rede móvel ou ambiente remoto,
+I want visualizar placeholders estruturais (skeletons) alinhados ao layout real (cards no mobile, linhas/grade no desktop) no lugar de textos soltos `"Carregando..."`,
+So that a interface evite saltos bruscos de layout e transmita fluidez desde o primeiro segundo.
+
+**Acceptance Criteria:**
+
+**Given** que o app está validando sessão (`App`, `Login`, `RequiresDependencies`) ou buscando dados nas páginas de Consolidação e CRUD
+**When** `isLoading` está ativo
+**Then** são exibidos componentes de skeleton com dimensões compatíveis com cada contexto (mobile cards vs desktop tabelas/grade) e sem causar deslocamento abrupto de layout ao resolver o carregamento, preservando cobertura de testes em Vitest.
+
+---
+
+## Epic 9: Testes E2E com Playwright (Desktop e Mobile)
+
+Viabilizar cobertura ponta a ponta real em navegador via **Microsoft Playwright** sobre a V1 já responsiva, executando de forma determinística tanto localmente quanto no CI via **Docker Compose** dedicado (sem depender de login Google real sujeito a CAPTCHA/bloqueios).
+
+### Story 9.1: Harness E2E Reproduzível com Docker Compose, Mock OIDC e Isolamento de Estado
+
+As a Desenvolvedor solo mantendo o Aureus,
+I want um ambiente E2E isolado via `docker-compose.e2e.yml` com PostgreSQL, Backend Java, Mock OIDC (desacoplado de produção) e Frontend web,
+So that o Playwright teste autenticação OAuth2, cookies `HttpOnly`, CSRF e persistência real sem flakiness e sem risco à imagem de produção.
+
+**Acceptance Criteria:**
+
+**Given** a configuração E2E no repositório (`docker-compose.e2e.yml` e perfil de teste dedicado que nunca sobe em produção)
+**When** o harness E2E é iniciado localmente ou no GitHub Actions
+**Then** o fluxo de login OIDC funciona de ponta a ponta emitindo `AUREUS_SESSION` e `XSRF-TOKEN` reais no navegador Playwright
+**And** cada suíte/cenário isola seu usuário/tenant de forma determinística sem poluir execuções paralelas ou sequenciais.
+
+### Story 9.2: Suíte E2E Desktop — Todos os Fluxos Críticos de Negócio
+
+As a Desenvolvedor validando regressões antes de publicar,
+I want testes Playwright simulando toda a jornada desktop de ponta a ponta no navegador real,
+So that regressões de contrato front-back, cálculo de parcelas, idempotência e matriz de 24 meses sejam detectadas automaticamente.
+
+**Acceptance Criteria:**
+
+**Given** o ambiente E2E ativo em viewport desktop
+**When** a suíte Playwright executa os cenários completos
+**Then** ficam cobertos ponta a ponta: autenticação e logout, bloqueio `RequiresDependencies` sem Contas/Categorias, CRUD completo das 6 entidades com validação de vínculo (`ON DELETE RESTRICT`), criação de parcela única/múltipla e proteção de `Idempotency-Key`, e navegação/cálculos/colapsos da Consolidação de 24 meses.
+
+### Story 9.3: Suíte E2E Mobile — Fluxos Completos e Contrato Zero-Overflow
+
+As a Desenvolvedor garantindo qualidade mobile real,
+I want testes Playwright em viewport mobile simulando os mesmos fluxos financeiros e verificando ausência de scroll horizontal,
+So that a experiência mobile da V1 permaneça íntegra após qualquer mudança futura.
+
+**Acceptance Criteria:**
+
+**Given** o ambiente E2E ativo em viewport mobile (`< 768px`)
+**When** o Playwright percorre Login, Bottom Navigation, CRUD em cards e Consolidação de 1 mês por vez
+**Then** todas as rotas mantêm `scrollWidth <= innerWidth` (zero scroll horizontal)
+**And** criação/edição/exclusão em modais e troca de mês pelos botões na Consolidação funcionam integralmente sem bloqueio de toque ou sobreposição da barra inferior.
+
+---
+
+## Epic 10: Landing Page Interativa (`aureus.guilhermepagio.com` -> `.com.br`)
+
+Construir a vitrine pública do projeto para defender a proposta de valor do Aureus (visão de 24 meses, controle real de parcelas e engenharia transparente AI-First) e convencer quem visita a experimentar ou avaliar o portfólio, com experiência interativa sem necessidade de login na própria página e ponte clara para `aureus.guilhermepagio.dev`.
+
+### Story 10.1: Narrativa, Identidade Visual e Vitrine das Virtudes do Aureus
+
+As a Visitante ou avaliador conhecendo o Aureus em `aureus.guilhermepagio.com.br`,
+I want entender em poucos segundos qual problema o Aureus resolve e por que sua arquitetura e regras financeiras são confiáveis,
+So that eu me convença do valor da ideia antes mesmo de criar uma conta.
+
+**Acceptance Criteria:**
+
+**Given** o projeto da landing page no monorepo (ex.: `aureus-landing-web/`) seguindo os tokens visuais e história do produto
+**When** o visitante abre `aureus.guilhermepagio.com.br` em desktop ou mobile
+**Then** a página comunica de forma clara o problema (planilha/apps que falham no horizonte futuro), os diferenciais do Aureus (horizonte 24 meses, parcelamentos, saldo histórico, isolamento multi-tenant e processo AI-First documentado) e o link direto para o app em `aureus.guilhermepagio.dev` e repositório.
+
+### Story 10.2: Demonstração Interativa Sem Login na Própria Landing Page
+
+As a Visitante curioso avaliando a ideia,
+I want interagir com uma prévia simulada do fluxo do Aureus direto na landing page sem precisar autenticar com Google,
+So that eu sinta na prática a clareza da projeção de 24 meses e do cálculo de parcelas antes de decidir entrar no app `.dev`.
+
+**Acceptance Criteria:**
+
+**Given** um visitante anônimo na seção interativa da landing page
+**When** ele simula um lançamento parcelado ou navega por meses de exemplo (desktop em grade e mobile em visão compacta de 1 mês)
+**Then** os valores projetados e saldos se recalculam em tempo real no navegador (estado local, sem backend/auth)
+**And** um CTA contextual convida quem quiser usar com dados reais a seguir para `https://aureus.guilhermepagio.dev`.
+
+### Story 10.3: Responsividade, Acessibilidade, SEO Básico e Redirecionamento `.com` -> `.com.br`
+
+As a Mantenedor publicando a vitrine pública,
+I want que a landing page carregue rápido, seja acessível, responsiva em mobile/desktop e tenha metadados e redirecionamento entre domínios configurados,
+So that links compartilhados em portfólio/currículo tenham apresentação profissional em qualquer dispositivo.
+
+**Acceptance Criteria:**
+
+**Given** o build estático da landing page com testes automatizados básicos (lint/build/smoke)
+**When** acessado via `aureus.guilhermepagio.com` ou `aureus.guilhermepagio.com.br`
+**Then** `.com` redireciona de forma permanente para `aureus.guilhermepagio.com.br` (canônico), metadados Open Graph/SEO estão preenchidos e nenhuma tela apresenta overflow horizontal no mobile.
+
+---
+
+## Epic 11: CI Quality Gates em Pull Requests (GitHub Actions)
+
+Instituir portões automáticos de qualidade no GitHub Actions bloqueando Pull Requests para a `main` caso critérios objetivos de testes, tipagem, lint, segurança ou E2E falhem.
+
+### Story 11.1: Workflow de PR Gate — Backend (Unit/Testcontainers), Frontend (Lint/Vitest/Build) e Auditoria
+
+As a Mantenedor protegendo a branch `main`,
+I want um workflow no GitHub Actions executando automaticamente em cada PR todas as camadas de validação rápidas, integração com PostgreSQL real via Testcontainers e auditoria de dependências,
+So that nenhum código quebrado ou vulnerável passe para a `main`.
+
+**Acceptance Criteria:**
+
+**Given** um Pull Request aberto ou atualizado visando a branch `main`
+**When** o GitHub Actions dispara o workflow de CI
+**Then** são executados com cache de Maven/npm: `./mvnw test` e `./mvnw verify` (Testcontainers no Docker do runner), `npm run lint`, `npm test`, `npm run build` do frontend e da landing, além das checagens de `aureus-scripts/run-security-audit.sh` adequadas ao ambiente de CI
+**And** qualquer falha retorna status não-zero impedindo o merge.
+
+### Story 11.2: Gate E2E Playwright (Desktop + Mobile) no PR e Regras de Branch Protection
+
+As a Mantenedor garantindo integridade ponta a ponta contínua,
+I want incluir a execução da suíte Playwright (desktop e mobile) nos checks obrigatórios de Pull Request com upload de traces/screenshots em falha,
+So that regressões de interface ou integração só bloqueiem o PR com diagnóstico visual imediato.
+
+**Acceptance Criteria:**
+
+**Given** um PR para `main` passando pelos builds de backend/frontend
+**When** o job E2E sobe o ambiente `docker-compose.e2e.yml` no runner
+**Then** a suíte Playwright executa os fluxos desktop e mobile, publica artifacts (traces/relatórios/vídeos) quando houver falha e atua como status check obrigatório na branch protection da `main`.
+
+---
+
+## Epic 12: CD & Produção (Hostinger KVM1 + Vercel)
+
+Colocar a V1 completa no ar com arquitetura reproduzível e deploy contínuo via GitHub Actions: Landing Page (`aureus.guilhermepagio.com` -> `.com.br`) e App React (`aureus.guilhermepagio.dev`) na **Vercel**, e API Spring Boot + PostgreSQL + proxy TLS na **Hostinger KVM1** servindo sob `aureus.guilhermepagio.dev/api`.
+
+### Story 12.1: Containerização de Produção (`Dockerfile` Multi-Stage + `docker-compose.prod.yml` para KVM1)
+
+As a Operador rodando backend e banco em uma VPS Hostinger KVM1,
+I want empacotar a API Spring Boot em `Dockerfile` multi-stage enxuto e orquestrar API + PostgreSQL + proxy reverso TLS via `docker-compose.prod.yml`,
+So that o ambiente de produção seja reproduzível, seguro e caiba confortavelmente na memória enxuta da KVM1.
+
+**Acceptance Criteria:**
+
+**Given** os arquivos de containerização de produção no repositório
+**When** o stack é construído e iniciado na VPS KVM1
+**Then** o `Dockerfile` compila/empacota com Java 21 sem expor ferramentas de build na imagem final e roda com usuário não-root
+**And** o `docker-compose.prod.yml` isola o PostgreSQL em rede interna com volume persistente (porta 5432 fechada para a internet), aplica limites de memória explícitos na JVM e no Postgres, habilita `FORWARD_HEADERS_STRATEGY=native` e expõe healthcheck em `/actuator/health`.
+
+### Story 12.2: Roteamento e Contrato OAuth2/Cookies para `aureus.guilhermepagio.dev/api` entre Vercel e KVM1
+
+As a Arquiteto garantindo login Google e cookies `HttpOnly` em produção HTTPS,
+I want fechar o roteamento da Vercel para a KVM1 cobrindo `/api/*` e o callback OAuth2 (`/login/oauth2/code/*` ou unificação sob `/api`),
+So that `AUREUS_SESSION` (`SameSite=Lax`, `Secure`), `XSRF-TOKEN` e o redirect do Google OAuth2 funcionem sem erro de origem ou protocolo em `.dev`.
+
+**Acceptance Criteria:**
+
+**Given** o frontend hospedado na Vercel em `https://aureus.guilhermepagio.dev` e o backend atrás de proxy HTTPS na KVM1
+**When** o usuário inicia login com Google e navega pelas rotas `/api/v1/*`
+**Then** tanto `/api/*` quanto a rota de callback OAuth2 estão mapeados entre Vercel e KVM1 (ou unificados sob `/api`), preservando o domínio público `https://aureus.guilhermepagio.dev` na `redirect_uri` do Google Console/Spring Security
+**And** cookies `AUREUS_SESSION` (`HttpOnly`, `Secure`, `SameSite=Lax`) e `XSRF-TOKEN` trafegam em HTTPS same-origin sem bloqueio de CORS ou Mixed Content.
+
+### Story 12.3: Pipeline de Deploy Contínuo (CD) via GitHub Actions para KVM1 e Vercel
+
+As a Mantenedor publicando atualizações após aprovação na `main`,
+I want workflows de CD no GitHub Actions que implantem automaticamente na Hostinger KVM1 (API/Compose) e na Vercel (App `.dev` e Landing `.com.br`) após os checks passarem na `main`,
+So that toda evolução mergeada chegue à produção de forma repetível, rastreável e com verificação automática de saúde pós-deploy.
+
+**Acceptance Criteria:**
+
+**Given** um merge aprovado na branch `main` com todos os quality gates do Épico 11 verdes
+**When** o workflow de CD é acionado
+**Then** a imagem/artefato do backend é atualizada na KVM1 via SSH/registry seguro executando `docker compose up -d` e validando `/actuator/health` pós-subida (falhando caso o serviço não fique saudável), e os projetos da Vercel (App Web + Landing Page) recebem deploy com variáveis e domínios vinculados
+**And** nenhum segredo (`JWT_SECRET`, credenciais Google, senha do banco ou chave SSH) é versionado no repositório, residindo exclusivamente em GitHub Secrets / Vercel Env / `.env` protegido na VPS.
+
 
