@@ -13,6 +13,8 @@ inputDocuments:
 
 Este documento apresenta a decomposição completa de requisitos do PRD, UX Design e Arquitetura do Aureus em Épicos e Histórias de Usuário implementáveis, refinado com base em revisões adversariais, tratamento de casos de borda e critérios de integridade técnica.
 
+> **Estado de prontidão (2026-11-30):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`). Os **Épicos 8 a 12** abaixo ainda são apenas esboços de escopo — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo para detalhar e executar cada um na ordem (`8 → 9 → 10 → 11 → 12`) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
+
 ## Requirements Inventory
 
 ### Functional Requirements

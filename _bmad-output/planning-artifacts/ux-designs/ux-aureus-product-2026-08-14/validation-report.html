@@ -1,72 +1,723 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aureus — UX Validation Report</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<title>UX Design Validation: Aureus (Épico 8)</title>
 <style>
-  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #FAFAFA; color: #1A1A2E; line-height: 1.6; padding: 40px; max-width: 800px; margin: 0 auto; }
-  h1 { color: #0D7377; border-bottom: 2px solid #E8F4F4; padding-bottom: 10px; }
-  h2 { color: #1A1A2E; margin-top: 30px; }
-  .card { background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; margin-right: 8px; }
-  .badge.critical { background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; }
-  .badge.high { background: #FFF7ED; color: #EA580C; border: 1px solid #FDBA74; }
-  .badge.medium { background: #FEFCE8; color: #CA8A04; border: 1px solid #FDE047; }
-  .badge.low { background: #F3F4F6; color: #4B5563; border: 1px solid #D1D5DB; }
-  ul { padding-left: 20px; }
-  li { margin-bottom: 12px; }
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #78716c;
+
+    --verdict-strong: #16a34a;
+    --verdict-adequate: #65a30d;
+    --verdict-thin: #d97706;
+    --verdict-broken: #dc2626;
+
+    --sev-low: #64748b;
+    --sev-medium: #ca8a04;
+    --sev-high: #ea580c;
+    --sev-critical: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  header.report-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .title .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+
+  .synthesis {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--muted);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    font-size: 15.5px;
+  }
+  .synthesis p { margin: 0 0 10px; }
+  .synthesis p:last-child { margin-bottom: 0; }
+
+  .dimension-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .dim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .dim-card .dim-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .dim-card .dim-verdict { font-size: 14px; font-weight: 600; }
+
+  section.dimension, section.reviewer-section { margin-bottom: 14px; }
+  section.dimension details, section.reviewer-section details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  section summary {
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  section summary::-webkit-details-marker { display: none; }
+  section summary::before {
+    content: "▸";
+    display: inline-block;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+  section details[open] summary::before { transform: rotate(90deg); }
+  section summary h2 {
+    display: inline;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    flex: 1;
+  }
+  .verdict-pill {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: white;
+  }
+  .verdict-strong { background: var(--verdict-strong); }
+  .verdict-adequate { background: var(--verdict-adequate); }
+  .verdict-thin { background: var(--verdict-thin); }
+  .verdict-broken { background: var(--verdict-broken); }
+
+  .dim-body { padding: 4px 20px 18px; }
+  .dim-judgment { color: var(--text); font-size: 14.5px; }
+  .dim-judgment p { margin: 0 0 10px; }
+
+  .findings-list { padding: 0 20px 4px; }
+  article.finding {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  article.finding:first-child { border-top: none; }
+  article.finding header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+  .badge-sev-low { background: rgba(100, 116, 139, 0.12); color: var(--sev-low); }
+  .badge-sev-medium { background: rgba(202, 138, 4, 0.14); color: var(--sev-medium); }
+  .badge-sev-high { background: rgba(234, 88, 12, 0.14); color: var(--sev-high); }
+  .badge-sev-critical { background: rgba(220, 38, 38, 0.14); color: var(--sev-critical); }
+  .finding-title { margin: 0; font-size: 15px; font-weight: 500; flex: 1; min-width: 200px; }
+  .finding-location { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; color: var(--muted); }
+  .finding-note, .finding-fix { margin-top: 6px; font-size: 14px; }
+  .finding-fix strong { color: var(--muted); font-weight: 500; }
+
+  .reviewer-source {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  .mechanical {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .mechanical h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .mechanical ul { margin: 0; padding-left: 20px; }
+  .mechanical li { margin-bottom: 4px; color: var(--text); }
+
+  footer.report-footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  footer .meta { display: flex; gap: 24px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
+  <div class="container">
 
-<h1>Validation Report — Aureus UX</h1>
-<p><strong>DESIGN.md:</strong> <code>DESIGN.md</code><br>
-<strong>EXPERIENCE.md:</strong> <code>EXPERIENCE.md</code></p>
+    <header class="report-header">
+      <div class="title">
+        <h1>Aureus (Épico 8) — UX Design Validation Report</h1>
+        <div class="subtitle">_bmad-output/planning-artifacts/ux-designs/ux-aureus-product-2026-08-14/</div>
+      </div>
+    </header>
 
-<div class="card">
-  <h2>Veredito Geral</h2>
-  <p>Os contratos de UX estabelecem uma fundação limpa, robusta e muito bem alinhada com os requisitos da V1. Os revisores notaram excelente disciplina em cortar itens fora do escopo (ex: Dark Mode, i18n). No entanto, há lacunas críticas em <strong>Acessibilidade (navegação por teclado/leitor de tela)</strong> e na <strong>Documentação de Componentes visuais</strong> (Modais, Estados de Carregamento e Fluxo de Login) que precisam ser cobertas antes do hand-off final para desenvolvimento.</p>
-</div>
+    <div class="synthesis">
+      <p>O par de spines atualizado para o Épico 8 (<code>DESIGN.md</code> e <code>EXPERIENCE.md</code>) define de forma clara e implementável o contrato mobile (&lt; 768px), a remoção do swipe na Consolidação, a anatomia dos cards dos 6 CRUDs e os Loading Skeletons (<code>UX-DR15</code>). Contudo, como contrato completo do produto (<code>status: final</code>), apresenta cobertura <strong>thin</strong> de fluxos (os 5 Key Flows cobrem apenas cenários mobile, deixando de fora o onboarding de dependências UJ-1, Logout e a matriz desktop de 24 meses) e lacunas de severidade <strong>high</strong> na ausência de metas de contraste WCAG e de especificação visual para <code>DeleteConfirmModal</code>, <code>RequiresDependencies</code> e <code>Login Card</code>.</p>
+      <p>A revisão independente de acessibilidade e ergonomia mobile reprovou o conjunto atual para aceite imediato (4 achados críticos e 10 altos combinados entre spec e código-fonte pré-Épico 8): destacam-se pares de cores abaixo de 4,5:1 (<code>#16a34a</code>, <code>#9ca3af</code>, <code>#ffb300</code> e bordas <code>#dee2e6</code>), ausência de <code>viewport-fit=cover</code> para ativar <code>env(safe-area-inset-bottom)</code> no iOS, contradição entre <code>role="grid"</code> e <code>scope</code> na matriz 24m, e vulnerabilidades de foco/teclado nos componentes atuais (<code>DatePicker</code>/<code>MonthPicker</code> dentro de <code>Modal</code>, <code>BlockHeader</code> e switch <code>Ver Todos</code>). As lentes editoriais (<code>structure</code> e <code>prose</code>) apontaram 9 oportunidades de enxugamento estrutural (~229 palavras) e 29 ajustes de clareza e terminologia única entre os dois spines.</p>
+    </div>
 
-<h2>Findings (Achados)</h2>
+    <div class="dimension-summary">
+      <div class="dim-card">
+        <div class="dim-name">Flow coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-thin)">thin</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Token completeness</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Component coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">State coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Visual reference coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Bloat &amp; overspecification</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Inheritance discipline</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">Shape fit</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+    </div>
 
-<div class="card">
-  <h3>Crítico (4)</h3>
-  <ul>
-    <li><span class="badge critical">Rubric</span> <strong>Referências Visuais Faltantes:</strong> Os documentos DESIGN.md e EXPERIENCE.md não possuem links para os arquivos `.html` de wireframe que geramos.<br><em>Correção: Adicionar links para os HTMLs nas seções pertinentes.</em></li>
-    <li><span class="badge critical">Rubric</span> <strong>Componentes sem especificações visuais:</strong> Modal/Bottom Sheet, Empty State e Filter Toggle foram citados no comportamento, mas faltam no DESIGN.md.<br><em>Correção: Adicionar os specs na tabela de componentes.</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details open>
+        <summary>
+          <h2>1. Flow coverage</h2>
+          <span class="verdict-pill verdict-thin">thin</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Os 5 fluxos existentes (<code>Flow 0</code>–<code>Flow 4</code>) possuem protagonista nomeado, passos numerados, clímax e caminho de falha, mas cobrem exclusivamente cenários mobile (&lt; 768px) do Épico 8.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Ausência de Key Flow para UJ-1 (onboarding de dependências) e FR37 (Logout)</h3>
+              <span class="finding-location">EXPERIENCE.md §Key Flows L112–119</span>
+            </header>
+            <div class="finding-note"><code>Flow 0</code> assume Contas e Categorias já existentes no <code>RequiresDependencies</code>, sem cobrir primeiro acesso bloqueado, navegação pelo menu do avatar até Contas/Categorias, retorno automático e encerramento de sessão.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Adicionar um fluxo cobrindo primeiro acesso sem dependências até o desbloqueio e o fluxo de <code>Sair</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Ausência de Key Flow para a jornada principal Desktop (&gt;= 768px / UJ-5)</h3>
+              <span class="finding-location">EXPERIENCE.md §Key Flows L112–148</span>
+            </header>
+            <div class="finding-note">Todos os fluxos ocorrem em viewport mobile, omitindo a matriz de 24 meses, skeleton parcial de <code>BlocoCategorias</code>, <code>Pill Navigation</code> e <code>CRUD Table</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Incluir ao menos um Key Flow desktop cobrindo Consolidação 24 meses e transição para tabelas CRUD.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Cobertura incompleta de edição e mistura de domínio em Flow 4</h3>
+              <span class="finding-location">EXPERIENCE.md §Key Flows L143–148</span>
+            </header>
+            <div class="finding-note"><code>Flow 4</code> intitula-se "Editar ou Excluir com Segurança", mas executa apenas exclusão e mistura o contexto de Despesas Variáveis com falha referencial ("conta em uso") exclusiva de Contas/Categorias.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Exercitar edição com recálculo em uma movimentação e situar o bloqueio referencial explicitamente em Contas/Categorias.</div>
+          </article>
+        </div>
+      </details>
+    </section>
 
-<div class="card">
-  <h3>Alto (2)</h3>
-  <ul>
-    <li><span class="badge high">Acessibilidade</span> <strong>Navegação por Teclado:</strong> Falta especificar o "focus trap" (travar o foco) dentro dos Modais/Bottom Sheets.<br><em>Correção: Adicionar regra em EXPERIENCE.md > Accessibility Floor.</em></li>
-    <li><span class="badge high">Acessibilidade</span> <strong>Leitores de Tela (Grid):</strong> A tabela de consolidação de 24 meses é super complexa. Falta orientação técnica de ARIA para leitura semântica.<br><em>Correção: Adicionar diretriz de ARIA Labels.</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>2. Token completeness</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Todos os 32 tokens de <code>colors</code>, 7 de <code>typography</code>, 4 de <code>rounded</code>, 10 de <code>spacing</code> e 17 entradas de <code>components</code> possuem valores hex válidos e referências resolvíveis.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Ausência de metas de contraste WCAG e dois pares abaixo de 4.5:1</h3>
+              <span class="finding-location">DESIGN.md §Colors, L24, L31, L202, L245</span>
+            </header>
+            <div class="finding-note"><code>{colors.text-muted}</code> (<code>#9ca3af</code> sobre <code>#ffffff</code> = ~2,54:1) em rótulos 10px da <code>Bottom Navigation</code> e <code>{colors.positive}</code> (<code>#16a34a</code> sobre branco/fundo = ~3,30:1 / ~3,13:1) em saldos positivos falham no mínimo de 4,5:1, e nenhuma meta WCAG é declarada.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Declarar metas explícitas (&gt;= 4,5:1 texto; &gt;= 3:1 UI) em <code>DESIGN.md</code>, usar <code>{colors.text-subtle}</code> (<code>#6b7280</code>) na barra inferior e adotar verde &gt;= 4,5:1 (<code>#15803d</code> ou <code>{colors.positive-text}</code>) para valores monetários positivos.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Conflito semântico de nome de token com index.css</h3>
+              <span class="finding-location">DESIGN.md L22–24 vs index.css L12</span>
+            </header>
+            <div class="finding-note"><code>index.css</code> define <code>--color-text-muted: #6c757d</code>, enquanto <code>DESIGN.md</code> atribui <code>#6c757d</code> a <code>text-secondary</code> e redefine <code>text-muted</code> como <code>#9ca3af</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Alinhar o nome do token ou documentar tabela explícita de migração de <code>index.css</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Cinco tokens YAML ociosos e omissão de foreground em duas entradas</h3>
+              <span class="finding-location">DESIGN.md L15, L19, L20, L27, L45–49, L101–117</span>
+            </header>
+            <div class="finding-note"><code>surface-sep</code>, <code>border-light</code>, <code>secondary-light</code>, <code>text-primary</code> e <code>typography.display</code> não são referenciados; <code>pill-navigation</code> e <code>page-action-button</code> omitem <code>foreground</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Ligar os tokens aos componentes/prosa ou removê-los e adicionar <code>foreground: "{colors.surface-raised}"</code>.</div>
+          </article>
+        </div>
+      </details>
+    </section>
 
-<div class="card">
-  <h3>Médio (6)</h3>
-  <ul>
-    <li><span class="badge medium">Estrutura</span> <strong>Fluxo de Login (FR-34, FR-35):</strong> O PRD exige Autenticação via Google e Local, mas não há menção a isso nos fluxos.<br><em>Correção: Adicionar "Flow: Login" no EXPERIENCE.md.</em></li>
-    <li><span class="badge medium">Estrutura</span> <strong>Nomes dos Blocos de Consolidação:</strong> O DESIGN.md resume a "Receitas, Despesas, etc", mas o PRD exige nomes exatos: "Receitas por Conta", "Despesas por Conta", "Categorias (R$)" e "Categorias (%)".<br><em>Correção: Refinar a redação no DESIGN.md.</em></li>
-    <li><span class="badge medium">Rubric</span> <strong>Loading States:</strong> Não definimos como a tela fica enquanto os dados carregam.<br><em>Correção: Definir o Cold-Load State (spinners vs skeletons).</em></li>
-    <li><span class="badge medium">Rubric</span> <strong>Grid Empty State:</strong> Como a tela de Consolidação fica no dia 1, sem nenhuma conta cadastrada?<br><em>Correção: Descrever o empty state para a aba Consolidação.</em></li>
-    <li><span class="badge medium">Rubric</span> <strong>Failure Paths Faltantes:</strong> Faltam caminhos de falha nos fluxos 1 e 3.<br><em>Correção: Adicionar caminhos de falha (ex: timeout de rede).</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>3. Component coverage</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Os 17 componentes listados em <code>DESIGN.md</code> possuem especificação visual real, mas 4 componentes citados nos fluxos não têm par completo entre os dois spines.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Falta especificação visual própria para DeleteConfirmModal e RequiresDependencies</h3>
+              <span class="finding-location">DESIGN.md §Components; EXPERIENCE.md L61, L64</span>
+            </header>
+            <div class="finding-note">Ambos aparecem apenas fundidos em linhas compostas de <code>EXPERIENCE.md</code>, sem entrada no YAML ou tabela de <code>DESIGN.md</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Criar entradas e linhas dedicadas para <code>DeleteConfirmModal</code> e <code>RequiresDependencies</code> nos dois spines.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Falta especificação visual e comportamental para Login Card</h3>
+              <span class="finding-location">EXPERIENCE.md IA L24, State Patterns L72, Flow 0</span>
+            </header>
+            <div class="finding-note"><code>State Patterns</code> exige skeleton com as dimensões finais do card de Login e botão Google sem haver especificação de <code>Login Card</code> nas tabelas de componentes.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Adicionar <code>Login Card</code> em <code>DESIGN.md.Components</code> e <code>EXPERIENCE.md.Component Patterns</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Matriz de 24 Meses sem linha dedicada nas tabelas de componentes</h3>
+              <span class="finding-location">DESIGN.md L248; EXPERIENCE.md L56</span>
+            </header>
+            <div class="finding-note"><code>Data Block Card</code> foca nos cabeçalhos/cards mobile, deixando a matriz 24 meses desktop sem linha dedicada de componente.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Documentar <code>Consolidacao Grid (24 Meses)</code> como componente próprio em ambos os spines.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Lacunas visuais/comportamentais pontuais em componentes existentes</h3>
+              <span class="finding-location">DESIGN.md L251, L253, L258; EXPERIENCE.md L60</span>
+            </header>
+            <div class="finding-note">Faltam estado <code>hover</code> em <code>Form Input</code>, cores selecionada/hoje em <code>Picker Dialog</code>, diferenciação visual sucesso/erro em <code>Toast</code> e separação de <code>Calculation Preview</code> em <code>EXPERIENCE.md</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Desmembrar <code>Calculation Preview</code> e completar os estados visuais faltantes.</div>
+          </article>
+        </div>
+      </details>
+    </section>
 
-<div class="card">
-  <h3>Baixo (4)</h3>
-  <ul>
-    <li><span class="badge low">Estrutura</span> <strong>Seletor Rápido de Mês Inicial (FR-25):</strong> Além do swipe/setas, falta dizer se há como "pular" direto para 12 meses atrás sem apertar a seta 12 vezes.<br><em>Correção: Especificar se a Label do mês é clicável para abrir um modal de seleção.</em></li>
-    <li><span class="badge low">Estrutura</span> <strong>Bloqueio Rígido (FR-31):</strong> Impedir cadastro sem dependências deve ser listado explicitamente nas regras de erro.<br><em>Correção: Citar em Error States.</em></li>
-    <li><span class="badge low">Rubric</span> <strong>Protagonistas Genéricos:</strong> Os Key Flows usam "User" em vez de personas específicas.<br><em>Correção: Ajustar a semântica.</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>4. State coverage</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Loading/skeletons, estados vazios, validação inline, confirmação destrutiva e dependências estão cobertos; faltam estados de erro de mutação e transição de sessão.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Omissão de erro de API/rede durante criação ou edição (POST/PUT)</h3>
+              <span class="finding-location">EXPERIENCE.md §State Patterns L68–81</span>
+            </header>
+            <div class="finding-note">Não há regra dizendo que falhas em <code>POST</code>/<code>PUT</code> mantêm o modal/bottom sheet aberto preservando os campos preenchidos e a gestão de <code>Idempotency-Key</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Adicionar estado de erro de submissão em formulário mantendo o diálogo aberto sem perda de entrada.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Omissão de erro OAuth (?error=true), sessão expirada (401) e flash de skeleton autenticado em /</h3>
+              <span class="finding-location">EXPERIENCE.md L72–73; App.tsx L49–54</span>
+            </header>
+            <div class="finding-note">Pela regra atual de <code>ProtectedRoute</code>, um usuário deslogado acessando <code>/</code> veria a casca e o skeleton da Consolidação antes do redirecionamento para <code>/login</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Cobrir erro OAuth e <code>401</code> em <code>State Patterns</code> e definir fallback neutro na checagem inicial em <code>/</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Regra de bloco vazio na Consolidação sem restrição explícita a mobile (&lt; 768px)</h3>
+              <span class="finding-location">EXPERIENCE.md §State Patterns L77</span>
+            </header>
+            <div class="finding-note">A L77 generaliza o aviso inline de bloco sem valores no mês sem distinguir da matriz desktop de 24 meses (que preserva linhas zeradas).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Restringir explicitamente a regra de omissão de linhas zeradas e aviso inline de bloco ao viewport mobile (&lt; 768px).</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Faltam estado Offline e contagem de vínculos na exclusão bloqueada</h3>
+              <span class="finding-location">EXPERIENCE.md §State Patterns L81</span>
+            </header>
+            <div class="finding-note">Falta registrar tratamento de perda de conectividade e exibição da contagem de movimentações vinculadas ao bloquear exclusão de Conta/Categoria.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Documentar comportamento offline e mensagem com contagem de vínculos.</div>
+          </article>
+        </div>
+      </details>
+    </section>
 
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>5. Visual reference coverage</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Os 3 arquivos em <code>mockups/</code> estão listados em ambos os documentos, sem arquivos órfãos.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Referências aos mockups concentradas no topo sem links inline por seção</h3>
+              <span class="finding-location">DESIGN.md L192; EXPERIENCE.md L33</span>
+            </header>
+            <div class="finding-note">Falta vincular cada arquivo às seções correspondentes indicando o que ilustra e o que foi superado (ex.: paleta antiga, swipe e formulário inline).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Linkar os protótipos inline nas seções relevantes com nota breve do escopo superado.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Regra de precedência declarada duas vezes</h3>
+              <span class="finding-location">DESIGN.md L192; EXPERIENCE.md L18</span>
+            </header>
+            <div class="finding-note">A regra "spines prevalecem sobre mockups" aparece repetida nos dois documentos.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Centralizar a regra de precedência em um único ponto.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>6. Bloat &amp; overspecification</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>A escrita é enxuta e sem narrativa decorativa, porém <code>EXPERIENCE.md</code> repete medidas e classes CSS pertencentes a <code>DESIGN.md</code>.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Duplicação de métricas CSS/px de DESIGN.md dentro de EXPERIENCE.md</h3>
+              <span class="finding-location">EXPERIENCE.md L53–65, L94–108, L130</span>
+            </header>
+            <div class="finding-note"><code>EXPERIENCE.md</code> repete valores como <code>40×40px</code>, <code>44px</code>, <code>16px</code>, <code>64px</code>, <code>position: fixed</code>, <code>max-h-[92dvh]</code> e classes Tailwind de layout.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Referenciar os tokens/especificações de <code>DESIGN.md</code> mantendo apenas comportamento em <code>EXPERIENCE.md</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Repetição de literais px/hex na prosa de DESIGN.md ao lado de tokens</h3>
+              <span class="finding-location">DESIGN.md L202, L210, L212, L219–220</span>
+            </header>
+            <div class="finding-note">Valores literais aparecem duplicados mesmo quando já existe token <code>{...}</code> correspondente.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Usar apenas referências <code>{path.to.token}</code> na prosa.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>7. Inheritance discipline</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Todas as fontes e tokens resolvem corretamente, com desvios pontuais de nomenclatura entre componentes e na migração de <code>index.css</code>.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Nomenclatura inconsistente de componentes entre os dois spines</h3>
+              <span class="finding-location">DESIGN.md §Components vs EXPERIENCE.md §Component Patterns</span>
+            </header>
+            <div class="finding-note">Variações como <code>Empty State Block</code> / <code>EmptyState</code> / <code>Empty State Block &amp; RequiresDependencies</code>, fusão de <code>Form Input &amp; Calculation Preview</code> e citação de <code>BlocoCategorias</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Adotar um nome idêntico por componente no YAML e nas tabelas dos dois documentos.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Herança incompleta do @theme de index.css</h3>
+              <span class="finding-location">DESIGN.md L192 vs index.css L1–25</span>
+            </header>
+            <div class="finding-note"><code>DESIGN.md</code> omite <code>--shadow-sm</code>/<code>--shadow-md</code> e não documenta explicitamente os deltas planejados sobre o <code>@theme</code> atual (<code>769px</code> → <code>768px</code>, <code>--radius-pill</code> → <code>rounded.full</code>).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Explicitar no topo de <code>DESIGN.md</code> os tokens herdados vs deltas do Épico 8.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Variações leves de rótulos de formulário</h3>
+              <span class="finding-location">EXPERIENCE.md L58, L87, L108, L131 vs prd.md</span>
+            </header>
+            <div class="finding-note">Oscilações entre <code>Data Compra</code> / <code>Data da Compra</code> e <code>Valor Parcela</code> / <code>Valor da Parcela</code>.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Uniformizar os rótulos exatos da UI em todas as seções.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>8. Shape fit</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><code>DESIGN.md</code> segue rigorosamente a ordem travada de 8 seções da especificação Google Labs; <code>EXPERIENCE.md</code> contém as 8 seções obrigatórias e <code>Responsive &amp; Platform</code>, mas omite <code>Inspiration &amp; Anti-patterns</code>.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Omissão da seção Inspiration &amp; Anti-patterns em EXPERIENCE.md</h3>
+              <span class="finding-location">EXPERIENCE.md (seção ausente)</span>
+            </header>
+            <div class="finding-note"><code>brief.md</code> (Apple) e <code>.memlog.md</code> (Duolingo e rejeições explícitas de FAB, swipe, formulário inline, shimmer e contadores animados) acionam essa seção pela rubrica.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Restaurar <code>## Inspiration &amp; Anti-patterns</code> consolidando inspirações e padrões banidos.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Accessibility &amp; Mobile Ergonomics review</h2>
+          <span class="verdict-pill verdict-broken">Reprovado</span>
+          <span class="reviewer-source">review-accessibility.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><strong>Overall:</strong> Reprovado — requer correções de WCAG 2.2 AA e ergonomia mobile antes da implementação/aceite do Épico 8 (4 críticos, 10 altos, 5 médios e 2 baixos, somando lacunas das specs e dos componentes atuais pré-Épico 8).</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-critical">critical</span>
+              <h3 class="finding-title">DatePicker e MonthPicker dentro de Modal quebram Tab e fecham o modal pai no Escape</h3>
+              <span class="finding-location">Modal.tsx L128–187; DatePicker.tsx; MonthPicker.tsx; EXPERIENCE.md L62, L93</span>
+            </header>
+            <div class="finding-note">Os pickers não movem o foco para o portal nem isolam <code>Escape</code> antes do listener de <code>Modal</code>; <code>Tab</code> fica preso atrás do popover e <code>Esc</code> fecha o formulário inteiro.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Mover foco para dentro do portal, aplicar focus trap próprio, interceptar <code>Escape</code> na fase de captura e devolver foco ao gatilho.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-critical">critical</span>
+              <h3 class="finding-title">BlockHeader usa &lt;tr role="button"&gt; sem teclado e corrompe a tabela; falta semântica mobile</h3>
+              <span class="finding-location">ConsolidacaoGrid.tsx L64–93; BlocoCategorias.tsx; BlocoResumo.tsx; EXPERIENCE.md L56, L95</span>
+            </header>
+            <div class="finding-note"><code>&lt;tr role="button"&gt;</code> sem <code>tabIndex</code> impede expansão por teclado e invalida o papel de linha tabular; falta definir <code>&lt;button aria-expanded aria-controls&gt;</code> dentro de headings nos 4 cards mobile.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Colocar <code>&lt;button type="button" aria-expanded aria-controls&gt;</code> dentro do <code>&lt;th scope="row"&gt;</code> no desktop e dentro de headings nos cards mobile.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-critical">critical</span>
+              <h3 class="finding-title">Ausência de viewport-fit=cover anula env(safe-area-inset-bottom) no iOS Safari</h3>
+              <span class="finding-location">index.html L6; DESIGN.md; EXPERIENCE.md</span>
+            </header>
+            <div class="finding-note">Sem <code>viewport-fit=cover</code> na meta tag <code>viewport</code>, <code>env(safe-area-inset-bottom)</code> avalia como <code>0px</code> no iOS com Home Indicator.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Exigir <code>width=device-width, initial-scale=1.0, viewport-fit=cover</code> em <code>index.html</code> e nas specs.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-critical">critical</span>
+              <h3 class="finding-title">Código atual ainda pré-Épico 8 (769px, sem bottom sheet, &lt;main&gt; com overflow-hidden, grid-cols-2)</h3>
+              <span class="finding-location">index.css L24, L43; App.tsx L35; Modal.tsx; MovimentacaoVariavelFormModal.tsx</span>
+            </header>
+            <div class="finding-note">Contratos do Épico 8 ainda pendentes no código: <code>769px</code>, <code>min-h-screen</code>, <code>&lt;main overflow-hidden&gt;</code>, ausência de bottom sheet em <code>Modal</code> e <code>grid-cols-2</code> no mobile.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Aplicar todas as regras da Story 8.1 ao implementar o Épico 8.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Contraste insuficiente em positive (#16a34a), text-muted (#9ca3af), secondary (#ffb300) e bordas (#dee2e6/#d1d5db)</h3>
+              <span class="finding-location">DESIGN.md; index.css; Navigation.tsx; BlocoResumo.tsx; inputs</span>
+            </header>
+            <div class="finding-note">4 achados altos de contraste: <code>#16a34a</code> (3,30:1), <code>#9ca3af</code> (2,54:1 em ícones/textos), <code>#ffb300</code> (1,79:1) e bordas <code>#dee2e6</code>/<code>#d1d5db</code> (1,30:1–1,47:1 contra branco, abaixo de 3,0:1 da WCAG 1.4.11).</div>
+            <div class="finding-fix"><strong>Fix:</strong> Ajustar tokens de texto positivo (&gt;= 4,5:1), inativos da barra inferior (<code>#6b7280</code>/<code>#5a6268</code>), restringir âmbar a decorativo/fundo escuro e elevar contraste das bordas de inputs/switches para &gt;= 3,0:1.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-high">high</span>
+              <h3 class="finding-title">Contradição na matriz 24m (role="grid" vs scope), Header, ActionMenu, DeleteConfirmModal, DatePicker e Switch Ver Todos</h3>
+              <span class="finding-location">EXPERIENCE.md L95; Header.tsx; ActionMenu.tsx; DatePicker.tsx; DespesasVariaveisPage.tsx</span>
+            </header>
+            <div class="finding-note">6 achados altos adicionais no código/spec: mistura <code>role="grid"</code> + <code>scope</code> sem navegação por setas; dropdown/logo do <code>Header</code> sem teclado/<code>Esc</code>; ausência de <code>focus-visible</code> em botões e <code>ActionMenu</code>; <code>&lt;span role="button"&gt;</code> dentro de <code>&lt;button&gt;</code> no <code>DatePicker</code>; switch <code>Ver Todos</code> violando WCAG 2.5.3; inputs <code>sm:text-sm</code> e alvos de <code>18px–32px</code> no mobile.</div>
+            <div class="finding-fix"><strong>Fix:</strong> Alinhar semântica nativa de <code>&lt;table&gt;</code> ou completar WAI-ARIA <code>grid</code> em <code>EXPERIENCE.md</code>, usar <code>text-base md:text-sm</code> nos inputs e corrigir anéis de foco, alvos táteis e semânticas na implementação.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">Toast, indicador não cromático na Bottom Nav, "Ver mais", skeletons múltiplos e prefers-reduced-motion</h3>
+              <span class="finding-location">DESIGN.md; EXPERIENCE.md; App.tsx; Navigation.tsx; index.css</span>
+            </header>
+            <div class="finding-note">5 achados médios: configurar tema escuro + duração estendida de erros em <code>Toaster</code>; adicionar marcador não cromático e <code>min-h-[64px]</code> na <code>Bottom Navigation</code>; exigir <code>aria-expanded</code> + <code>aria-label</code> contextual em <code>"Ver mais"</code>; limitar a um <code>role="status"</code> por região lógica de skeleton; estender <code>prefers-reduced-motion</code> para <code>scroll-behavior</code> e <code>Toast</code>. (Mais 2 achados baixos: anéis em <code>DESIGN.md</code> / <code>aria-describedby</code> em <code>DeleteConfirmModal</code> e <code>aria-hidden="true"</code> em ícones decorativos.)</div>
+            <div class="finding-fix"><strong>Fix:</strong> Incorporar essas diretrizes nas specs antes do Épico 8 e aplicar os ajustes correspondentes nos componentes.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Editorial Structure review</h2>
+          <span class="reviewer-source">review-structure.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><strong>Modelos:</strong> <code>DESIGN.md</code> segue Reference/Database (Google Labs order-locked, 1.814 palavras); <code>EXPERIENCE.md</code> segue modelo híbrido (2.779 palavras). <strong>9 recomendações:</strong> -229 palavras líquidas combinadas (-5,0%).</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">structure</span>
+              <h3 class="finding-title">CONDENSE + MOVE: remover propriedades CSS/px de EXPERIENCE.md §Component Patterns e §Responsive &amp; Platform</h3>
+              <span class="finding-location">EXPERIENCE.md L51–65, L99–108; DESIGN.md L246, L254, L259</span>
+            </header>
+            <div class="finding-note">Centralizar valores visuais em <code>DESIGN.md</code> e manter comportamento em <code>EXPERIENCE.md</code> economiza ~151 palavras.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">structure</span>
+              <h3 class="finding-title">MERGE + CUT + MOVE: limpar duplicações em Interaction Primitives, Empty State Block e mockups</h3>
+              <span class="finding-location">EXPERIENCE.md L18, L33, L64, L83–89</span>
+            </header>
+            <div class="finding-note">Eliminar dupla proibição de swipe, mover <code>RequiresDependencies</code> para <code>State Patterns</code>, separar células densas de <code>Data Block Card</code> e <code>CRUD Mobile Card</code> em listas abaixo da tabela, e adicionar abertura curta em <code>§Key Flows</code>.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Editorial Prose review</h2>
+          <span class="reviewer-source">review-prose.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><strong>29 achados</strong> (24 correções objetivas e 5 pontos com <code>Considere:</code> para desambiguação) sobre precisão, terminologia unificada entre spines e voz ativa em Português BR.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">prose</span>
+              <h3 class="finding-title">Precisão semântica e desambiguação de referências</h3>
+              <span class="finding-location">DESIGN.md L192, L202, L228, L267; EXPERIENCE.md L54, L56, L57, L74, L85, L103, L134</span>
+            </header>
+            <div class="finding-note">Corrigir tautologia em <code>Do's and Don'ts</code>, modificador deslocado no Flow 2, gerúndio solto em <code>Data Block Card</code>, escopo de "contrato visual único" em <code>DESIGN.md</code>, e esclarecer termos como "Tabela fixa", "contexto de erro", <code>BlocoCategorias</code> e <code>UX-DR14</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">prose</span>
+              <h3 class="finding-title">Terminologia única entre spines e voz ativa em Português BR</h3>
+              <span class="finding-location">DESIGN.md &amp; EXPERIENCE.md (global)</span>
+            </header>
+            <div class="finding-note">Uniformizar <code>Empty State Block</code>, <code>shell</code>, <code>Pill Navigation</code> / <code>Bottom Navigation</code>, <code>badge</code>, <code>skeleton(s)</code>, <code>menu via portal</code>, <code>expandir/recolher</code>, e nomes exatos de campos (<code>Valor Parcela</code>, <code>Data da Compra</code>).</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <div class="mechanical">
+      <h3>Mechanical notes</h3>
+      <ul>
+        <li>Todos os 4 caminhos em <code>sources</code>, todas as 44 referências <code>{path.to.token}</code> e todos os links de <code>mockups/</code> resolvem em disco.</li>
+        <li><code>index.css</code> define <code>--color-text-muted: #6c757d</code> em colisão com <code>DESIGN.md</code> (<code>text-muted: "#9ca3af"</code>) e usa <code>--breakpoint-md: 769px</code> pré-Épico 8.</li>
+        <li><code>epics.md</code> L88 ainda lista <code>UX-DR6</code> ("Criar Floating Action Button (FAB)") sem marcação de substituição para <code>Page Action Button</code>.</li>
+        <li><code>App.tsx</code> L120 define rota <code>404</code> ("Página não encontrada") não listada em <code>EXPERIENCE.md §Information Architecture</code>.</li>
+        <li>Épicos 9–12 (incluindo Landing Page <code>UX-DR19</code>) permanecem fora de escopo nesta rodada de atualização.</li>
+      </ul>
+    </div>
+
+    <footer class="report-footer">
+      <div class="meta">
+        <span>Rubric: _bmad-output/planning-artifacts/ux-designs/ux-aureus-product-2026-08-14/review-rubric.md</span>
+        <span>Generated: 2026-12-01T00:09:30-03:00</span>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

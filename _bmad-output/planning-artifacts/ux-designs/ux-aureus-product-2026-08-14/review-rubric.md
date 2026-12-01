@@ -1,60 +1,94 @@
-# UX Spine Review Rubric
+# Spine Pair Review — Aureus
 
-## Pass 1: Mechanical Coverage
+## Overall verdict
 
-### 1. Flow Coverage (EXPERIENCE.md)
-**Extract:**
-- Flow 1: Visualizar Consolidação
-- Flow 2: Registrar Despesa Variável Parcelada
-- Flow 3: Alternar Contexto de Data
+O par de spines atualizado para o Épico 8 (`DESIGN.md` e `EXPERIENCE.md`) define de forma sólida e implementável o contrato mobile (`< 768px`), a remoção do swipe na Consolidação, a anatomia dos cards dos 6 CRUDs e os Loading Skeletons (`UX-DR15`). Contudo, como contrato completo do produto (`status: final`), apresenta cobertura **thin** de fluxos (todos os 5 Key Flows são apenas mobile, deixando de fora o onboarding de dependências UJ-1, Logout e a matriz desktop de 24 meses) e lacunas de severidade **high** na ausência de metas de contraste WCAG (com dois pares abaixo de `4.5:1`) e de especificação visual para `DeleteConfirmModal`, `RequiresDependencies` e `Login Card`.
 
-**Misses:**
-- Flow 1 & 3: Lack named protagonist (e.g., "User" is generic). (EXPERIENCE.md: L64, L81)
-- Flow 1: Missing failure path (e.g., network error loading grid). (EXPERIENCE.md: L63-L68)
-- Flow 3: Missing failure path. (EXPERIENCE.md: L80-L85)
+## 1. Flow coverage — thin
 
-### 2. Token Completeness (DESIGN.md)
-**Extract:**
-- color, typography, shape, elevation tokens defined.
-**Misses:**
-- None. All color tokens have strict hex values.
+Extraídos `UJ-1` a `UJ-6` de `prd.md` (§2.3), `FR1`–`FR58` e Stories `8.1`–`8.4` de `epics.md`, e verificados os 5 fluxos (`Flow 0`–`Flow 4`) em `EXPERIENCE.md` (`## Key Flows`, L110–148). Os 5 fluxos existentes possuem protagonista nomeado, passos numerados, clímax e caminho de falha, mas cobrem apenas cenários mobile do Épico 8.
 
-### 3. Component Coverage
-**Extract:**
-- Pill Navigation, Bottom Navigation, FAB, Data Block Card, Form Input, Calculation Preview, Toast.
+### Findings
 
-**Misses:**
-- Modal / Bottom Sheet: Documented in EXPERIENCE.md behavior (L38) but missing visual specs in DESIGN.md.
-- Empty State Block: Documented in EXPERIENCE.md behavior (L48) but missing visual specs in DESIGN.md.
-- Global Filter Toggle: Documented in EXPERIENCE.md (L44) but missing visual specs in DESIGN.md.
+- **high** Ausência de Key Flow para **UJ-1** (`prd.md` §2.3 L41–56, `FR31` / `RequiresDependencies`) e **FR37** (`Logout` pelo menu do avatar): `Flow 0` assume Contas e Categorias já existentes no `RequiresDependencies` (`EXPERIENCE.md` L117), sem cobrir primeiro acesso bloqueado, navegação pelo menu do avatar no `Header` até `Contas`/`Categorias`, cadastro inicial, retorno automático e encerramento de sessão (`EXPERIENCE.md` L112–119). *Fix:* Adicionar um fluxo cobrindo o primeiro acesso sem dependências (`RequiresDependencies` → menu do avatar → `Contas` e `Categorias` → desbloqueio e `Sair`).
+- **high** Ausência de Key Flow para a jornada principal **Desktop (`>= 768px`)**, incluindo **UJ-5** (matriz de 24 meses, `Pill Navigation`, `CRUD Table` e skeletons desktop de Story 8.4 com carregamento independente de `BlocoCategorias`): todos os fluxos em `EXPERIENCE.md` (L112–148) ocorrem exclusivamente em viewport mobile (`< 768px`). *Fix:* Incluir ao menos um Key Flow desktop cobrindo Consolidação 24 meses (incluindo skeleton parcial de `BlocoCategorias`, colapsos/`Ocultar tudo` e transição via `Pill Navigation` para `CRUD Table`).
+- **medium** Cobertura incompleta de **UJ-3** (`Despesas/Receitas Fixas`), **UJ-4** (`Receitas Variáveis`) e do caminho de **edição** em `Flow 4`: o `Flow 4` intitula-se *"Editar ou Excluir com Segurança"* (`EXPERIENCE.md` L143–148), mas executa apenas exclusão e mistura o contexto de `Despesas Variáveis` (do `Flow 3`) com falha de regra de negócio `"conta em uso"` (exclusiva de `Contas`/`Categorias`). *Fix:* Separar ou corrigir `Flow 4` para exercitar edição com recálculo em uma movimentação e situar o bloqueio referencial explicitamente em `Contas`/`Categorias`.
 
-### 4. State Coverage (EXPERIENCE.md)
-**Extract:**
-- Empty, Error, Success, Focus, Destructive Actions covered.
+## 2. Token completeness — adequate
 
-**Misses:**
-- Cold-load / Loading State: Completely missing. (EXPERIENCE.md: L47-L51)
-- Grid Empty State: Not defined what the Consolidação tab looks like with no data.
+Extraídos todos os 32 tokens de `colors`, 7 de `typography`, 4 de `rounded`, 10 de `spacing` e 17 entradas de `components` no frontmatter de `DESIGN.md` (L11–183), além de todas as referências `{path.to.token}` no corpo de `DESIGN.md` (L188–269) e `EXPERIENCE.md` (L55, L62, L78) e comparação direta com `aureus-frontend-web/src/index.css` (L3–25). Todos os tokens de cor possuem hex válido e todas as referências `{...}` resolvem.
 
-### 5. Visual Reference Coverage
-**Extract:**
-- None.
+### Findings
 
-**Misses:**
-- Missing links to Figma, wireframes, or mockup references in both spines.
+- **high** Nenhuma meta de contraste (`WCAG AA`, `4.5:1` texto normal, `3:1` componentes/texto grande) é declarada em `DESIGN.md` para combinações críticas, e duas combinações especificadas ficam abaixo de `4.5:1`: `{colors.text-muted}` (`#9ca3af` sobre `#ffffff` = ~2,54:1) usado em rótulos de `10px` das abas inativas da `Bottom Navigation` (`DESIGN.md` L245) e `{colors.positive}` (`#16a34a` sobre `#ffffff`/`#f8f9fa` = ~3,30:1 / ~3,13:1) indicado para saldos positivos (`DESIGN.md` L202). *Fix:* Declarar metas explícitas (`>= 4.5:1` em texto e `>= 3:1` em UI/ícones) em `DESIGN.md` `## Colors` e substituir `#9ca3af` por `{colors.text-subtle}` (`#6b7280`, ~4,83:1 sobre branco) nos rótulos de `Bottom Navigation` e `#16a34a` por `{colors.positive-text}` (`#064e3b`) ou tom verde escuro `>= 4.5:1` em textos numéricos de saldo.
+- **medium** Conflito semântico de nome de token com `aureus-frontend-web/src/index.css`: `index.css` L12 define `--color-text-muted: #6c757d`, enquanto `DESIGN.md` L22–24 atribui `#6c757d` a `text-secondary` e redefine `text-muted` como `#9ca3af` (além de renomear `--color-main`, `--color-surface`, `--color-text-main`, `--color-border` e `--radius-pill` para `surface-base`, `surface-raised`, `text-primary`, `border-default` e `rounded.full` sem mapeamento explícito, contradizendo a herança declarada em `DESIGN.md` L192). *Fix:* Manter `--color-text-muted` alinhado ou documentar explicitamente a tabela de migração de tokens do `@theme` atual de `index.css` para o Épico 8.
+- **low** Cinco tokens definidos no YAML de `DESIGN.md` não são referenciados em nenhum componente ou prosa (`surface-sep` L19, `border-light` L27, `secondary-light` L15, `text-primary` L20 e `typography.display` L45–49), e as entradas `pill-navigation` e `page-action-button` em `components` (L101–117) omitem o token de cor de texto ("texto branco" citado apenas na tabela L244/L246, diferente de `toast` L177). *Fix:* Remover tokens YAML sem consumidor ou ligá-los aos componentes reais, e explicitar `foreground: "{colors.surface-raised}"` em `pill-navigation` e `page-action-button`.
 
----
+## 3. Component coverage — adequate
 
-## Pass 2: Judgment
+Extraídos todos os nomes de componentes citados em `DESIGN.md` (YAML `components` L96–183 e `## Components` L239–259) e em `EXPERIENCE.md` (`## Information Architecture`, `## Component Patterns`, `## State Patterns`, `## Accessibility Floor` e `## Key Flows`). Os 17 componentes listados na tabela de `DESIGN.md` trazem regras visuais reais, mas 4 componentes citados nos fluxos/estados não têm par completo nas duas tabelas.
 
-### 6. Bloat & Overspecification
-**Verdict:** Strong
-- Files are highly concise, well-structured, and strictly define the contract without unnecessary implementation details.
+### Findings
 
-### 7. Inheritance Discipline
-**Verdict:** Strong
-- Design tokens have a robust semantic taxonomy. Components appropriately reference these tokens (e.g., `color.status.negative` over raw hex). 
+- **high** `DeleteConfirmModal` (`EXPERIENCE.md` L61, L81, L93, L146) e `RequiresDependencies` (`EXPERIENCE.md` L64, L73, L76, L117) não possuem entrada no YAML `components` nem linha em `DESIGN.md.Components`, e aparecem apenas fundidos em linhas compostas de `EXPERIENCE.md.Component Patterns` (`Modal / Bottom Sheet & DeleteConfirmModal` e `Empty State Block & RequiresDependencies`). Falta especificação visual para destaque do item nomeado, botões destrutivo vs cancelar e layout da tela/card de bloqueio por dependências. *Fix:* Criar linhas dedicadas em `DESIGN.md.Components` (e entradas no YAML `components`) e separá-las em `EXPERIENCE.md.Component Patterns`.
+- **high** O card de **Login / Botão "Entrar com Google"** (citado em `DESIGN.md` L218, `EXPERIENCE.md` IA L24, State Patterns L72 e Flow 0 L113–119) não possui linha em `DESIGN.md.Components` nem em `EXPERIENCE.md.Component Patterns`, apesar de `EXPERIENCE.md` L72 exigir que o skeleton do Login *"mantém dimensões finais"* do card e do botão Google. *Fix:* Adicionar `Login Card` em `DESIGN.md.Components` (largura máxima, padding, marca/subtítulo, aparência do botão OAuth) e `EXPERIENCE.md.Component Patterns`.
+- **medium** A **Matriz de 24 Meses / Consolidação Desktop** (`BlocoCategorias`, coluna inicial sticky, barra horizontal acoplada e células tabulares referenciadas em `EXPERIENCE.md` L74, L95, L103) não possui linha dedicada em `DESIGN.md.Components` (onde `Data Block Card` L248 foca apenas nos cabeçalhos e cards) nem em `EXPERIENCE.md.Component Patterns` (onde a L56 restringe a linha a `Data Block Card (Consolidação Mobile)`). *Fix:* Documentar `Consolidacao Grid (24 Meses)` como componente próprio nos dois spines (larguras de coluna, alinhamento, rolagem acoplada, colapso por bloco e interação com `Ocultar tudo`).
+- **low** Lacunas pontuais em componentes existentes: `Form Input` e `Calculation Preview` são linhas separadas em `DESIGN.md.Components` (L251, L256) e fundidas em `EXPERIENCE.md` (L60), onde faltam regras comportamentais próprias de `Form Input` (ex.: `inputMode="decimal"`, limpeza do erro ao editar); `Form Input` em `DESIGN.md` L251 não descreve estado `hover` (`UX-DR8`); `Picker Dialog` (`DESIGN.md` L253) não define cores de célula selecionada/hoje; e `Toast` (`DESIGN.md` L258) não diferencia visualmente feedback de sucesso vs erro. *Fix:* Desmembrar `Calculation Preview` em `EXPERIENCE.md` e completar os estados visuais/comportamentais faltantes.
 
-### 8. Shape Fit
-**Verdict:** Adequate
-- The architectural decisions correctly serve the "Registration on Mobile, Consolidation on Desktop" principle. However, missing loading states and missing component specs slightly weaken the contract.
+## 4. State coverage — adequate
+
+Percorridas as 8 superfícies de `EXPERIENCE.md` `## Information Architecture` (L22–31: `Login`, `Consolidação`, `Despesas Variáveis`, `Despesas Fixas`, `Receitas Fixas`, `Receitas Variáveis`, `Contas`, `Categorias`) comparadas a `## State Patterns` (L68–81) e `App.tsx`. Carregamento/skeletons, estados vazios, `RequiresDependencies`, erro de carregamento, validação inline, sucesso em mutação e confirmação de exclusão estão bem definidos; faltam estados críticos de falha transacional e autenticação.
+
+### Findings
+
+- **medium** `EXPERIENCE.md` `## State Patterns` (L68–81) omite o tratamento de **erro de API/rede durante criação ou edição (`POST`/`PUT`)** dentro de `Modal / Bottom Sheet` (comportamento de fechamento vs manutenção dos dados preenchidos, exibição de erro via `Toast` ou alerta inline no modal e preservação/renovação da `Idempotency-Key` prevista na Story 7.8). *Fix:* Adicionar linha em `State Patterns` definindo que erros de mutação mantêm o modal/bottom sheet aberto preservando os campos para nova tentativa e exibem feedback claro sem perda de entrada.
+- **medium** `EXPERIENCE.md` `## State Patterns` omite os estados de **falha no callback OAuth (`?error=true`)** no Login (citado apenas em `Flow 0` L119) e **sessão expirada / `401` em uso** (presente em `App.tsx` L49–54), além de não resolver o salto visual ao abrir `/` sem sessão: `App.tsx` avalia `ProtectedRoute` com `isLoading=true` antes do `/login` — pela regra da L73 (`ProtectedRoute` exibe casca + skeleton da rota), um usuário deslogado veria o skeleton autenticado da Consolidação antes de pular para `/login`. *Fix:* Incluir `Erro OAuth` e `Sessão expirada (401)` em `State Patterns` e definir explicitamente se `/` em `isLoading` sem hint de sessão exibe skeleton neutro/Login ou casca da rota.
+- **medium** A linha `Lista vazia / Mês sem itens` (`EXPERIENCE.md` L77) afirma genericamente *"na Consolidação, aviso inline no bloco sem valores no mês"*, sem restringir essa regra ao mobile (`< 768px`, L56), entrando em conflito potencial com `prd.md` FR-26/FR-27 e §9 (L673–674), onde o painel desktop de 24 meses exibe linhas zeradas para contas sem movimentações. *Fix:* Qualificar a L77 explicitamente para `< 768px` (mobile) e confirmar a preservação das linhas zeradas em `>= 768px` (desktop).
+- **low** Não há menção explícita a estado **Offline** em `State Patterns` (para SPA online, registrar o tratamento de falha de conectividade nas buscas e mutações) nem menção na L81 à exibição da contagem de movimentações vinculadas ao bloquear exclusão de `Contas`/`Categorias` (`prd.md` FR-4/FR-8). *Fix:* Registrar o comportamento para indisponibilidade de rede e incluir a contagem de vínculos na regra de `DeleteConfirmModal`.
+
+## 5. Visual reference coverage — adequate
+
+Verificado o diretório `mockups/` (contém `consolidacao-desktop.html`, `consolidacao-mobile.html` e `registro-despesas-mobile.html`; não há diretórios `wireframes/` nem `imports/`). Todos os 3 arquivos são referenciados em `DESIGN.md` (L192) e `EXPERIENCE.md` (L33), sem órfãos, e ambos declaram precedência dos spines.
+
+### Findings
+
+- **medium** As referências aos 3 arquivos de `mockups/` estão concentradas em listas genéricas em `DESIGN.md` `## Brand & Style` (L192) e `EXPERIENCE.md` `## Information Architecture` (L33), sem links inline nas seções correspondentes (`ConsolidacaoToolbar`, `Data Block Card`, `CRUD Mobile Card`, `Modal / Bottom Sheet`) e sem descrever o que cada mockup ilustra ou quais partes foram superadas (ex.: `registro-despesas-mobile.html` mostra formulário inline proibido por `EXPERIENCE.md` L33, e os 3 usam a paleta histórica `#0D7377`/`#D4A843` substituída no Épico 8). *Fix:* Mover/repetir cada link na seção pertinente indicando brevemente o escopo válido de composição e o que foi substituído em cada protótipo.
+- **low** A regra de precedência dos spines sobre os protótipos é declarada duas vezes (`DESIGN.md` L192 e `EXPERIENCE.md` L18, além da referência genérica `mockups/` na L18). *Fix:* Declarar a regra de conflito uma única vez e usar links específicos por arquivo.
+
+## 6. Bloat & overspecification — adequate
+
+Avaliados tamanho, separação visual vs comportamental, uso de tabelas e ausência de restatement de personas/FRs em ambos os documentos. A escrita é enxuta, direta e sem narrativa decorativa, com bom uso de tabelas em `EXPERIENCE.md`.
+
+### Findings
+
+- **medium** `EXPERIENCE.md` duplica métricas visuais e classes CSS já especificadas em `DESIGN.md` ao longo de `Component Patterns`, `Accessibility Floor`, `Responsive & Platform` e `Key Flows`: cita valores literais (`40×40px`, `44px`, `16px`, `64px`) e detalhes de layout/CSS (`position: fixed` na L63, `overflow-y-auto overflow-x-hidden` e `pb-[calc(64px+env(safe-area-inset-bottom))]` e `overflow-x: clip` na L104, `max-h-[92dvh]` na L130, `motion-reduce:animate-none` na L96) em vez de referenciar os tokens/especificações de `DESIGN.md`. *Fix:* Manter em `EXPERIENCE.md` apenas regras comportamentais/responsivas e referenciar `DESIGN.md` (ou `{spacing.*}`/`{typography.*}`) quando um limite precisar ser citado.
+- **low** `DESIGN.md` repete literais px/hex ao lado de referências `{token}` na prosa (L202 `#e5e7eb`/`#f3f4f6`, L210 `24px`/`20px`, L212 `16px`, L219 `16px`, L220 `40px`/`44px`) e mantém 5 tokens ociosos no YAML (citados na Cat. 2). *Fix:* Confiar na sintaxe `{path.to.token}` sem duplicar valores numéricos na prosa.
+
+## 7. Inheritance discipline — adequate
+
+Verificada resolução de `sources`, fidelidade ao glossário de `prd.md`/`epics.md`, consistência de nomes de componentes entre os dois spines, resolução de tokens de `EXPERIENCE.md` em `DESIGN.md` e coerência com `index.css`. Todos os `sources` e `{...}` de `EXPERIENCE.md` resolvem corretamente.
+
+### Findings
+
+- **medium** Inconsistência de nomenclatura de componentes entre `DESIGN.md` e `EXPERIENCE.md` e dentro do próprio `EXPERIENCE.md`: `Empty State Block` (`DESIGN.md` L257) vira `Empty State Block & RequiresDependencies` (`EXPERIENCE.md` L64) e `EmptyState` (`EXPERIENCE.md` L77, L141); `Form Input` e `Calculation Preview` são separados em `DESIGN.md` (L251, L256) e fundidos na L60 de `EXPERIENCE.md`; `Modal / Bottom Sheet` (`DESIGN.md` L252) incorpora `DeleteConfirmModal` na L61 de `EXPERIENCE.md`; `Data Block Card` ganha o qualificador `(Consolidação Mobile)` na L56 de `EXPERIENCE.md`; e `EXPERIENCE.md` L74 introduz o nome de código `BlocoCategorias` sem equivalência nos spines. *Fix:* Padronizar um nome único por componente e usá-lo identicamente no YAML e nas tabelas de ambos os spines.
+- **medium** Herança incompleta dos tokens de Tailwind CSS v4 de `aureus-frontend-web/src/index.css`: `DESIGN.md` L192 afirma herdar os tokens do app web, mas além da colisão em `text-muted` (Cat. 2), omite `--shadow-sm` e `--shadow-md` de `index.css` L21–22 (apesar de usar `shadow-sm` na L226) e não explicita os deltas planejados sobre o `@theme` atual (`--breakpoint-md: 769px` → `768px`, `--radius-pill` → `rounded.full`, adição de `rounded.lg`). *Fix:* Declarar explicitamente no topo de `DESIGN.md` quais tokens de `index.css` são herdados por nome e quais são deltas/renomeações do Épico 8.
+- **low** Pequeno desvio de vocabulário frente ao glossário/FRs de `prd.md` e variação interna em `EXPERIENCE.md`: uso de `Qtd. Parcelas` (`EXPERIENCE.md` L87, L108, L131) no lugar de `Nº Parcelas` (`prd.md` §3 L159 / FR-9 L250), `Observações` para movimentações onde `prd.md` FR-9/FR-13/FR-17/FR-21 usa `Notas`, e variação interna entre `Data e Local da Compra` (L58), `Local`/`Data Compra` (L108) e `Data da Compra` (L131), bem como `Valor Parcela` vs `Valor da Parcela` (L131). *Fix:* Uniformizar os rótulos de formulário entre `EXPERIENCE.md` e os campos reais da UI.
+
+## 8. Shape fit — adequate
+
+Verificada a estrutura de `DESIGN.md` contra `design-md-spec.md` e de `EXPERIENCE.md` contra `validate.md`. `DESIGN.md` apresenta todas as 8 seções na ordem canônica exata (`Brand & Style` → `Colors` → `Typography` → `Layout & Spacing` → `Elevation & Depth` → `Shapes` → `Components` → `Do's and Don'ts`). `EXPERIENCE.md` contém todas as 8 seções padrão obrigatórias mais `Responsive & Platform` (acionada pelo breakpoint `768px`).
+
+### Findings
+
+- **medium** `EXPERIENCE.md` omite a seção `## Inspiration & Anti-patterns`, embora o gatilho da rubrica esteja ativo pelas fontes e pelo `.memlog.md`: `brief.md` L39 cita a filosofia de design da Apple, `.memlog.md` L9 cita o site do Duolingo, e `.memlog.md` L12, L20, L23 e L24 registram rejeições arquiteturais explícitas (contadores animados, FAB `UX-DR6`, swipe horizontal `UX-DR14`, formulários inline nos cards e shimmer em skeletons). Sem a seção dedicada, as inspirações positivas ficam fora do spine e os anti-padrões ficam dispersos entre `IA`, `Component Patterns`, `Interaction Primitives` e `DESIGN.md`. *Fix:* Restaurar `## Inspiration & Anti-patterns` em `EXPERIENCE.md` consolidando as referências (Duolingo/Apple) e os padrões rejeitados na V1.
+
+## Mechanical notes
+
+- **Frontmatter e `sources`:** Todos os 4 caminhos em `sources` de `DESIGN.md` e `EXPERIENCE.md` (`../../product/prd.md`, `../../product/brief.md`, `../../epics.md`, `../../roteiro-epicos-v1-finalizacao.md`) existem em disco. O frontmatter de `DESIGN.md` cumpre `design-md-spec.md` (`name`, `description`, `colors`, `typography`, `rounded`, `spacing`, `components`), acrescentando `status`, `updated` e `sources` em linha com `EXPERIENCE.md`.
+- **Cross-references:** Todos os `{path.to.token}` em `DESIGN.md` e `EXPERIENCE.md` resolvem para chaves existentes no YAML de `DESIGN.md`. Os 3 arquivos em `mockups/` possuem links válidos nos dois arquivos.
+- **Consistência com código atual (`index.css` e `App.tsx`) — deltas esperados vs divergências:**
+  - *Deltas planejados para o Épico 8 (código atual pré-Épico 8):* `index.css` L24 ainda usa `--breakpoint-md: 769px` (target `768px`) e L43 usa `min-h-screen` em `#root` (target `100dvh` + `overflow-x: clip`); `App.tsx` L27 exibe `<div>Carregando...</div>` (target skeleton Story 8.4), L35 usa `overflow-hidden pb-[80px]` no `<main>` (target `overflow-y-auto overflow-x-hidden pb-[calc(64px+env(safe-area-inset-bottom))]`) e L99 fixa `<Toaster position="top-right" />` (target mobile centralizado).
+  - *Divergências não cobertas nos deltas:* `index.css` L12 define `--color-text-muted: #6c757d` em conflito com `DESIGN.md` L24 (`text-muted: "#9ca3af"`); `App.tsx` L120 define rota `404` (`Página não encontrada`) não listada em `EXPERIENCE.md` `## Information Architecture`.
+- **Rastreabilidade em `epics.md`:** `epics.md` L88 ainda lista `UX-DR6` (*"Criar Floating Action Button (FAB)"*) sem marcação de substituição equivalente à de `UX-DR14` (L96), embora `DESIGN.md` L246, `EXPERIENCE.md` L54/L89 e `.memlog.md` L23 tenham substituído o FAB por `Page Action Button`.
+- **Escopo desta revisão:** Conforme escopo explícito da atualização de Épico 8, os Épicos 9–12 (incluindo `UX-DR19` Landing Page) permanecem diferidos e não foram cobrados como omissões.
+- **Diagramas Mermaid:** Nenhum presente nos documentos.
