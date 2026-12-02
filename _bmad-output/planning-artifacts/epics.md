@@ -82,10 +82,10 @@ NFR4: Respostas rápidas e assíncronas do frontend para o backend, sem full-pag
 
 UX-DR1: Implementar tokens de Cores da Marca (Deep Teal primário, Warm Amber secundário).
 UX-DR2: Implementar estilo tipográfico unificado com a fonte Plus Jakarta Sans e suporte a tabular-nums.
-UX-DR3: Implementar padronização de bordas arredondadas (radius-sm 8px, radius-md 12px, radius-pill).
+UX-DR3: Implementar padronização de bordas arredondadas (`rounded.sm` 8px, `rounded.md` 12px, `rounded.lg` 16px e `rounded.full` 9999px em substituição ao antigo `--radius-pill`, conforme `DESIGN.md` atualizado em 2026-12-01).
 UX-DR4: Criar Barra de Navegação Principal em formato Pill (Desktop).
 UX-DR5: Criar Bottom Navigation fixo com 5 ícones (Mobile).
-UX-DR6: Criar Floating Action Button (FAB) para adição de itens.
+UX-DR6: ~~Criar Floating Action Button (FAB) para adição de itens.~~ *(Substituído em `DESIGN.md`/`EXPERIENCE.md` de 2026-12-01 por `Page Action Button` no cabeçalho dos 6 cadastros; FAB banido na V1).*
 UX-DR7: Criar Componente Data Block Card com cabeçalhos de cores semânticas.
 UX-DR8: Criar Form Input com estilos unificados para focus, hover e error.
 UX-DR9: Criar Componente Modal (Desktop) e Bottom Sheet (Mobile) para exibição dos formulários com trapping de teclado.
@@ -96,7 +96,7 @@ UX-DR13: Adicionar Notificações em Toast para confirmar ações concluídas e 
 UX-DR14: ~~Garantir capacidade de interação via Swipe para mudar o mês visualizado na Consolidação Mobile.~~ *(Substituído por decisão explícita de 2026-11-29: navegação estritamente por botões para evitar conflito com gestos nativos do navegador).*
 UX-DR15: Adicionar transição com Skeleton Loaders no lugar de textos simples/spinners bloqueantes durante o fetch *(pendente no código atual — absorvido no Epic 8).*
 UX-DR16: Implementar confirmação através de janela interativa explícita para prevenir perda de dados em deleções.
-UX-DR17: Utilizar atributos ARIA (grid, row, gridcell) obrigatórios na matriz 24-meses para Screen Readers.
+UX-DR17: ~~Utilizar atributos ARIA (grid, row, gridcell) obrigatórios na matriz 24-meses para Screen Readers.~~ *(Substituído em `EXPERIENCE.md` de 2026-12-01 por semântica nativa de `<table>` somente leitura — `<caption class="sr-only">`, `<th scope="col|colgroup|row">`, `<button type="button" aria-expanded aria-controls>` nos cabeçalhos recolhíveis em vez de `<tr role="button">` e separadores `aria-hidden="true"`).*
 UX-DR18: Experiência Mobile (`< 768px` / `md`) com zero scroll horizontal em todas as telas: Consolidação exibindo 1 mês por vez via botões e listagens CRUD em layout de cards.
 UX-DR19: Landing Page interativa em `aureus.guilhermepagio.com.br` (`.com` redirecionando para `.com.br`) com demonstração sem login e CTA para o app em `aureus.guilhermepagio.dev`.
 
@@ -178,7 +178,7 @@ FR64: Epic 12 - Deploy Contínuo (CD) via GitHub Actions para Vercel (Landing `.
 * **Epic 1: Autenticação e Navegação Segura (Auth & Shell)** — Permitir que o usuário acesse o sistema de forma segura via Google e que seus dados fiquem completamente isolados por usuário, fornecendo a casca visual e navegação principal (Pill Nav Desktop e Bottom Nav Mobile).
 * **Epic 2: Configuração Financeira Básica (Contas e Categorias)** — Permitir que o usuário configure suas origens financeiras e categorias macro com integridade referencial protegida contra exclusões acidentais.
 * **Epic 3: Lançamentos Financeiros (Despesas e Receitas)** — Permitir o registro, edição, listagem e exclusão de receitas e despesas (fixas e variáveis), com pré-visualização de parcelas e sincronização de filtros.
-* **Epic 4: Consolidação e Projeção Mensal (Painel de 24 Meses)** — Matriz analítica de projeção de 24 meses com subtotais por conta, despesas por categoria (R$ e %), resumo mensal, saldo histórico acumulado e navegação por Swipe mobile.
+* **Epic 4: Consolidação e Projeção Mensal (Painel de 24 Meses)** — Matriz analítica de projeção de 24 meses com subtotais por conta, despesas por categoria (R$ e %), resumo mensal, saldo histórico acumulado e ~~navegação por Swipe mobile~~ *(navegação por swipe substituída por troca exclusiva via botões na Consolidação mobile no Épico 8 / `UX-DR14`)*.
 * **Epic 5: Saneamento Arquitetural e Resolução de Débitos Técnicos (Hardening)** — Resolução definitiva dos débitos técnicos acumulados: Service Layer e DTOs Records no backend, `@RestControllerAdvice` global, validação de propriedade multi-tenant em relacionamentos, índices de banco, cliente HTTP centralizado no frontend e abstração compartilhada de formulários (DRY).
 * **Epic 6: Testes Automatizados e Qualidade Contínua (Testing Strategy)** — Suíte robusta de testes em 3 camadas sobre a base saneada (Unitários Backend com JUnit 5/Mockito, Integração com Testcontainers e Failsafe, e Componentes Frontend com Vitest), complementada por pipeline unificado e documentação canônica.
 * **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho, instrumentação de observabilidade e preparação técnica V1: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, investigações técnicas reproduzíveis de sessão e banco de dados, e extensão V1 em sequência (`7.6 → 7.7 → 7.8`): corte direto para `/api/v1` preservando OAuth2, observabilidade complementar (CSRF 403, falha OAuth, `MDC` pré-`CsrfFilter` e emissão de sucesso operacional apenas após commit transacional) e idempotência nos 6 `POST`s de negócio com `Idempotency-Key` e ciclo de chave no frontend.
@@ -826,7 +826,7 @@ So that eu tenha leitura imediata do mês sem scroll horizontal e sem conflitar 
 **Given** que o usuário acessa a tela de Consolidação em viewport `< 768px`
 **When** a tela é renderizada
 **Then** a grade horizontal de 24 meses não é exibida no celular; em seu lugar são exibidos blocos verticais exclusivamente do mês selecionado (`Resumo Geral`, `Receitas por Conta`, `Despesas por Conta` e `Despesas por Categoria` com valor e percentual), com scroll apenas vertical quando necessário
-**And** a troca de mês ocorre exclusivamente pelos botões da toolbar (`<`, seletor de mês/ano, `>`, `Mês Atual`), sem listeners de swipe horizontal, mantendo a matriz completa de 24 meses intacta para `>= 768px` (tablet e desktop).
+**And** a troca de mês ocorre exclusivamente pelos botões da toolbar (`<`, seletor de mês/ano, `>`, `Mês Atual`), sem listeners de swipe horizontal, mantendo a matriz completa de 24 meses em `>= 768px` (tablet e desktop) migrada de `role="grid"` / `<tr role="button">` para semântica nativa de `<table>` somente leitura (`UX-DR17` atualizado em `EXPERIENCE.md`).
 
 ### Story 8.4: Loading Skeletons Estruturais (`UX-DR15`)
 
