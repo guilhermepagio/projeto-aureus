@@ -31,7 +31,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 08-17-2026 18:28
-last_updated: '11-29-2026 10:53'
+last_updated: '12-02-2026 19:23'
 project: projeto-aureus
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
@@ -87,6 +87,13 @@ development_status:
   7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit: done
   7-8-idempotencia-nos-posts-financeiros-com-idempotency-key: done
   epic-7-retrospective: done # concluída em 2026-10-25 para 7.1-7.5; Epic 7 estendido para pendências técnicas V1 em 2026-11-14/2026-11-16 (7.6 -> 7.7 -> 7.8)
+
+  epic-8: backlog
+  8-1-shell-login-toolbars-pickers-modais-e-acessibilidade-base: backlog
+  8-2-visão-mobile-em-cards-para-as-6-telas-de-crud: backlog
+  8-3-consolidação-mobile-1-mês-por-vez-por-botões-e-tabela-24m-se: backlog
+  8-4-loading-skeletons-estruturais-ux-dr15: backlog
+  epic-8-retrospective: optional
 action_items:
   - id: epic-4-retro-item-10-otimizar-agregação-de-transações-no-back
     epic: 4
