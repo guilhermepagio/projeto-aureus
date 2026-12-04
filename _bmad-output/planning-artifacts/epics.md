@@ -13,7 +13,7 @@ inputDocuments:
 
 Este documento apresenta a decomposição completa de requisitos do PRD, UX Design e Arquitetura do Aureus em Épicos e Histórias de Usuário implementáveis, refinado com base em revisões adversariais, tratamento de casos de borda e critérios de integridade técnica.
 
-> **Estado de prontidão (2026-11-30):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`). Os **Épicos 8 a 12** abaixo ainda são apenas esboços de escopo — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo para detalhar e executar cada um na ordem (`8 → 9 → 10 → 11 → 12`) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
+> **Estado de prontidão (2026-12-03):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`); o Épico 8 está especificado e registrado no tracking (`_bmad-output/specs/spec-epico-8/` + `sprint-status.yaml`, aguardando implementação em `feature/epico-8`); o Épico 9 concluiu a arquitetura (`ARCHITECTURE-SPINE.md` atualizado em `2026-12-03`, aguardando `Test Design` e `Spec`); e os **Épicos 10 a 12** abaixo ainda são apenas esboços de escopo — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo para detalhar e executar cada um na ordem (`8 → 9 → 10 → 11 → 12`) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
 
 ## Requirements Inventory
 
@@ -59,7 +59,7 @@ FR37: Encerrar sessão pelo comando "Sair".
 FR38: Testes de Integração e Isolamento Multi-Tenancy no Backend (MockMvc + Testcontainers PostgreSQL).
 FR39: Testes Unitários de Domínio e Cálculos Financeiros no Backend (JUnit 5 + Mockito).
 FR40: Testes de Componentes e Fluxos Críticos no Frontend (Vitest + React Testing Library).
-FR41: Testes End-to-End Cirúrgicos (Playwright - Smoke/Auth e Golden Path Consolidação).
+~~FR41: Testes End-to-End Cirúrgicos (Playwright - Smoke/Auth e Golden Path Consolidação).~~ *(Substituído por `FR59` e `FR60` no Epic 9, conforme `ARCHITECTURE-SPINE.md`.)*
 FR42: Infraestrutura de Testes e Validação Contínua Local / CI Gate.
 
 ### NonFunctional Requirements
@@ -71,12 +71,21 @@ NFR4: Respostas rápidas e assíncronas do frontend para o backend, sem full-pag
 
 ### Additional Requirements
 
-- [AD-1] A comunicação Frontend-Backend deve ser estritamente via REST API (JSON sobre HTTP).
-- [AD-2] O Backend deve ser estruturado em Monolito Modular (Modular Monolith).
-- [AD-3] Todas as alterações de schema do banco devem usar Flyway (ex: V1__init.sql).
-- [AD-4] O Frontend deve gerenciar o estado global, como Mês Selecionado, com Zustand.
-- [AD-5] O Frontend deve utilizar React Query (TanStack Query) com Axios/Fetch para consultas de dados e invalidação de cache automática nas mutações.
-- [AD-6] O Token JWT deve ser armazenado exclusivamente em um HttpOnly Cookie seguro gerado pelo Backend com `SameSite=Lax`.
+*(Sincronizado com [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) em `2026-12-03`.)*
+
+- `[C-2]` `application.yaml` mantém placeholders obrigatórios sem valores padrão de fallback (`ApplicationYamlContractTest`) e `ddl-auto=validate` por padrão sob Flyway.
+- `[C-3]` `aureus-backend-api/Dockerfile` é artefato único compartilhado entre E2E (Épico 9) e produção (Épico 12), com build multi-stage em Java 21, `context: ./aureus-backend-api`, `.dockerignore` obrigatório (`.env*`, `target/`), usuário não-root, `JAVA_TOOL_OPTIONS` (nunca `JAVA_OPTS`) e healthcheck nativo não-JVM em `/actuator/health`.
+- `[AD-1]` A comunicação Frontend-Backend é estritamente via REST API (JSON sobre HTTP) com prefixo `/api/v1` para negócio e sessão, mantendo `/api/oauth2/authorization/**`, `/login/oauth2/code/**`, `/actuator/health` e `/error` fora de `/v1`.
+- `[AD-2]` O Backend segue Monolito Modular em único `.jar`, separado por responsabilidades (`domain`, `repository`, `service`, `controller`, `security`, `idempotency`, `exception`).
+- `[AD-3]` Isolamento lógico obrigatório por `usuario_id` (`@TenantId` nas 6 entidades de domínio, validação cruzada de titularidade e filtro explícito `WHERE usuario_id = :usuarioId` em SQL nativo/JDBC).
+- `[AD-4]` Todas as alterações de schema do banco usam scripts SQL versionados no Flyway (`V1__init.sql` e subsequentes).
+- `[AD-5]` O Frontend gerencia estado global transversal (`authStore` e `monthStore`) com Zustand.
+- `[AD-6]` O Frontend utiliza TanStack Query pareado exclusivamente ao cliente `apiClient` (Fetch API `same-origin`, `X-XSRF-TOKEN`, tratamento global de `401`, sem retry automático em `POST` preservando `Idempotency-Key`, e `ErrorBoundary`/`QueryErrorResetBoundary`).
+- `[AD-7]` O JWT stateless trafega exclusivamente no cookie `AUREUS_SESSION` (`HttpOnly`, `Path=/`, `SameSite=Lax`, `Secure` condicionado a HTTPS via `request.isSecure()`), pareado a CSRF double-submit (`XSRF-TOKEN` / `X-XSRF-TOKEN`) emitido após `CsrfCookieFilter` (ex.: `GET /api/v1/auth/me`) e `JSESSIONID` temporário durante o handshake OAuth2.
+- `[AD-8]` O backend não contém dependência de mock, rota de atalho ou arquivo `application-e2e.yaml`; `docker-compose.e2e.yml` sobe `aureus-backend-api/Dockerfile` inalterado injetando apenas variáveis de ambiente (proibido `SPRING_CONFIG_LOCATION`, obrigatório `_ISSUER_URI`) para o `mock-oidc` (`mock-oauth2-server` com `interactiveLogin: true` e `loginPagePath` customizado em `aureus-e2e/`).
+- `[AD-9]` Gateway `nginx:1.30-alpine` E2E serve `dist/` e encaminha `/api/**` e `/login/oauth2/code/**` (sem trailing slash) na mesma origem literal `http://localhost:<E2E_PORT>` com `X-Forwarded-Port` alinhado, `FORWARD_HEADERS_STRATEGY=native`, `service_healthy` pré-boot em `postgres`/`mock-oidc` (sem assumir `curl`) e split-horizon OIDC (`ISSUER_URI`/`TOKEN_URI`/`JWK_SET_URI`/`USER_INFO_URI` internos vs `AUTHORIZATION_URI` na porta do host).
+- `[AD-10]` Suíte Playwright e configs exclusivos de E2E ficam isolados em `aureus-e2e/` (fora de `aureus-frontend-web/` e `run-unit-tests.sh`), com build multi-stage autocontido de `dist/` no gateway Nginx e execução dos navegadores no host/runner do CI (Node 24 LTS).
+- `[AD-11]` Isolamento multi-tenant no E2E estritamente por cenário e `retry` (`BrowserContext` limpo com `sub` e `email` únicos, sem `TRUNCATE` global nem `storageState` compartilhado; fixtures `APIRequestContext` obtêm `XSRF-TOKEN` via `GET /api/v1/auth/me`, enviam `X-XSRF-TOKEN` e `Idempotency-Key` UUID).
 
 ### UX Design Requirements
 
@@ -183,10 +192,10 @@ FR64: Epic 12 - Deploy Contínuo (CD) via GitHub Actions para Vercel (Landing `.
 * **Epic 6: Testes Automatizados e Qualidade Contínua (Testing Strategy)** — Suíte robusta de testes em 3 camadas sobre a base saneada (Unitários Backend com JUnit 5/Mockito, Integração com Testcontainers e Failsafe, e Componentes Frontend com Vitest), complementada por pipeline unificado e documentação canônica.
 * **Epic 7: Segurança, Desempenho e Observabilidade da Aplicação** — Fechamento dos itens ativos da triagem de segurança e desempenho, instrumentação de observabilidade e preparação técnica V1: restrição de fallback de rotas, garantias de cookie e limpeza de sessão local em 401/logout, correlação `MDC` e logs estruturados, migração Flyway V2 com índices obrigatórios de `usuario_id` em `contas` e `categorias`, investigações técnicas reproduzíveis de sessão e banco de dados, e extensão V1 em sequência (`7.6 → 7.7 → 7.8`): corte direto para `/api/v1` preservando OAuth2, observabilidade complementar (CSRF 403, falha OAuth, `MDC` pré-`CsrfFilter` e emissão de sucesso operacional apenas após commit transacional) e idempotência nos 6 `POST`s de negócio com `Idempotency-Key` e ciclo de chave no frontend.
 * **Epic 8: Responsividade Mobile Completa e Loading Skeletons** — Tornar toda a V1 utilizável no celular (`< 768px`) com zero scroll horizontal: adaptação de shell/login/modais/pickers, transformação das 6 listagens CRUD em cards mobile, Consolidação exibindo 1 mês por vez via botões (preservando a grade de 24 meses em tablet/desktop) e implementação dos Loading Skeletons (`UX-DR15`).
-* **Epic 9: Testes E2E com Playwright (Desktop e Mobile)** — Viabilizar validação ponta a ponta determinística em navegador real via Docker Compose + Mock OIDC (sem depender do Google OAuth real), cobrindo todos os fluxos críticos, cálculos, idempotência e contratos visuais/anti-overflow em desktop e mobile.
+* **Epic 9: Testes E2E com Playwright (Desktop e Mobile)** — Viabilizar validação ponta a ponta determinística em navegador real via `docker-compose.e2e.yml`, `aureus-backend-api/Dockerfile` compartilhado de produção, gateway Nginx em mesma origem, Mock OIDC externo por variáveis de ambiente e suíte isolada em `aureus-e2e/` (sem depender do Google OAuth real), cobrindo todos os fluxos críticos, cálculos, idempotência, isolamento por cenário/retry e contratos visuais/anti-overflow em desktop e mobile, além de atualizar a documentação canônica de testes e decisões em `aureus-docs/`.
 * **Epic 10: Landing Page Interativa (`aureus.guilhermepagio.com` / `.com.br`)** — Página de apresentação para defender a proposta e as virtudes do Aureus (horizonte de 24 meses, controle real de parcelas e rigor técnico AI-First) com demonstração interativa sem login na própria página e chamada para aprofundar no app em `aureus.guilhermepagio.dev`.
-* **Epic 11: CI Quality Gates em Pull Requests (GitHub Actions)** — Automação de integração contínua bloqueando PRs para a `main` caso critérios objetivos não sejam atendidos: testes unitários e Testcontainers no backend, lint/Vitest/build no frontend, suíte Playwright (desktop e mobile) e auditoria de segurança.
-* **Epic 12: CD & Produção (Hostinger KVM1 + Vercel)** — Empacotamento da API e Postgres via Dockerfile/Docker Compose na Hostinger KVM1 com proxy TLS e limites de memória ajustados, deploy contínuo via GitHub Actions para Vercel (Landing `.com.br` + App `.dev`) e KVM1 (`/api`), resolvendo rewrite/roteamento de `/api` e `/login/oauth2/code/*` para cookies `HttpOnly` e OAuth2 em HTTPS.
+* **Epic 11: CI Quality Gates em Pull Requests (GitHub Actions)** — Automação de integração contínua bloqueando PRs para a `main` caso critérios objetivos não sejam atendidos: testes unitários e Testcontainers no backend, lint/Vitest/build no frontend, suíte Playwright (desktop e mobile) em Node 24 LTS e auditoria de segurança.
+* **Epic 12: CD & Produção (Hostinger KVM1 + Vercel)** — Empacotamento da API (reutilizando `aureus-backend-api/Dockerfile`) e Postgres via `docker-compose.prod.yml` na Hostinger KVM1 com proxy TLS e limites de memória ajustados (`JAVA_TOOL_OPTIONS`), deploy contínuo via GitHub Actions para Vercel (Landing `.com.br` + App `.dev`) e KVM1 (`/api`), mantendo rewrite explícito de `/api/*` e `/login/oauth2/code/*` preservando o host externo `aureus.guilhermepagio.dev` para cookies `HttpOnly` e OAuth2 em HTTPS.
 
 ---
 
@@ -849,15 +858,15 @@ Viabilizar cobertura ponta a ponta real em navegador via **Microsoft Playwright*
 ### Story 9.1: Harness E2E Reproduzível com Docker Compose, Mock OIDC e Isolamento de Estado
 
 As a Desenvolvedor solo mantendo o Aureus,
-I want um ambiente E2E isolado via `docker-compose.e2e.yml` com PostgreSQL, Backend Java, Mock OIDC (desacoplado de produção) e Frontend web,
-So that o Playwright teste autenticação OAuth2, cookies `HttpOnly`, CSRF e persistência real sem flakiness e sem risco à imagem de produção.
+I want um ambiente E2E isolado via `docker-compose.e2e.yml` com PostgreSQL, Backend Java (`aureus-backend-api/Dockerfile` compartilhado de produção), Mock OIDC (desacoplado via configuração externa em runtime) e gateway Nginx em mesma origem servindo o build estático do Frontend web,
+So that o Playwright (isolado em `aureus-e2e/`) teste autenticação OAuth2, cookies `HttpOnly`, CSRF e persistência real sem flakiness e sem risco à imagem de produção.
 
 **Acceptance Criteria:**
 
-**Given** a configuração E2E no repositório (`docker-compose.e2e.yml` e perfil de teste dedicado que nunca sobe em produção)
-**When** o harness E2E é iniciado localmente ou no GitHub Actions
-**Then** o fluxo de login OIDC funciona de ponta a ponta emitindo `AUREUS_SESSION` e `XSRF-TOKEN` reais no navegador Playwright
-**And** cada suíte/cenário isola seu usuário/tenant de forma determinística sem poluir execuções paralelas ou sequenciais.
+**Given** a configuração E2E no repositório (`docker-compose.e2e.yml` na raiz, `aureus-backend-api/Dockerfile` compartilhado com produção sem perfil `e2e` ou dependências de mock no `.jar`, e artefatos E2E isolados em `aureus-e2e/`)
+**When** o harness E2E é iniciado localmente ou no GitHub Actions (com healthchecks bloqueantes em PostgreSQL e Mock OIDC e build multi-stage autocontido do frontend no gateway Nginx)
+**Then** o fluxo de login OIDC (sucesso e recusa `access_denied` via `loginPagePath`) funciona de ponta a ponta na mesma origem `http://localhost:<E2E_PORT>` (com `X-Forwarded-Port` preservado) emitindo `AUREUS_SESSION` e `XSRF-TOKEN` reais no navegador Playwright
+**And** cada cenário e tentativa (`retry`) isola seu usuário/tenant de forma determinística (`sub` e `email` únicos, sem `TRUNCATE` global nem `storageState` compartilhado) sem poluir execuções paralelas ou sequenciais, atualizando ao fechamento do épico a documentação canônica de testes e decisões em `aureus-docs/architecture/testing.md` e `aureus-docs/por-que-o-projeto-e-assim.md`.
 
 ### Story 9.2: Suíte E2E Desktop — Todos os Fluxos Críticos de Negócio
 
@@ -879,7 +888,7 @@ So that a experiência mobile da V1 permaneça íntegra após qualquer mudança 
 
 **Acceptance Criteria:**
 
-**Given** o ambiente E2E ativo em viewport mobile (`< 768px`)
+**Given** o ambiente E2E ativo em viewport mobile (`< 768px` / `<= 430px` abaixo do breakpoint `md`)
 **When** o Playwright percorre Login, Bottom Navigation, CRUD em cards e Consolidação de 1 mês por vez
 **Then** todas as rotas mantêm `scrollWidth <= innerWidth` (zero scroll horizontal)
 **And** criação/edição/exclusão em modais e troca de mês pelos botões na Consolidação funcionam integralmente sem bloqueio de toque ou sobreposição da barra inferior.
@@ -941,9 +950,9 @@ So that nenhum código quebrado ou vulnerável passe para a `main`.
 
 **Acceptance Criteria:**
 
-**Given** um Pull Request aberto ou atualizado visando a branch `main`
+**Given** um Pull Request aberto ou atualizado visando a branch `main` (com `.gitignore` liberando `!.github/workflows/**` e Node 24 LTS provisionado)
 **When** o GitHub Actions dispara o workflow de CI
-**Then** são executados com cache de Maven/npm: `./mvnw test` e `./mvnw verify` (Testcontainers no Docker do runner), `npm run lint`, `npm test`, `npm run build` do frontend e da landing, além das checagens de `aureus-scripts/run-security-audit.sh` adequadas ao ambiente de CI
+**Then** são executados com cache de Maven/npm: `./mvnw test` e `./mvnw verify` (Testcontainers no Docker do runner), `npm run lint`, `npm test`, `npm run build` do frontend e da landing, além das checagens de `aureus-scripts/run-security-audit.sh` com propagação confiável de código de falha para o CI
 **And** qualquer falha retorna status não-zero impedindo o merge.
 
 ### Story 11.2: Gate E2E Playwright (Desktop + Mobile) no PR e Regras de Branch Protection
@@ -955,8 +964,8 @@ So that regressões de interface ou integração só bloqueiem o PR com diagnós
 **Acceptance Criteria:**
 
 **Given** um PR para `main` passando pelos builds de backend/frontend
-**When** o job E2E sobe o ambiente `docker-compose.e2e.yml` no runner
-**Then** a suíte Playwright executa os fluxos desktop e mobile, publica artifacts (traces/relatórios/vídeos) quando houver falha e atua como status check obrigatório na branch protection da `main`.
+**When** o job E2E sobe o ambiente `docker-compose.e2e.yml` no runner (Node 24 LTS)
+**Then** a suíte Playwright em `aureus-e2e/` executa os fluxos desktop e mobile, publica artifacts (traces/relatórios/vídeos) quando houver falha e atua como status check obrigatório na branch protection da `main`.
 
 ---
 
@@ -964,30 +973,30 @@ So that regressões de interface ou integração só bloqueiem o PR com diagnós
 
 Colocar a V1 completa no ar com arquitetura reproduzível e deploy contínuo via GitHub Actions: Landing Page (`aureus.guilhermepagio.com` -> `.com.br`) e App React (`aureus.guilhermepagio.dev`) na **Vercel**, e API Spring Boot + PostgreSQL + proxy TLS na **Hostinger KVM1** servindo sob `aureus.guilhermepagio.dev/api`.
 
-### Story 12.1: Containerização de Produção (`Dockerfile` Multi-Stage + `docker-compose.prod.yml` para KVM1)
+### Story 12.1: Containerização de Produção (Reuso do `Dockerfile` Multi-Stage + `docker-compose.prod.yml` para KVM1)
 
 As a Operador rodando backend e banco em uma VPS Hostinger KVM1,
-I want empacotar a API Spring Boot em `Dockerfile` multi-stage enxuto e orquestrar API + PostgreSQL + proxy reverso TLS via `docker-compose.prod.yml`,
+I want reutilizar o `aureus-backend-api/Dockerfile` multi-stage enxuto (introduzido no Épico 9) e orquestrar API + PostgreSQL + proxy reverso TLS via `docker-compose.prod.yml`,
 So that o ambiente de produção seja reproduzível, seguro e caiba confortavelmente na memória enxuta da KVM1.
 
 **Acceptance Criteria:**
 
-**Given** os arquivos de containerização de produção no repositório
+**Given** os arquivos de containerização de produção no repositório (`aureus-backend-api/Dockerfile` compartilhado e `docker-compose.prod.yml`)
 **When** o stack é construído e iniciado na VPS KVM1
-**Then** o `Dockerfile` compila/empacota com Java 21 sem expor ferramentas de build na imagem final e roda com usuário não-root
-**And** o `docker-compose.prod.yml` isola o PostgreSQL em rede interna com volume persistente (porta 5432 fechada para a internet), aplica limites de memória explícitos na JVM e no Postgres, habilita `FORWARD_HEADERS_STRATEGY=native` e expõe healthcheck em `/actuator/health`.
+**Then** o `Dockerfile` compila/empacota com Java 21 sem expor ferramentas de build na imagem final e roda com usuário não-root (sem dependências/perfis de teste)
+**And** o `docker-compose.prod.yml` isola o PostgreSQL em rede interna com volume persistente (porta 5432 fechada para a internet), aplica limites de memória explícitos na JVM via `JAVA_TOOL_OPTIONS` e no Postgres, habilita `FORWARD_HEADERS_STRATEGY=native` e expõe healthcheck não-JVM em `/actuator/health`.
 
 ### Story 12.2: Roteamento e Contrato OAuth2/Cookies para `aureus.guilhermepagio.dev/api` entre Vercel e KVM1
 
 As a Arquiteto garantindo login Google e cookies `HttpOnly` em produção HTTPS,
-I want fechar o roteamento da Vercel para a KVM1 cobrindo `/api/*` e o callback OAuth2 (`/login/oauth2/code/*` ou unificação sob `/api`),
-So that `AUREUS_SESSION` (`SameSite=Lax`, `Secure`), `XSRF-TOKEN` e o redirect do Google OAuth2 funcionem sem erro de origem ou protocolo em `.dev`.
+I want fechar o roteamento da Vercel para a KVM1 cobrindo `/api/*` e `/login/oauth2/code/*` preservando o host público `aureus.guilhermepagio.dev`,
+So that `AUREUS_SESSION` (`SameSite=Lax`, `Secure`), `XSRF-TOKEN` e o redirect do Google OAuth2 funcionem sem erro de origem, protocolo ou spoofing de headers em `.dev`.
 
 **Acceptance Criteria:**
 
 **Given** o frontend hospedado na Vercel em `https://aureus.guilhermepagio.dev` e o backend atrás de proxy HTTPS na KVM1
 **When** o usuário inicia login com Google e navega pelas rotas `/api/v1/*`
-**Then** tanto `/api/*` quanto a rota de callback OAuth2 estão mapeados entre Vercel e KVM1 (ou unificados sob `/api`), preservando o domínio público `https://aureus.guilhermepagio.dev` na `redirect_uri` do Google Console/Spring Security
+**Then** tanto `/api/*` quanto `/login/oauth2/code/*` (mantido fora de `/v1` conforme `AD-1`) estão mapeados entre Vercel e KVM1, com o proxy da KVM1 fixando `X-Forwarded-Host: aureus.guilhermepagio.dev` e `X-Forwarded-Proto: https` com origem da Vercel validada (sem replicar `$http_host` do E2E nem abrir `trustedProxies` a IPs públicos)
 **And** cookies `AUREUS_SESSION` (`HttpOnly`, `Secure`, `SameSite=Lax`) e `XSRF-TOKEN` trafegam em HTTPS same-origin sem bloqueio de CORS ou Mixed Content.
 
 ### Story 12.3: Pipeline de Deploy Contínuo (CD) via GitHub Actions para KVM1 e Vercel

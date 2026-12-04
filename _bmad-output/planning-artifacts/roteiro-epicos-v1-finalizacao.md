@@ -37,11 +37,11 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 *Depende do Épico 8 concluído para validar viewport desktop e mobile (`< 768px`, zero scroll horizontal).*
 
-- [ ] **1. Fechar Arquitetura do ambiente E2E** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): registrar no [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) o `docker-compose.e2e.yml` e o Mock OIDC desacoplado da imagem de produção.
+- [x] **1. Fechar Arquitetura do ambiente E2E** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): registrar no [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) o `docker-compose.e2e.yml` e o Mock OIDC desacoplado da imagem de produção. *(Concluído em 2026-12-03: `ARCHITECTURE-SPINE.md` e `.memlog.md` atualizados e validados via Reviewer Gate com `C-3` e `AD-8`–`AD-11` — imagem única compartilhada `aureus-backend-api/Dockerfile`, Mock OIDC externo via env vars + `loginPagePath`, gateway `nginx:1.30-alpine` em mesma origem, `aureus-e2e/` isolado no host/runner e isolamento multi-tenant por cenário/retry.)*
 - [ ] **2. Desenhar estratégia e matriz E2E** — `[TD] Test Design` (`bmad-testarch-test-design` ou Murat via `bmad-tea`): definir isolamento determinístico por usuário/tenant, cenários Desktop e Mobile e estrutura Playwright (complementável com `[TF]` `bmad-testarch-framework`).
-- [ ] **3. Fechar Spec e histórias do Épico 9** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-9/` (`SPEC.md` + `stories.yaml`).
+- [ ] **3. Fechar Spec e histórias do Épico 9** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-9/` (`SPEC.md` + `stories.yaml`), incorporando `C-3` (`aureus-backend-api/Dockerfile`), `AD-8`–`AD-11` e critério explícito de atualização da documentação de decisões em `aureus-docs/`.
 - [ ] **4. Registrar Épico 9 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
-- [ ] **5. Implementar Épico 9** — `[BD] Build` (`bmad-build` em branch `feature/epico-9` criada da `main`): Stories 9.1 a 9.3.
+- [ ] **5. Implementar Épico 9** — `[BD] Build` (`bmad-build` em branch `feature/epico-9` criada da `main`): Stories 9.1 a 9.3, **incluindo atualização obrigatória de [`testing.md`](../../aureus-docs/architecture/testing.md) e [`por-que-o-projeto-e-assim.md`](../../aureus-docs/por-que-o-projeto-e-assim.md) registrando os motivos das decisões de testes e arquitetura E2E** (para preservar o histórico para futuras leituras).
 
 ---
 
@@ -57,7 +57,7 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ### Bloco 4 — Épico 11: CI Quality Gates em Pull Requests (GitHub Actions)
 
-- [ ] **1. Definir pipeline de CI e proteções de branch** — `[CI] CI Setup` (`bmad-testarch-ci` / Murat `bmad-tea`) e/ou `[CA] Architecture` (`bmad-architecture` / Winston): jobs paralelos, cache Maven/npm, Testcontainers, Playwright em `docker-compose.e2e.yml`, uso de `aureus-scripts/run-security-audit.sh` no CI e checks obrigatórios na `main`.
+- [ ] **1. Definir pipeline de CI e proteções de branch** — `[CI] CI Setup` (`bmad-testarch-ci` / Murat `bmad-tea`) e/ou `[CA] Architecture` (`bmad-architecture` / Winston): jobs paralelos, Node 24 LTS (`AD-10`), exceção `!.github/workflows/**` no `.gitignore`, cache Maven/npm, Testcontainers, Playwright em `docker-compose.e2e.yml`, uso de `aureus-scripts/run-security-audit.sh` com código de saída confiável no CI e checks obrigatórios na `main`.
 - [ ] **2. Fechar Spec e histórias do Épico 11** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-11/` (`SPEC.md` + `stories.yaml`).
 - [ ] **3. Registrar Épico 11 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
 - [ ] **4. Implementar Épico 11** — `[BD] Build` (`bmad-build` em branch `feature/epico-11` criada da `main`): Stories 11.1 e 11.2.
@@ -66,7 +66,7 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ### Bloco 5 — Épico 12: CD & Produção (Hostinger KVM1 + Vercel)
 
-- [ ] **1. Fechar Arquitetura de produção e roteamento OAuth2/Cookies** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): `Dockerfile` multi-stage, `docker-compose.prod.yml` com limites de memória na KVM1, `FORWARD_HEADERS_STRATEGY=native`, proxy TLS, rewrite Vercel → KVM1 cobrindo `/api/*` e `/login/oauth2/code/*` para cookies `HttpOnly`/`Secure`/`SameSite=Lax`, e gestão de segredos.
+- [ ] **1. Fechar Arquitetura de produção e roteamento OAuth2/Cookies** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): reutilizar o `aureus-backend-api/Dockerfile` multi-stage definido no Épico 9 (`C-3`), fechar `docker-compose.prod.yml` com limites de memória na KVM1 (`JAVA_TOOL_OPTIONS`), `FORWARD_HEADERS_STRATEGY=native`, proxy TLS (preservando `aureus.guilhermepagio.dev` e origem Vercel sem replicar `$http_host`), rewrite Vercel → KVM1 cobrindo `/api/*` e `/login/oauth2/code/*` para cookies `HttpOnly`/`Secure`/`SameSite=Lax`, e gestão de segredos.
 - [ ] **2. Fechar Spec e histórias do Épico 12** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-12/` (`SPEC.md` + `stories.yaml`).
 - [ ] **3. Registrar Épico 12 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
 - [ ] **4. Implementar Épico 12** — `[BD] Build` (`bmad-build` em branch `feature/epico-12` criada da `main`): Stories 12.1 a 12.3 e validação de saúde em `/actuator/health`.
