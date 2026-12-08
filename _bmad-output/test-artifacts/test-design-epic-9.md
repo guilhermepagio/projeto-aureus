@@ -484,7 +484,7 @@ Conforme definido no `roteiro-epicos-v1-finalizacao.md`, no `ARCHITECTURE-SPINE.
 **Test Design Approved By:**
 
 - [x] Mantenedor / Product Owner: Guilherme — Date: 2026-12-08 (decisões fechadas: portas `18088`/`18089`, PR Gate com cenários críticos + Mobile WebKit `390x844` + `9.2-PERF-001` e skip em `planning/*`, suíte multi-resolução completa local em 2 modos, exceção `tenantAuth` sem `storageState` e definição de tetos rígidos após medição)
-- [ ] Tech Lead / Architect: Pendente — Date: pendente *(alinhado a `C-3` e `AD-8`–`AD-11`; consolidação final em `bmad-spec`)*
+- [x] Tech Lead / Architect: Consolidado em `spec-epico-9/SPEC.md` (alinhado a `C-3` e `AD-8`–`AD-11`) — Date: 2026-12-08
 - [x] QA Lead / TEA: Murat (elaborado em 2026-12-07, revisado em 2026-12-08) — Date: 2026-12-08
 
 ---

@@ -13,7 +13,7 @@ inputDocuments:
 
 Este documento apresenta a decomposição completa de requisitos do PRD, UX Design e Arquitetura do Aureus em Épicos e Histórias de Usuário implementáveis, refinado com base em revisões adversariais, tratamento de casos de borda e critérios de integridade técnica.
 
-> **Estado de prontidão (2026-12-07):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`). **Regra de execução (decisão de 2026-12-07):** planejar 100% dos Épicos 8 a 12 primeiro — **nenhum deles será iniciado em `bmad-build` antes que todos os 5 estejam especificados e registrados no `sprint-status.yaml`**. Situação atual: o Épico 8 concluiu seu planejamento (`_bmad-output/specs/spec-epico-8/` + `sprint-status.yaml`, aguardando o fechamento do planejamento dos demais para liberar implementação em `feature/epico-8`); o Épico 9 concluiu a arquitetura (`ARCHITECTURE-SPINE.md` atualizado em `2026-12-03`, aguardando `Test Design`, `Spec` e `Sprint Planning`); e os **Épicos 10 a 12** abaixo ainda são apenas esboços de escopo — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo em duas fases (Fase 1 de planejamento na ordem `8 → 9 → 10 → 11 → 12` e Fase 2 de execução bloqueada até o fim da Fase 1) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
+> **Estado de prontidão (2026-12-08):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`). **Regra de execução (decisão de 2026-12-07):** planejar 100% dos Épicos 8 a 12 primeiro — **nenhum deles será iniciado em `bmad-build` antes que todos os 5 estejam especificados e registrados no `sprint-status.yaml`**. Situação atual: o Épico 8 concluiu seu planejamento (`_bmad-output/specs/spec-epico-8/` + `sprint-status.yaml`, aguardando o fechamento do planejamento dos demais para liberar implementação em `feature/epico-8`); o Épico 9 concluiu Arquitetura (`ARCHITECTURE-SPINE.md`), `Test Design` (`test-design-epic-9.md`) e `Spec` (`_bmad-output/specs/spec-epico-9/`), aguardando `Sprint Planning`; e os **Épicos 10 a 12** abaixo ainda são apenas esboços de escopo — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo em duas fases (Fase 1 de planejamento na ordem `8 → 9 → 10 → 11 → 12` e Fase 2 de execução bloqueada até o fim da Fase 1) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
 
 ## Requirements Inventory
 
@@ -866,7 +866,7 @@ So that o Playwright (isolado em `aureus-e2e/`) teste autenticação OAuth2, coo
 **Given** a configuração E2E no repositório (`docker-compose.e2e.yml` na raiz, `aureus-backend-api/Dockerfile` compartilhado com produção sem perfil `e2e` ou dependências de mock no `.jar`, e artefatos E2E isolados em `aureus-e2e/`)
 **When** o harness E2E é iniciado localmente ou no GitHub Actions (com healthchecks bloqueantes em PostgreSQL e Mock OIDC e build multi-stage autocontido do frontend no gateway Nginx)
 **Then** o fluxo de login OIDC (sucesso e recusa `access_denied` via `loginPagePath`) funciona de ponta a ponta na mesma origem `http://localhost:<E2E_PORT>` (com `X-Forwarded-Port` preservado) emitindo `AUREUS_SESSION` e `XSRF-TOKEN` reais no navegador Playwright
-**And** cada cenário e tentativa (`retry`) isola seu usuário/tenant de forma determinística (`sub` e `email` únicos, sem `TRUNCATE` global nem `storageState` compartilhado) sem poluir execuções paralelas ou sequenciais, atualizando ao fechamento do épico a documentação canônica de testes e decisões em `aureus-docs/architecture/testing.md` e `aureus-docs/por-que-o-projeto-e-assim.md`.
+**And** cada cenário e tentativa (`retry`) isola seu usuário/tenant de forma determinística (`sub` e `email` únicos, sem `TRUNCATE` global nem `storageState` compartilhado) sem poluir execuções paralelas ou sequenciais.
 
 ### Story 9.2: Suíte E2E Desktop — Todos os Fluxos Críticos de Negócio
 
@@ -878,9 +878,9 @@ So that regressões de contrato front-back, cálculo de parcelas, idempotência 
 
 **Given** o ambiente E2E ativo em viewport desktop
 **When** a suíte Playwright executa os cenários completos
-**Then** ficam cobertos ponta a ponta: autenticação e logout, bloqueio `RequiresDependencies` sem Contas/Categorias, CRUD completo das 6 entidades com validação de vínculo (`ON DELETE RESTRICT`), criação de parcela única/múltipla e proteção de `Idempotency-Key`, e navegação/cálculos/colapsos da Consolidação de 24 meses.
+**Then** ficam cobertos ponta a ponta: autenticação e logout, bloqueio `RequiresDependencies` sem Contas/Categorias, CRUD completo das 6 entidades com validação de vínculo (`ON DELETE RESTRICT`), criação de parcela única/múltipla e proteção de `Idempotency-Key`, navegação/cálculos/colapsos da Consolidação de 24 meses, fallback `404`, skeletons desktop e coleta baseline de carga (`9.2-PERF-001`).
 
-### Story 9.3: Suíte E2E Mobile — Fluxos Completos e Contrato Zero-Overflow
+### Story 9.3: Suíte E2E Mobile — Fluxos Completos, Contrato Zero-Overflow e Perfis Local/PR
 
 As a Desenvolvedor garantindo qualidade mobile real,
 I want testes Playwright em viewport mobile simulando os mesmos fluxos financeiros e verificando ausência de scroll horizontal,
@@ -889,9 +889,22 @@ So that a experiência mobile da V1 permaneça íntegra após qualquer mudança 
 **Acceptance Criteria:**
 
 **Given** o ambiente E2E ativo em viewport mobile (`< 768px` / `<= 430px` abaixo do breakpoint `md`)
-**When** o Playwright percorre Login, Bottom Navigation, CRUD em cards e Consolidação de 1 mês por vez
-**Then** todas as rotas mantêm `scrollWidth <= innerWidth` (zero scroll horizontal)
-**And** criação/edição/exclusão em modais e troca de mês pelos botões na Consolidação funcionam integralmente sem bloqueio de toque ou sobreposição da barra inferior.
+**When** o Playwright percorre Login, Bottom Navigation, CRUD em cards, overlays, skeletons mobile e Consolidação de 1 mês por vez
+**Then** todas as rotas e overlays mantêm `scrollWidth <= innerWidth` (zero scroll horizontal)
+**And** criação/edição/exclusão em modais, troca de mês pelos botões na Consolidação (sem swipe) e contratos `viewport-fit=cover`/`100dvh`/`prefers-reduced-motion` funcionam integralmente nos perfis local multi-resolução (`test`/`test:dev`) e no recorte de PR Gate (`Desktop Chromium` + `Mobile WebKit`).
+
+### Story 9.4: Atualização da Documentação Canônica de Testes e Decisões (`aureus-docs/`)
+
+As a Mantenedor preservando a memória técnica do projeto,
+I want atualizar a documentação humana permanente somente após todas as suítes E2E estarem implementadas e verificadas,
+So that os comandos, a pirâmide de 4 camadas e o racional arquitetural reflitam exatamente o que foi entregue.
+
+**Acceptance Criteria:**
+
+**Given** as suítes das Stories `9.1` a `9.3` implementadas e validadas sem regressões nas Camadas 1–3
+**When** a documentação de engenharia em `aureus-docs/` é atualizada em sessão dedicada ao fechamento do épico
+**Then** `aureus-docs/architecture/testing.md` registra a pirâmide de 4 camadas, o histórico/racional da adoção do E2E, a matriz atualizada e os comandos reais de `aureus-e2e/` separados de `run-unit-tests.sh`
+**And** `aureus-docs/por-que-o-projeto-e-assim.md` inclui `aureus-e2e/` na convenção `aureus-*` e documenta os porquês de `C-3` (`Dockerfile` único) e `AD-8` a `AD-11`.
 
 ---
 
