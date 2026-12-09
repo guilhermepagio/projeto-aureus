@@ -1,0 +1,331 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Aureus — Vitrine 3D Comercial, Simulador Real e Engenharia (Mobile 390px)</title>
+<style>
+  /*
+   * Aureus Landing Page — Mobile Key Screen (< 768px / 390px frame)
+   * Esboço estático de UX (HTML+CSS puro, zero JS, zero rede externa — Fase 1).
+   * 3 abas no topo: [1] Visão Geral (100% comercial, booster pack 3D abrindo em leque vertical sem scroll lateral) | [2] Testar | [3] Engenharia
+   */
+  :root {
+    --primary: #004d40;
+    --primary-light: #00695c;
+    --secondary: #ffb300;
+    --surface-base: #f8f9fa;
+    --surface-raised: #ffffff;
+    --surface-muted: #f3f4f6;
+    --text-primary: #212529;
+    --text-heading: #1a1a2e;
+    --text-muted: #5a6268;
+    --border-default: #dee2e6;
+    --border-subtle: #e5e7eb;
+    --border-light: #f3f4f6;
+    --border-control: #767e86;
+    --accent-blue: #2563eb;
+    --accent-red: #dc2626;
+    --positive: #15803d;
+    --positive-bg: #dcfce7;
+    --positive-text: #064e3b;
+    --negative: #dc2626;
+    --negative-bg: #ffe4e6;
+    --negative-text: #881337;
+    --amber-bg: #fef3c7;
+    --amber-text: #78350f;
+    --teal-bg: #ccfbf1;
+    --teal-text: #134e4a;
+    --font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: var(--font);
+    background: #e5e7eb;
+    color: var(--text-primary);
+    font-size: 14px;
+    line-height: 1.5;
+    padding: 18px 8px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  button, input, select, label { font: inherit; }
+  .state-toggle { position: absolute; opacity: 0; pointer-events: none; }
+  .num { font-variant-numeric: tabular-nums; }
+  .pos { color: var(--positive); font-weight: 700; }
+  .neg { color: var(--negative); font-weight: 700; }
+  .muted { color: var(--text-muted); }
+
+  .phone-frame {
+    width: 390px; max-width: 100%; margin: 0 auto;
+    background: var(--surface-base); border: 1px solid var(--border-control);
+    border-radius: 28px; box-shadow: 0 18px 42px rgba(26, 26, 46, 0.16);
+    overflow-x: clip; position: relative;
+  }
+
+  /* Top Bar com 3 abas sem overflow horizontal (390px / 360px) */
+  .m-topbar {
+    position: sticky; top: 0; z-index: 100;
+    background: rgba(248, 249, 250, 0.92);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    padding: 10px 14px;
+  }
+  .m-top-r1 { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; }
+  .brand { font-size: 21px; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 4px; min-height: 40px; cursor: pointer; }
+  .brand-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--secondary); }
+  .btn {
+    min-height: 40px; padding: 8px 14px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer; border: 1px solid transparent;
+  }
+  .btn-primary { background: var(--primary); color: #fff; }
+  .btn-outline { background: #fff; color: var(--text-heading); border-color: var(--border-control); }
+  .btn-full { width: 100%; min-height: 44px; font-size: 14px; }
+
+  .m-switcher-3 {
+    display: grid; grid-template-columns: repeat(3, 1fr); gap: 3px;
+    background: #fff; border: 1px solid var(--border-default); border-radius: 10px; padding: 3px;
+  }
+  .m-surf-tab {
+    min-height: 40px; border-radius: 8px; font-size: 12px; font-weight: 600;
+    color: var(--text-muted); display: flex; align-items: center; justify-content: center;
+    text-align: center; cursor: pointer; user-select: none;
+  }
+  #ms-pitch:checked ~ .phone-frame label[for="ms-pitch"],
+  #ms-demo:checked ~ .phone-frame label[for="ms-demo"],
+  #ms-eng:checked ~ .phone-frame label[for="ms-eng"] {
+    background: var(--primary); color: #fff;
+  }
+
+  .mv-pitch, .mv-demo, .mv-eng { display: none; }
+  #ms-pitch:checked ~ .phone-frame .mv-pitch { display: block; }
+  #ms-demo:checked ~ .phone-frame .mv-demo { display: block; padding-bottom: 74px; }
+  #ms-eng:checked ~ .phone-frame .mv-eng { display: block; }
+
+  /* ── ABA 1 MOBILE: 100% COMERCIAL + BOOSTER PACK 3D VERTICAL (ZERO SCROLL LATERAL) ── */
+  .m-track { position: relative; height: 185vh; }
+  .m-sticky {
+    position: sticky; top: 106px; min-height: 520px;
+    padding: 28px 16px; text-align: center; perspective: 1000px;
+    display: flex; flex-direction: column; align-items: center; justify-content: center;
+  }
+  .kicker { display: inline-block; padding: 4px 12px; border-radius: 9999px; background: var(--teal-bg); color: var(--teal-text); font-size: 11px; font-weight: 700; margin-bottom: 10px; }
+  .m-sticky h1 { font-size: 29px; line-height: 1.12; letter-spacing: -0.025em; color: var(--text-heading); margin-bottom: 10px; }
+  .m-sticky h2 { font-size: 24px; line-height: 1.15; letter-spacing: -0.02em; color: var(--text-heading); margin-bottom: 8px; }
+  .m-sticky p { font-size: 14px; color: var(--text-muted); margin-bottom: 18px; }
+
+  .m-hero-3d {
+    width: 100%; background: #fff; border: 1px solid var(--border-subtle); border-radius: 16px;
+    padding: 16px; text-align: left;
+    box-shadow: 0 28px 50px -12px rgba(26, 26, 46, 0.22);
+    transform: rotateX(28deg) rotateY(-10deg) scale(0.92);
+  }
+  .m-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border-light); font-size: 13px; }
+  .m-row:last-child { border-bottom: 0; }
+
+  /* Pacote de cartas Pokémon no Mobile: empilhadas no centro -> abrem em leque vertical 3D dentro de 358px! */
+  .m-track-pack { view-timeline-name: --m-pack; view-timeline-axis: block; height: 225vh; }
+  .m-pack-arena {
+    position: relative; width: 100%; height: 390px;
+    display: flex; align-items: center; justify-content: center;
+    transform-style: preserve-3d;
+  }
+  .m-poke-card {
+    position: absolute; width: 246px; height: 134px;
+    background: #fff; border: 2px solid var(--border-subtle); border-radius: 16px;
+    padding: 14px 16px; text-align: left;
+    display: flex; flex-direction: column; justify-content: space-between;
+    box-shadow: 0 20px 40px -10px rgba(26, 26, 46, 0.22);
+    transition: transform 0.7s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+  .m-poke-custom {
+    border-color: var(--secondary);
+    background: linear-gradient(150deg, #ffffff 0%, #fef3c7 55%, #ccfbf1 100%);
+  }
+  .mpk-1 { transform: translate3d(-16px, -135px, 15px) rotateZ(-6deg) rotateX(8deg); z-index: 2; }
+  .mpk-2 { transform: translate3d(14px, -68px, 35px) rotateZ(5deg) rotateX(4deg); z-index: 3; }
+  .mpk-3 { transform: translate3d(0px, 0px, 75px) rotateZ(0deg) scale(1.05); z-index: 5; }
+  .mpk-4 { transform: translate3d(-14px, 68px, 35px) rotateZ(-5deg) rotateX(-4deg); z-index: 3; }
+  .mpk-5 { transform: translate3d(16px, 135px, 15px) rotateZ(6deg) rotateX(-8deg); z-index: 2; }
+
+  @supports (animation-timeline: view()) {
+    @keyframes m-open-1 {
+      0%, 18% { transform: translate3d(0px, 0px, 10px) rotateX(24deg) rotateZ(-8deg) scale(0.92); }
+      80%, 100% { transform: translate3d(-18px, -142px, 15px) rotateX(6deg) rotateZ(-7deg) scale(1); }
+    }
+    @keyframes m-open-2 {
+      0%, 18% { transform: translate3d(0px, 0px, 25px) rotateX(24deg) rotateZ(5deg) scale(0.94); }
+      80%, 100% { transform: translate3d(16px, -72px, 35px) rotateX(3deg) rotateZ(5deg) scale(1); }
+    }
+    @keyframes m-open-3 {
+      0%, 18% { transform: translate3d(0px, 0px, 65px) rotateX(24deg) rotateZ(0deg) scale(0.98); }
+      50% { transform: translate3d(0px, -6px, 110px) rotateX(0deg) rotateZ(0deg) scale(1.08); }
+      80%, 100% { transform: translate3d(0px, 0px, 85px) rotateX(0deg) rotateZ(0deg) scale(1.05); }
+    }
+    @keyframes m-open-4 {
+      0%, 18% { transform: translate3d(0px, 0px, 40px) rotateX(24deg) rotateZ(-4deg) scale(0.94); }
+      80%, 100% { transform: translate3d(-16px, 72px, 35px) rotateX(-3deg) rotateZ(-5deg) scale(1); }
+    }
+    @keyframes m-open-5 {
+      0%, 18% { transform: translate3d(0px, 0px, 52px) rotateX(24deg) rotateZ(7deg) scale(0.92); }
+      80%, 100% { transform: translate3d(18px, 142px, 15px) rotateX(-6deg) rotateZ(7deg) scale(1); }
+    }
+    .mpk-1 { animation: m-open-1 linear both; animation-timeline: --m-pack; animation-range: contain 5% contain 82%; }
+    .mpk-2 { animation: m-open-2 linear both; animation-timeline: --m-pack; animation-range: contain 5% contain 82%; }
+    .mpk-3 { animation: m-open-3 linear both; animation-timeline: --m-pack; animation-range: contain 5% contain 82%; }
+    .mpk-4 { animation: m-open-4 linear both; animation-timeline: --m-pack; animation-range: contain 5% contain 82%; }
+    .mpk-5 { animation: m-open-5 linear both; animation-timeline: --m-pack; animation-range: contain 5% contain 82%; }
+  }
+
+  .m-closing { margin: 16px; padding: 26px 18px; border-radius: 18px; background: var(--primary); color: #fff; text-align: center; }
+  .m-footer { padding: 18px 16px 24px; border-top: 1px solid var(--border-subtle); font-size: 12px; color: var(--text-muted); display: flex; flex-direction: column; gap: 8px; }
+
+  /* ── ABA 3 MOBILE: ENGENHARIA SEPARADA ── */
+  .m-eng { padding: 24px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .m-eng-card { background: #fff; border: 1px solid var(--border-subtle); border-radius: 14px; padding: 16px; }
+  .m-eng-card h2 { font-size: 16px; color: var(--text-heading); margin-bottom: 6px; }
+  .m-eng-card p { font-size: 13px; color: var(--text-muted); }
+
+  /* ── ABA 2 MOBILE: SHELL REAL DO AUREUS ── */
+  .m-demo-bar { background: var(--amber-bg); color: var(--amber-text); padding: 8px 14px; font-size: 11px; font-weight: 600; display: flex; justify-content: space-between; align-items: center; }
+  .db-card { background: #fff; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; margin-bottom: 10px; }
+  .db-head { padding: 10px 14px; font-size: 12px; font-weight: 700; text-transform: uppercase; display: flex; justify-content: space-between; }
+  .db-row { padding: 10px 14px; border-top: 1px solid var(--border-light); display: flex; justify-content: space-between; font-size: 13px; }
+  .bottom-nav {
+    position: sticky; bottom: 0; min-height: 64px; background: #fff; border-top: 1px solid var(--border-subtle);
+    display: grid; grid-template-columns: repeat(5, 1fr); box-shadow: 0 -2px 10px rgba(0,0,0,0.05);
+  }
+  .bnav-item { display: flex; flex-direction: column; align-items: center; justify-content: center; font-size: 10px; text-align: center; color: var(--text-muted); font-weight: 600; }
+</style>
+</head>
+<body>
+
+<input class="state-toggle" type="radio" name="m-surf" id="ms-pitch" checked />
+<input class="state-toggle" type="radio" name="m-surf" id="ms-demo" />
+<input class="state-toggle" type="radio" name="m-surf" id="ms-eng" />
+
+<div class="phone-frame">
+  <!-- NAVIGATION BAR MOBILE COM 3 ABAS SEPARADAS -->
+  <header class="m-topbar">
+    <div class="m-top-r1">
+      <label for="ms-pitch" class="brand">Aureus<span class="brand-dot"></span></label>
+      <a href="https://aureus.guilhermepagio.dev" class="btn btn-primary">Acessar app</a>
+    </div>
+    <nav class="m-switcher-3" aria-label="Navegação da página">
+      <label for="ms-pitch" class="m-surf-tab">Visão Geral</label>
+      <label for="ms-demo" class="m-surf-tab">Testar</label>
+      <label for="ms-eng" class="m-surf-tab">Engenharia</label>
+    </nav>
+  </header>
+
+  <!-- ABA 1: 100% COMERCIAL + BOOSTER PACK 3D -->
+  <main class="mv-pitch">
+    <div class="m-track">
+      <section class="m-sticky">
+        <span class="kicker">24 meses à frente</span>
+        <h1>Saiba quanto vai sobrar antes da próxima compra.</h1>
+        <p>Veja o impacto das suas parcelas mês a mês pelos próximos dois anos.</p>
+        <div style="width:100%; display:flex; flex-direction:column; gap:8px; margin-bottom:20px;">
+          <label for="ms-demo" class="btn btn-primary btn-full">Experimentar sem cadastro</label>
+        </div>
+        <div class="m-hero-3d">
+          <div class="m-row"><strong>Sobra Acumulada (12m)</strong><span class="pos num">+R$ 21.620,00</span></div>
+          <div class="m-row"><span>Durante a viagem (Jan–Mai)</span><span class="pos num">+R$ 1.180/mês</span></div>
+          <div class="m-row"><span>Após quitar (Jun+)</span><span class="pos num">+R$ 2.130/mês</span></div>
+        </div>
+      </section>
+    </div>
+
+    <div class="m-track-pack">
+      <section class="m-sticky">
+        <span class="kicker">Categorias com a sua cara</span>
+        <h2>Monte seu próprio baralho de categorias.</h2>
+        <p>Use sugestões práticas ou crie quantas categorias quiser.</p>
+
+        <div class="m-pack-arena">
+          <article class="m-poke-card mpk-1">
+            <div style="display:flex; justify-content:space-between;"><strong style="color:var(--amber-text); font-size:12px;">SUGESTÃO</strong><span class="num muted">71,4%</span></div>
+            <div><strong>Essencial</strong><div class="muted" style="font-size:12px;">Moradia, mercado e rotina</div></div>
+          </article>
+          <article class="m-poke-card mpk-2">
+            <div style="display:flex; justify-content:space-between;"><strong style="color:var(--teal-text); font-size:12px;">SUGESTÃO</strong><span class="num muted">16,9%</span></div>
+            <div><strong>Investimentos</strong><div class="muted" style="font-size:12px;">Seus aportes mensais</div></div>
+          </article>
+          <article class="m-poke-card m-poke-custom mpk-3">
+            <div style="display:flex; justify-content:space-between;"><strong style="color:var(--primary); font-size:12px;">100% LIVRE</strong><span style="font-size:12px; font-weight:700; color:var(--primary);">+ Criar</span></div>
+            <div><strong style="font-size:16px;">Suas Categorias</strong><div style="font-size:12px; color:var(--text-heading);">Viagens, Pet, Estudos, Reforma — você decide!</div></div>
+          </article>
+          <article class="m-poke-card mpk-4">
+            <div style="display:flex; justify-content:space-between;"><strong style="color:var(--accent-blue); font-size:12px;">SUGESTÃO</strong><span class="num muted">8,3%</span></div>
+            <div><strong>Lazer</strong><div class="muted" style="font-size:12px;">Descanso e passeios sem culpa</div></div>
+          </article>
+          <article class="m-poke-card mpk-5">
+            <div style="display:flex; justify-content:space-between;"><strong style="color:var(--negative-text); font-size:12px;">SUGESTÃO</strong><span class="num muted">3,4%</span></div>
+            <div><strong>Não Essencial</strong><div class="muted" style="font-size:12px;">Compras pontuais ajustáveis</div></div>
+          </article>
+        </div>
+      </section>
+    </div>
+
+    <div class="m-closing">
+      <h2 style="font-size:21px; margin-bottom:8px;">Teste agora sem criar conta.</h2>
+      <p style="font-size:13px; color:var(--teal-bg); margin-bottom:14px;">Experimente na página ou entre com sua conta Google.</p>
+      <label for="ms-demo" class="btn btn-full" style="background:#fff; color:var(--primary);">Testar o Aureus</label>
+    </div>
+
+    <footer class="m-footer">
+      <span>Aureus · Guilherme Pagio · aureus.guilhermepagio.com.br</span>
+      <div style="display:flex; gap:16px; font-weight:700; color:var(--primary);">
+        <a href="https://aureus.guilhermepagio.dev">App (.dev)</a>
+        <a href="https://github.com/guilhermepagio/projeto-aureus">GitHub</a>
+        <a href="https://www.linkedin.com/in/guilhermepagio/">LinkedIn</a>
+      </div>
+    </footer>
+  </main>
+
+  <!-- ABA 2: ESBOÇO MOBILE DO APP REAL -->
+  <section class="mv-demo">
+    <div class="m-demo-bar"><span>Modo demo (na Fase 2 monta os componentes React reais)</span><span>Restaurar</span></div>
+    <div style="padding:14px 16px;">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:10px;">
+        <strong style="font-size:20px;">Consolidação</strong>
+        <span style="font-size:12px; font-weight:700; color:var(--accent-blue);">Jan 2027</span>
+      </div>
+      <article class="db-card">
+        <div class="db-head" style="background:var(--teal-bg); color:var(--teal-text);"><span>Resumo Geral</span><span>&#9662;</span></div>
+        <div class="db-row"><span>Total Gasto no Mês</span><span class="neg num">R$ 5.320,00</span></div>
+        <div class="db-row"><span>Sobra do Mês</span><span class="pos num">R$ 1.180,00</span></div>
+        <div class="db-row"><strong>Sobra Retroativa Acumulada</strong><span class="pos num">R$ 2.680,00</span></div>
+      </article>
+      <article class="db-card">
+        <div class="db-head" style="background:var(--amber-bg); color:var(--amber-text);"><span>Despesas por Categoria</span><span>&#9662;</span></div>
+        <div class="db-row"><span>Essencial</span><span class="num">R$ 3.800,00 · 71,4%</span></div>
+        <div class="db-row"><span>Investimentos</span><span class="num">R$ 900,00 · 16,9%</span></div>
+        <div class="db-row"><span>Lazer</span><span class="num">R$ 440,00 · 8,3%</span></div>
+        <div class="db-row"><span>Não Essencial</span><span class="num">R$ 180,00 · 3,4%</span></div>
+      </article>
+    </div>
+    <nav class="bottom-nav">
+      <span class="bnav-item" style="color:var(--accent-blue); border-top:3px solid var(--accent-blue);">Painel</span>
+      <span class="bnav-item">Desp.<br>Var.</span>
+      <span class="bnav-item">Desp.<br>Fixas</span>
+      <span class="bnav-item">Rec.<br>Fixas</span>
+      <span class="bnav-item">Rec.<br>Var.</span>
+    </nav>
+  </section>
+
+  <!-- ABA 3: ENGENHARIA SEPARADA -->
+  <section class="mv-eng m-eng">
+    <span class="kicker" style="align-self:flex-start;">Bastidores Técnicos</span>
+    <h1 style="font-size:24px; color:var(--text-heading);">Arquitetura e processo AI-First</h1>
+    <article class="m-eng-card"><h2>Backend &amp; Isolamento</h2><p>Java 21, Spring Boot, PostgreSQL sob Flyway, @TenantId com 404 cross-tenant, Idempotency-Key e logs pós-commit sem PII.</p></article>
+    <article class="m-eng-card"><h2>OAuth2 &amp; Qualidade</h2><p>Google Login em cookie HttpOnly + CSRF e pirâmide de 4 camadas até Playwright E2E no CI.</p></article>
+    <article class="m-eng-card"><h2>Spec-Driven (BMad)</h2><p>Artefatos de PRD, Arquitetura, UX e Specs abertos no GitHub.</p></article>
+    <a href="https://github.com/guilhermepagio/projeto-aureus" class="btn btn-primary btn-full">Ver repositório no GitHub</a>
+  </section>
+</div>
+
+</body>
+</html>

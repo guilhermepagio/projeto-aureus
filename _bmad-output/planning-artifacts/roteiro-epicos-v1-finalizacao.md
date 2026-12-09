@@ -1,7 +1,7 @@
 ---
 title: "Roteiro de Planejamento e Execução — Épicos 8 a 12 (Fechamento da V1)"
 date: "2026-11-30"
-updated: "2026-12-08"
+updated: "2026-12-09"
 status: "ativo"
 branch_base: "planning/epicos-v1-finalizacao"
 ---
@@ -50,8 +50,8 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ### Bloco 3 — Épico 10: Landing Page Interativa (`aureus.guilhermepagio.com` → `.com.br`)
 
-- [ ] **1. Definir UX e demonstração interativa sem login** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`): narrativa, simulação local de lançamento parcelado/grade 24m (desktop) e 1 mês (mobile) e CTA para `aureus.guilhermepagio.dev`.
-- [ ] **2. Registrar pacote estático e redirecionamento na Arquitetura** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): estrutura de `aureus-landing-web/`, SEO/Open Graph e redirect `.com` → `.com.br`.
+- [x] **1. Definir UX e demonstração interativa sem login** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`): narrativa, simulação local de lançamento parcelado/grade 24m (desktop) e 1 mês (mobile) e CTA para `aureus.guilhermepagio.dev`. *(Concluído e validado em 2026-12-09 em [`DESIGN.md`](./ux-designs/ux-aureus-landing-2026-12-08/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-landing-2026-12-08/EXPERIENCE.md): navegação superior em 3 abas — `Visão Geral` 100% comercial com coreografia 3D guiada por scroll e abertura de pacote de cartas de categorias livres, `Testar o Aureus` montando 1:1 os componentes React reais das 5 abas + `Contas`/`Categorias` sobre memória local efêmera pré-populada com `Conta Corrente`, `Cartão Banco XPTO` e 4 sugestões iniciais expansíveis, e `Engenharia` isolando arquitetura/testes/BMad — com CTAs para `https://aureus.guilhermepagio.dev`, GitHub e LinkedIn.)*
+- [ ] **2. Registrar pacote estático e redirecionamento na Arquitetura** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): estrutura de `aureus-landing-web/`, compartilhamento/reuso 1:1 dos componentes de UI de `aureus-frontend-web/` sobre adaptador em memória no modo demo, SEO/Open Graph e redirect `.com` → `.com.br`.
 - [ ] **3. Fechar Spec e histórias do Épico 10** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-10/` (`SPEC.md` + `stories.yaml`).
 - [ ] **4. Registrar Épico 10 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
 

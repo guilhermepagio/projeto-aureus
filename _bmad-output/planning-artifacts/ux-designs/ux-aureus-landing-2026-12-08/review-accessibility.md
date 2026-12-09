@@ -1,0 +1,35 @@
+# Revisão Independente de Acessibilidade (WCAG 2.2 AA), Segurança de Movimento 3D e Ergonomia Mobile — Aureus Landing Page
+
+Escopo avaliado: `DESIGN.md`, `EXPERIENCE.md`, `.memlog.md`, `mockups/key-landing-desktop.html`, `mockups/key-landing-mobile.html` e contratos herdados de `../ux-aureus-product-2026-08-14/`.
+
+## Overall verdict
+
+**Aprovado com ressalvas — requer 2 ajustes altos e 3 médios nos contratos antes de `status: final`.**
+
+A paleta principal herda os ajustes WCAG 2.2 AA já validados no Épico 8 (`#004d40`, `#15803d`, `#5a6268`, `#767e86`), protege inputs mobile com `16px` e respeita `prefers-reduced-motion: reduce`. Contudo, a introdução de **palcos `sticky` de `100vh` com baralhos 3D** e o **empilhamento da `LandingTopBar` + `DemoModeBar` acima do shell completo do Aureus (`EmbeddedAureusSandbox`)** criam dois riscos altos de ergonomia e WCAG 2.2 AA (corte de conteúdo em zoom de 200% / celular em paisagem na WCAG 1.4.4/1.4.10, e estouro de `100dvh` + foco obscurecido sob barras fixas na WCAG 2.4.11), além de três lacunas médias em contraste de borda do botão secundário escuro, guarda de `text-secondary` e definição determinística do padrão ARIA de `LandingTabSwitcher`.
+
+## Findings
+
+### High (2)
+
+- **[high]** **Palcos `sticky` de altura fixa (`calc(100vh - 68px)`) cortam texto e cartas 3D em zoom de 200%/400% e celulares em modo paisagem — WCAG 1.4.4 (Resize Text) e 1.4.10 (Reflow)** (`DESIGN.md §Layout & Spacing`, `§Components — ScrollStage3D`; `EXPERIENCE.md §Responsive & Platform`; `mockups/key-landing-desktop.html`). Em janelas com pouca altura útil (ex.: desktop `1280×720` com zoom de 200% resultando em `640×360` CSS px, ou celular na horizontal com `< 500px` de altura), somar kicker + título display + subtítulo + CTAs + arena de cartas 3D (`300px–390px`) ultrapassa a altura do palco `sticky` e corta parte das cartas ou impede leitura completa antes da troca de cena.
+  *Fix:* Exigir em `DESIGN.md` e `EXPERIENCE.md` uma altura mínima de viewport (`min-height: 640px`) para ativar o travamento `sticky` e os trilhos longos (`{spacing.scroll-track-desktop}` / `{spacing.scroll-track-mobile}`). Abaixo de `640px` de altura útil (incluindo zoom `>= 200%` e modo paisagem móvel), `ScrollStage3D` deve degradar automaticamente para fluxo vertical natural (`position: static`, `height: auto`) com as cartas já abertas em grade/pilha sem corte.
+
+- **[high]** **Colisão de `100dvh` aninhado e risco de foco obscurecido (`WCAG 2.4.11 Focus Not Obscured`) ao empilhar `LandingTopBar` + `DemoModeBar` sobre `EmbeddedAureusSandbox`** (`DESIGN.md §Layout & Spacing`; `EXPERIENCE.md §Component Patterns`, `§Accessibility Floor`, `§Responsive & Platform`). O contrato herdado do produto (`ux-aureus-product-2026-08-14/DESIGN.md`) define que o shell do Aureus ocupa `100dvh`. Na aba `Testar o Aureus`, porém, existem duas barras acima do shell do produto (`LandingTopBar` + `DemoModeBar`, somando ~`104px` no desktop e ~`136px` no celular). Se `EmbeddedAureusSandbox` aplicar `100dvh` próprio, a página estourará verticalmente em ~`136px`, empurrando a `Bottom Navigation` ou cortando modais; além disso, navegar por `Tab` na página sem `scroll-padding-top` deixa elementos focados escondidos atrás da `LandingTopBar` `sticky`.
+  *Fix:* Especificar que o contêiner externo da aba `Testar o Aureus` gerencia `min-h-[100dvh]` em coluna flexível (`LandingTopBar` + `DemoModeBar` + `EmbeddedAureusSandbox` com `flex-1 min-h-0`), proibindo `100dvh` duplicado dentro do sandbox, e exigir `scroll-padding-top` equivalente à altura das barras `sticky` ativas, além de manter as cartas dos palcos 3D (`InstallmentDeck3D` e `CategoryBoosterPack3D`) como elementos narrativos não focáveis por `Tab`.
+
+### Medium (3)
+
+- **[medium]** **Contraste de borda abaixo de `3,0:1` (WCAG 1.4.11) no botão secundário translúcido do `ClosingConversionBanner` e necessidade de restrição explícita em `{colors.secondary}` / `{colors.amber-border}`** (`DESIGN.md §Colors`, `§Components — CategoryBoosterPack3D`, `ClosingConversionBanner`; `mockups/key-landing-desktop.html`). A auditoria de luminância confirma: `#ffb300` sobre `#ffffff` tem **1,79:1**, `#f59e0b` sobre `#ffffff` tem **2,15:1** (**1,93:1** sobre `#fef3c7`), e uma borda `rgba(255,255,255,0.32)` sobre `#004d40` fica abaixo de **2,1:1**.
+  *Fix:* (1) No botão secundário sobre fundo `{colors.primary}` (`ClosingConversionBanner`), usar borda `{colors.teal-bg}` (`#ccfbf1` sobre `#004d40` = **8,73:1**) com texto `{colors.surface-raised}` (**9,83:1**); (2) explicitar em `DESIGN.md §Colors` que `{colors.secondary}` e `{colors.amber-border}` atuam apenas como filetes decorativos acompanhados de superfície elevada, sombra e badge de alto contraste (`{colors.primary}` ou `{colors.amber-text}`), nunca como única fronteira de um controle interativo.
+
+- **[medium]** **Indefinição entre `role="tablist"` e navegação por links/botões com `aria-current="page"` no `LandingTabSwitcher` (WCAG 4.1.2 Name, Role, Value)** (`EXPERIENCE.md §Interaction Primitives`, `§Accessibility Floor`). Oferecer "ou `role=tablist` ou navegação equivalente com `aria-current=page`" cria ambiguidade sobre o modelo de teclado (`ArrowLeft`/`ArrowRight` com `roving tabindex` versus `Tab` sequencial) e dificulta testes automatizados consistentes.
+  *Fix:* Adotar um único padrão determinístico: `<nav aria-label="Navegação da vitrine">` com 3 controles de navegação usando `aria-current="page"` na aba ativa (pois as 3 abas representam superfícies completas sincronizadas com a URL e reposicionam o scroll no topo), movendo o foco programaticamente para o título `<h1>` (ou contêiner `<main tabIndex={-1}>`) da superfície ativada quando acionada por CTAs internos como `"Testar o Aureus sem login"`.
+
+- **[medium]** **Guarda de contraste para `{colors.text-secondary}` (`#6c757d`) fora de `{colors.surface-raised}` (WCAG 1.4.3)** (`DESIGN.md §Colors`). `#6c757d` atinge **4,69:1** sobre `#ffffff` (aprovado), mas cai para **4,45:1** sobre `{colors.surface-base}` (`#f8f9fa`) e **4,26:1** sobre `{colors.surface-muted}` (`#f3f4f6`).
+  *Fix:* Reforçar em `DESIGN.md §Colors` que `{colors.text-secondary}` é exclusivo para texto sobre `{colors.surface-raised}` (`#ffffff`), devendo qualquer texto secundário sobre `{colors.surface-base}`, `{colors.surface-muted}` ou barra translúcida usar obrigatoriamente `{colors.text-muted}` (`#5a6268`, **5,89:1** sobre `#f8f9fa`).
+
+### Low (1)
+
+- **[low]** **Anúncio para leitores de tela ao acionar `"Restaurar exemplo"` e ao trocar de aba** (`EXPERIENCE.md §Component Patterns — DemoModeBar`, `LandingTabSwitcher`). Embora `DemoModeBar` preveja um `Toast` ao restaurar o exemplo, convém garantir que o `Toast` (ou região `role="status"` / `aria-live="polite"`) anuncie a restauração e a mudança de superfície para usuários de leitor de tela.
+  *Fix:* Confirmar `role="status"` (`aria-live="polite"`) no feedback de `"Dados de exemplo restaurados."` e foco no título principal da aba ao acionar CTAs internos de troca para `Testar o Aureus` ou `Engenharia`.
