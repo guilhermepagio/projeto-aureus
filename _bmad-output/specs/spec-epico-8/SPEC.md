@@ -51,7 +51,7 @@ Tornar toda a V1 do Aureus funcional, legível, acessível (meta WCAG 2.2 AA) e 
 
 - Mudanças de API, backend Java ou schema de banco de dados.
 - Testes E2E com Playwright e ambiente Docker/Mock OIDC (Épico 9).
-- Landing page estática (Épico 10) e pipelines de CI/CD (Épicos 11–12).
+- Simulador sem login `/demonstracao/*` (Épico 10), landing page estática (Épico 11) e pipelines de CI/CD (Épicos 12–13).
 - Dark mode e internacionalização (`i18n`); idioma exclusivo Português BR.
 - Alterar `sprint-status.yaml`, abrir branch `feature/epico-8` ou implementar código agora.
 

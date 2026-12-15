@@ -65,12 +65,12 @@ inputDocuments:
 
 | Item | Reasoning | Mitigation |
 | --- | --- | --- |
-| **Autenticação real contra Google OAuth 2.0** | Sujeita a CAPTCHA, bloqueios anti-bot e limites de taxa em CI (`AD-8`, `testing.md`). | Substituída por `mock-oauth2-server:7.0.2` desacoplado via env vars em `docker-compose.e2e.yml` com `loginPagePath` customizado; fluxo real fica validado em smoke pós-deploy no Épico 12. |
+| **Autenticação real contra Google OAuth 2.0** | Sujeita a CAPTCHA, bloqueios anti-bot e limites de taxa em CI (`AD-8`, `testing.md`). | Substituída por `mock-oauth2-server:7.0.2` desacoplado via env vars em `docker-compose.e2e.yml` com `loginPagePath` customizado; fluxo real fica validado em smoke pós-deploy no Épico 13. |
 | **Regras matemáticas puras de parcelas, centavos e resolver Hibernate** | Já garantidas com feedback em milissegundos na Camada 1 (`DespesaVariavelTest`, `ConsolidacaoServiceTest`, `CurrentTenantIdentifierResolverImplTest`). | Manter no E2E apenas validação ponta a ponta UI → API → DB → Consolidação sem duplicar casos combinatórios de arredondamento. |
 | **Matriz exaustiva cross-tenant e expiração de 24h de `Idempotency-Key`** | Já cobertas com PostgreSQL real na Camada 2 (`MultiTenancyIT`, `IdempotencyIT`, `SecurityIT`, `IndexMigrationIT`). | E2E valida isolamento real entre 2 usuários no mesmo ambiente e contratos ativos de `XSRF-TOKEN` + `Idempotency-Key` através do proxy Nginx. |
-| **Inclusão do Playwright em `aureus-scripts/run-unit-tests.sh` ou `.githooks/pre-push`** | Quebraria a regra de inner loop rápido (`< 30s`, sem Docker) estabelecida em `testing.md` e `AD-10`. | `aureus-e2e/` possui `package.json` e comandos dedicados acionados sob demanda localmente e no pipeline do Épico 11. |
+| **Inclusão do Playwright em `aureus-scripts/run-unit-tests.sh` ou `.githooks/pre-push`** | Quebraria a regra de inner loop rápido (`< 30s`, sem Docker) estabelecida em `testing.md` e `AD-10`. | `aureus-e2e/` possui `package.json` e comandos dedicados acionados sob demanda localmente e no pipeline do Épico 12. |
 | **Testes de contrato Pact (`@seontechnologies/pactjs-utils`)** | Frontend e backend residem no mesmo monorepo e implantam acoplados sob contrato único (`/api/v1`); não há fronteira independente de provedores/microsserviços (`AD-2`, gate de relevância de `pactjs-utils-mandate.md`). | Contrato REST JSON validado por DTOs tipados, `RestContractAndIntegrityIT` e fixtures `apiRequest` em `aureus-e2e/`. |
-| **Landing Page (`Épico 10`), Workflows CI (`Épico 11`) e Produção (`Épico 12`)** | Pertencem a épicos subsequentes na fila de planejamento e implementação (`roteiro-epicos-v1-finalizacao.md`). | Este Test Design define contratos e ganchos (`E2E_PORT`, `C-3`, artefatos em `aureus-e2e/`) compatíveis com consumo direto pelos Épicos 11 e 12. |
+| **Simulador (`Épico 10`), Landing Page (`Épico 11`), Workflows CI (`Épico 12`) e Produção (`Épico 13`)** | Pertencem a épicos subsequentes na fila de planejamento e implementação (`roteiro-epicos-v1-finalizacao.md`). | Este Test Design define contratos e ganchos (`E2E_PORT`, `C-3`, artefatos em `aureus-e2e/`) compatíveis com consumo direto pelos Épicos 12 e 13. |
 
 ---
 
@@ -109,7 +109,7 @@ inputDocuments:
 - **BUS:** Riscos de impacto direto na experiência do usuário desktop/mobile e contratos de UX.
 - **OPS:** Riscos operacionais de ambiente, flakiness, manutenção e governança documental.
 
-**Residual Risk:** Mesmo com Mock OIDC (`mock-oauth2-server:7.0.2`), características específicas do provedor Google real (telas de consentimento, latência externa e cabeçalhos HTTPS de produção na KVM1/Vercel) permanecem como risco residual externo ao Épico 9, mitigado pelos smoke tests de produção no Épico 12 (`ARCHITECTURE-SPINE.md` Deferred).
+**Residual Risk:** Mesmo com Mock OIDC (`mock-oauth2-server:7.0.2`), características específicas do provedor Google real (telas de consentimento, latência externa e cabeçalhos HTTPS de produção na KVM1/Vercel) permanecem como risco residual externo ao Épico 9, mitigado pelos smoke tests de produção no Épico 13 (`ARCHITECTURE-SPINE.md` Deferred).
 
 ---
 
@@ -121,7 +121,7 @@ Este planejamento define os critérios mensuráveis e fontes de evidência esper
 | --- | --- | --- | --- | --- |
 | **Security** | Cookie `AUREUS_SESSION` (`HttpOnly`, `SameSite=Lax`, `Path=/`), CSRF double-submit (`XSRF-TOKEN` / `X-XSRF-TOKEN`) obrigatório em mutações, isolamento lógico `usuario_id` com zero vazamento entre tenants e limpeza total em logout/`401`. | R-001, R-002 | Testes API (`apiRequest`) validando `403` sem CSRF, `401` sem sessão e `404`/ausência entre 2 tenants reais; testes E2E de login sucesso, `access_denied`, logout e `401` em uso. | Relatório HTML/JUnit Playwright + traces de falha retidos (`test-results/`) + logs backend com `MDC` (`requestId`/`tenantId`) sem vazar JWT/PII. |
 | **Reliability** | Idempotência nos 6 `POST`s de negócio (`400` chave ausente/inválida, `200` replay, `422` payload divergente, `409` conflito concorrente, reuso de UUID na UI após `503`); `docker-compose.e2e.yml` com boot determinístico via `service_healthy`; zero erro `4xx/5xx` silencioso em fluxos felizes. | R-003, R-005, R-006 | `network-error-monitor` ativo por padrão nos specs; testes de idempotência UI + API; verificação de `/actuator/health` e `/isalive` antes dos testes. | Relatório Playwright + artefato `network-errors.json` (vazio em fluxos felizes) + logs de saúde do Compose. |
-| **Unknowns / Pendente de medição** | Limiares numéricos de latência da grade de 24 meses e duração total exata do gate no GitHub Actions sem teto rígido prévio (`< 15 min` como meta operacional); exceção de isolamento sem `storageState` (`AD-11`) aprovada pelo mantenedor em 2026-12-08. | Medição baseline na execução real da suíte no Épico 9 (incluindo `9.2-PERF-001` no PR de código, sujeito a revisão caso onere o runner) e calibração final no Épico 11. | Relatório JUnit XML (`results.xml`) + Trace Viewer Playwright + revisão de custos/tempos pós-Épico 9/11. |
+| **Unknowns / Pendente de medição** | Limiares numéricos de latência da grade de 24 meses e duração total exata do gate no GitHub Actions sem teto rígido prévio (`< 15 min` como meta operacional); exceção de isolamento sem `storageState` (`AD-11`) aprovada pelo mantenedor em 2026-12-08. | Medição baseline na execução real da suíte no Épico 9 (incluindo `9.2-PERF-001` no PR de código, sujeito a revisão caso onere o runner) e calibração final no Épico 12. | Relatório JUnit XML (`results.xml`) + Trace Viewer Playwright + revisão de custos/tempos pós-Épico 9/12. |
 | **Performance** | Portas padrão de 5 dígitos (`E2E_PORT=18088`, `OIDC_PORT=18089`) abaixo da faixa efêmera Linux (`32768–60999`); preservação do inner loop `run-unit-tests.sh` em **< 30s** e execução em 2 modos locais (`test` limpo e `test:dev` persistente). | R-008 | Verificação da suíte E2E nas portas `18088`/`18089`, medição de duração total no PR Gate (Desktop Chromium `1280x800` + Mobile WebKit `390x844`) e execução completa multi-resolução local. | JUnit XML (`results.xml`) com timings por spec + Trace Viewer Playwright do cenário `9.2-PERF-001` e medição de `run-unit-tests.sh`. |
 | **Maintainability & UX Compliance** | Pacote `aureus-e2e/` isolado de `aureus-frontend-web/`, breakpoint `md = 768px`, `scrollWidth <= innerWidth` em `360x800` (local) e `390x844` (Chromium local + WebKit PR/local), `input >= 16px` no mobile, semântica nativa `<table>` no desktop e documentação atualizada em `aureus-docs/`. | R-004, R-007, R-009 | Fixture `assertNoHorizontalOverflow` acoplada às jornadas mobile, verificação de `specs` usando exclusivamente `merged-fixtures.ts` (`playwright-utils`) e revisão de `testing.md` + `por-que-o-projeto-e-assim.md`. | Relatório Playwright + diff revisado de `aureus-e2e/` e `aureus-docs/` + resultado `run-unit-tests.sh` inalterado. |
 
@@ -132,7 +132,7 @@ Este planejamento define os critérios mensuráveis e fontes de evidência esper
 ## Entry Criteria
 
 - [x] **Gate de decisões de planejamento do Épico 9 aprovado (2026-12-08):** Portas 5 dígitos (`18088`/`18089`), recorte PR Gate (críticos + Mobile WebKit `390x844` + `9.2-PERF-001`, pulando `planning/*`) vs suíte completa local, exceção `tenantAuth` (`AD-11`) e medição empírica antes de tetos rígidos aprovados por Guilherme.
-- [ ] **Gate da Fase 1 concluído:** Todos os passos de planejamento dos Épicos 8 a 12 marcados como `[x]` em `roteiro-epicos-v1-finalizacao.md` e registrados em `sprint-status.yaml` antes de abrir qualquer branch `feature/epico-*`.
+- [ ] **Gate da Fase 1 concluído:** Todos os passos de planejamento dos Épicos 8 a 13 marcados como `[x]` em `roteiro-epicos-v1-finalizacao.md` e registrados em `sprint-status.yaml` antes de abrir qualquer branch `feature/epico-*`.
 - [ ] **Épico 8 implementado e aprovado na `main`:** Responsividade mobile (`< 768px`), cards nas 6 telas CRUD, Consolidação 1 mês/vez via botões sem swipe, tabela 24m semântica nativa e Loading Skeletons (`UX-DR15`) entregues em `aureus-frontend-web/`.
 - [ ] **Harness E2E operacional (Story 9.1):** `aureus-backend-api/Dockerfile` + `.dockerignore`, `docker-compose.e2e.yml`, `aureus-e2e/nginx/` e `aureus-e2e/mock-oidc/login-page.html` subindo com `postgres` e `mock-oidc` `healthy` e backend respondendo `200` em `/actuator/health`.
 - [ ] **Infraestrutura de fixtures pronta:** `aureus-e2e/package.json` instalado com `@playwright/test` (`1.65.2`) e `@seontechnologies/playwright-utils`, `support/merged-fixtures.ts`, helpers de login Mock OIDC, fixture API com `XSRF-TOKEN` + `Idempotency-Key` e factories com IDs únicos por cenário e tentativa (`retry`).
@@ -225,7 +225,7 @@ Os artefatos E2E vivem isolados na raiz sem contaminar `aureus-frontend-web/` ne
 projeto-aureus/
 ├── docker-compose.e2e.yml                # Orquestrador E2E: postgres (healthy), mock-oidc (healthy), backend (C-3), gateway nginx
 ├── aureus-backend-api/
-│   ├── Dockerfile                        # Artefato único compartilhado (Épico 9 + Épico 12): Java 21 multi-stage, non-root, JAVA_TOOL_OPTIONS, /actuator/health não-JVM
+│   ├── Dockerfile                        # Artefato único compartilhado (Épico 9 + Épico 13): Java 21 multi-stage, non-root, JAVA_TOOL_OPTIONS, /actuator/health não-JVM
 │   └── .dockerignore                     # Exclui .env, .env.*, target/, .idea/, .vscode/
 └── aureus-e2e/
     ├── package.json                      # @playwright/test 1.65.2, @seontechnologies/playwright-utils, typescript (Node 24 LTS)
@@ -326,12 +326,12 @@ test(
 
 **Philosophy:** Em Pull Requests de código para a `main` (`feature/*`, `hotfix/*`), validar todas as camadas nos cenários críticos com orçamento controlado pensando em eventual uso futuro de repositório privado (além do modo público gratuito atual), deixando a suíte completa com todas as resoluções e casos secundários para execução local antes de grandes entregas.
 
-- **PR de Código (`feature/*`, `hotfix/*` → `main` — Épico 9 / futuro Épico 11):**
+- **PR de Código (`feature/*`, `hotfix/*` → `main` — Épico 9 / futuro Épico 12):**
   - Executa todas as camadas rápidas e de integração (`./mvnw test`, `./mvnw verify` com Testcontainers, `npm run lint`, `npm test`, `npm run build` e `run-security-audit.sh`).
   - No Playwright (`docker-compose.e2e.yml`), executa os **cenários críticos (`P0` + `P1`, 17 cenários) + `9.2-PERF-001`** (incluído no PR por decisão do mantenedor, passível de revisão caso se mostre oneroso no runner) **+ contrato iOS (`viewport-fit=cover` e `100dvh` de `9.3-EXP-001`)**.
   - **Recorte de navegador/viewport no PR (1 por plataforma):** Desktop em **Chromium (`1280x800`)** e Mobile em **WebKit (`390x844`)** para proteger todos os navegadores iOS desde o PR sem multiplicar engines/resoluções no CI; artifacts (`playwright-report/` + `test-results/`) publicados apenas em falha.
 - **PR de Planejamento ou Somente Documentação (`planning/*`, docs-only):**
-  - Não executa Maven, Testcontainers, Docker Compose nem Playwright; no Épico 11 será protegido por detector de caminhos que devolve status leve aprovado para não bloquear a branch protection da `main`.
+  - Não executa Maven, Testcontainers, Docker Compose nem Playwright; no Épico 12 será protegido por detector de caminhos que devolve status leve aprovado para não bloquear a branch protection da `main`.
 - **Suíte Completa Local (`aureus-e2e/`):**
   - Executa **todos os 24 cenários (`P0 + P1 + P2 + P3`)** cobrindo **todas as resoluções e motores** (`Desktop 1280x800` Chromium, `Mobile 360x800` Chromium, `Mobile 390x844` Chromium e `Mobile 390x844` WebKit, incluindo `prefers-reduced-motion: reduce`), em dois modos em `aureus-e2e/package.json`: comando padrão limpo (sobe stack, executa e derruba containers/volumes ao final) e comando iterativo (mantém containers ativos entre reexecuções locais).
 - **Inner Loop Local Rápido (inalterado):** `./aureus-scripts/run-unit-tests.sh` continua exclusivamente com as Camadas 1 e 3 sem Docker (< 30s).
@@ -440,7 +440,7 @@ test(
 
 ### Dependencies
 
-1. **Planejamento completo Fase 1 (`roteiro-epicos-v1-finalizacao.md`):** Spec do Épico 9 (`bmad-spec`), `sprint-status.yaml` e planejamento dos Épicos 10–12 concluídos antes do início de código na Fase 2.
+1. **Planejamento completo Fase 1 (`roteiro-epicos-v1-finalizacao.md`):** Spec do Épico 9 (`bmad-spec`), `sprint-status.yaml` e planejamento dos Épicos 10–13 concluídos antes do início de código na Fase 2.
 2. **Conclusão do Épico 8 (`feature/epico-8` mergeada em `main`):** Pré-requisito direto para as Stories `9.2` e `9.3` (especialmente viewports mobile `< 768px` e skeletons).
 3. **Harness Story 9.1 (`C-3`, `AD-8`–`AD-11`):** Pré-requisito para execução de qualquer cenário `api/`, `desktop/` ou `mobile/`.
 
@@ -472,7 +472,7 @@ Conforme definido no `roteiro-epicos-v1-finalizacao.md`, no `ARCHITECTURE-SPINE.
 ## Follow-on Workflows (Manual)
 
 - Fechar a especificação e histórias do Épico 9 em `_bmad-output/specs/spec-epico-9/` via `/bmad-spec` e registrar no `sprint-status.yaml` via `/bmad-sprint-planning` (concluindo o Bloco 2 da Fase 1).
-- Após a conclusão de toda a Fase 1 (Épicos 8 a 12) e a entrega do Épico 8 na Fase 2:
+- Após a conclusão de toda a Fase 1 (Épicos 8 a 13) e a entrega do Épico 8 na Fase 2:
   - Executar `/bmad-testarch-framework` (opcional, se desejar gerar o esqueleto inicial de `aureus-e2e/`) ou implementar diretamente pela `Story 9.1`.
   - Executar `/bmad-testarch-atdd` para gerar os testes P0 em fase Red, ou `/bmad-testarch-automate` para expandir a suíte completa Desktop + Mobile.
   - Ao final do Épico 9, executar `/bmad-testarch-test-review`, `/bmad-testarch-nfr` e `/bmad-testarch-trace`.
@@ -496,7 +496,7 @@ Conforme definido no `roteiro-epicos-v1-finalizacao.md`, no `ARCHITECTURE-SPINE.
 | **`aureus-backend-api/`** | Recebe `Dockerfile` + `.dockerignore` de produção (`C-3`), sem alterar código Java, `application.yaml` ou migrações Flyway (`AD-8`). | `./mvnw test`, `./mvnw verify` (`ApplicationYamlContractTest`, `MultiTenancyIT`, `SecurityIT`, `IdempotencyIT`, `RestContractAndIntegrityIT`). |
 | **`aureus-frontend-web/`** | Sem alterações de código neste épico; é compilado via multi-stage dentro de `aureus-e2e/nginx/Dockerfile` (`AD-10`). | `npm run lint`, `npm test`, `npm run build` e `./aureus-scripts/run-unit-tests.sh` (< 30s). |
 | **`aureus-e2e/` e `docker-compose.e2e.yml`** | Novo harness isolado na raiz orquestrando Nginx, Mock OIDC, Backend e Postgres. | Smoke `9.1-INFRA-001` + suíte Playwright Desktop/Mobile completa. |
-| **Épico 11 (CI) e Épico 12 (Produção)** | Épico 11 consumirá `docker-compose.e2e.yml` + `aureus-e2e/` no GitHub Actions; Épico 12 reutilizará `aureus-backend-api/Dockerfile` (`C-3`). | Manter `E2E_PORT`, variáveis de ambiente obrigatórias e `Dockerfile` compatíveis com ambos os pipelines. |
+| **Épico 12 (CI) e Épico 13 (Produção)** | Épico 12 consumirá `docker-compose.e2e.yml` + `aureus-e2e/` no GitHub Actions; Épico 13 reutilizará `aureus-backend-api/Dockerfile` (`C-3`). | Manter `E2E_PORT`, variáveis de ambiente obrigatórias e `Dockerfile` compatíveis com ambos os pipelines. |
 | **`aureus-docs/`** | Atualização obrigatória de `testing.md` e `por-que-o-projeto-e-assim.md` ao encerrar o Épico 9. | Revisão de consistência com `ARCHITECTURE-SPINE.md` e `run-unit-tests.sh`. |
 
 ---

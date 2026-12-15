@@ -2,7 +2,7 @@
 <html lang="pt-BR">
 <head>
 <meta charset="utf-8">
-<title>UX Design Validation: Aureus Landing Page (Épico 10)</title>
+<title>UX Design Validation: Aureus Landing Page (Épico 11)</title>
 <style>
   :root {
     --bg: #fafaf9;
@@ -47,7 +47,7 @@
   .synthesis {
     background: var(--surface);
     border: 1px solid var(--border);
-    border-left: 3px solid var(--muted);
+    border-left: 3px solid var(--verdict-strong);
     border-radius: 8px;
     padding: 18px 22px;
     margin-bottom: 24px;
@@ -69,7 +69,7 @@
     padding: 12px 14px;
   }
   .dim-card .dim-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
-  .dim-card .dim-verdict { font-size: 14px; font-weight: 600; }
+  .dim-card .dim-verdict { font-size: 14px; font-weight: 600; text-transform: uppercase; }
 
   section.dimension, section.reviewer-section { margin-bottom: 14px; }
   section.dimension details, section.reviewer-section details {
@@ -121,7 +121,7 @@
   .dim-judgment { color: var(--text); font-size: 14.5px; }
   .dim-judgment p { margin: 0 0 10px; }
 
-  .findings-list { padding: 0 20px 4px; }
+  .findings-list { padding: 0 20px 12px; }
   article.finding {
     padding: 14px 0;
     border-top: 1px solid var(--border);
@@ -186,71 +186,68 @@
 
     <header class="report-header">
       <div class="title">
-        <h1>Aureus Landing Page (Épico 10) — UX Design Validation Report</h1>
+        <h1>Aureus Landing Page (Épico 11) — UX Design Validation Report</h1>
         <div class="subtitle">_bmad-output/planning-artifacts/ux-designs/ux-aureus-landing-2026-12-08/</div>
       </div>
     </header>
 
     <div class="synthesis">
-      <p>O par de spines da Landing Page (<code>DESIGN.md</code> e <code>EXPERIENCE.md</code>) estabelece um contrato coeso e diretamente implementável para o Épico 10 (<code>FR61</code>, <code>UX-DR19</code>, Stories <code>10.1</code> a <code>10.3</code>), separando a vitrine comercial 3D guiada por scroll (<code>Visão Geral</code>), o simulador sem login com reuso 1:1 dos componentes reais do Aureus sobre memória local (<code>Testar o Aureus</code>) e a vitrine técnica (<code>Engenharia</code>). Todas as referências de tokens e caminhos em <code>sources:</code> resolvem sem órfãos, com 2 dimensões <strong>strong</strong> e 6 <strong>adequate</strong>.</p>
-      <p>A revisão independente de acessibilidade (WCAG 2.2 AA), segurança de movimento 3D e ergonomia mobile identificou <strong>0 críticos, 2 altos, 3 médios e 1 baixo</strong>: degradação obrigatória dos palcos <code>sticky</code> 3D em viewports com altura inferior a <code>640px</code> (zoom de 200% e celular na horizontal), prevenção de <code>100dvh</code> duplicado ao empilhar <code>LandingTopBar</code> + <code>DemoModeBar</code> sobre o sandbox do app (com <code>scroll-padding-top</code> contra foco oculto), borda de alto contraste (<code>8,73:1</code>) no botão secundário escuro e definição determinística da semântica <code>&lt;nav&gt;</code> + <code>aria-current="page"</code>. As lentes editoriais (<code>structure</code> e <code>prose</code>) somaram 6 ajustes estruturais (~205 palavras enxugadas) e 13 refinamentos de precisão textual, todos incorporados na versão <code>status: final</code>.</p>
+      <p>Após a aplicação completa das correções do Reviewer Gate, o par de spines (<code>DESIGN.md</code> e <code>EXPERIENCE.md</code>) fecha o pivô para página única rolável do Épico 11 (<code>FR61</code>, <code>UX-DR19</code>, <code>AD-12</code>–<code>AD-16</code>, pacote autônomo <code>aureus-landing-page/</code>): <code>24/24</code> cores com hex válido e contrastes WCAG 2.2 AA verificados, <code>242/242</code> referências <code>{path.to.token}</code> resolvidas sem órfãos, paridade exata <code>10/10</code> de componentes, pré-hidratação estática fechada em <code>&lt;html lang="pt-BR" data-stage="static"&gt;</code>, protótipos e wireframe 100% atualizados e zero resquícios pré-pivô. O último ajuste baixo apontado na revalidação (<code>--top-chrome-h = 112px</code> em tablets touch <code>hover: none</code>) foi aplicado antes da promoção para <code>status: final</code>.</p>
+      <p>A lente independente de Acessibilidade (WCAG 2.2 AA), Segurança de Movimento 3D e Ergonomia Mobile aprovou o conjunto após revalidação (<strong>0 críticos, 0 altos, 0 médios, 0 baixos, 0 regressões</strong>), confirmando a correção de todos os 14 achados originais. As lentes editoriais (<code>structure</code> e <code>prose</code>) contribuíram com 13 melhorias estruturais e 38 correções de precisão e clareza em Português BR, todas incorporadas.</p>
     </div>
 
     <div class="dimension-summary">
-      <div class="dim-card">
-        <div class="dim-name">Flow coverage</div>
-        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">Token completeness</div>
-        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">Component coverage</div>
-        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">State coverage</div>
-        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">Visual reference coverage</div>
-        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">Bloat &amp; overspecification</div>
-        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">Inheritance discipline</div>
-        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
-      </div>
-      <div class="dim-card">
-        <div class="dim-name">Shape fit</div>
-        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
-      </div>
+      <div class="dim-card"><div class="dim-name">1. Flow coverage</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
+      <div class="dim-card"><div class="dim-name">2. Token completeness</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
+      <div class="dim-card"><div class="dim-name">3. Component coverage</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
+      <div class="dim-card"><div class="dim-name">4. State coverage</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
+      <div class="dim-card"><div class="dim-name">5. Visual reference coverage</div><div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div></div>
+      <div class="dim-card"><div class="dim-name">6. Bloat &amp; overspecification</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
+      <div class="dim-card"><div class="dim-name">7. Inheritance discipline</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
+      <div class="dim-card"><div class="dim-name">8. Shape fit</div><div class="dim-verdict" style="color: var(--verdict-strong)">strong</div></div>
     </div>
 
     <section class="dimension">
       <details>
-        <summary>
-          <h2>1. Flow coverage</h2>
-          <span class="verdict-pill verdict-adequate">adequate</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Os três fluxos (<code>Flow 1</code> Mariana no mobile, <code>Flow 2</code> André no desktop e <code>Flow 3</code> Felipe com deep-link e redirect <code>.com</code> → <code>.com.br</code>) cobrem todas as superfícies comercial, interativa e técnica com protagonistas nomeados, passos numerados, clímax e caminho de falha.</p>
-          </div>
-        </div>
+        <summary><h2>1. Flow coverage</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>As 3 jornadas nomeadas (Mariana no mobile 390×844, André no desktop 1440×900 e 1024×768, Felipe em compartilhamento legado via <code>.com</code>) cobrem integralmente <code>FR61</code>, <code>UX-DR19</code>, Stories 11.1–11.2 e <code>AD-12</code>–<code>AD-16</code> com clímax e casos de borda.</p></div></div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary><h2>2. Token completeness</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>210 tokens folha auditados, 24/24 cores <code>#RRGGBB</code> com contraste WCAG 2.2 AA verificado, 9/9 estilos tipográficos em <code>rem</code> aderentes às 5 chaves canônicas da spec, 242/242 referências <code>{path.to.token}</code> válidas e 0 tokens órfãos.</p></div></div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary><h2>3. Component coverage</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>Paridade exata 10-para-10-para-10 entre frontmatter YAML, <code>DESIGN.md §Components</code> e <code>EXPERIENCE.md §Component Patterns</code>, com política fechada de links externos em nova aba e nomenclatura uniforme.</p></div></div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary><h2>4. State coverage</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>Todas as 3 superfícies e 9 estados aplicáveis cobertos, incluindo pré-hidratação estática (<code>&lt;html lang="pt-BR" data-stage="static"&gt;</code>), tooltip compacto hoverable/dismissible, redirect <code>308</code>, normalização de rotas legadas e <code>404</code> real para assets ausentes.</p></div></div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary><h2>5. Visual reference coverage</h2><span class="verdict-pill verdict-adequate">adequate</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>Os 3 arquivos em <code>wireframes/</code> e <code>mockups/</code> estão linkados inline, atualizados para a página única com <code>SectionIndex</code> (6 cartas no mobile <code>#parcelamento</code>, 5 cartas legíveis em <code>#categorias</code>) e sem órfãos; cláusula <em>spines vencem em conflito</em> declarada.</p></div></div>
         <div class="findings-list">
           <article class="finding">
             <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Falta exercitar o desvio <code>RequiresDependencies</code> nos Key Flows</h3>
-              <span class="finding-location">EXPERIENCE.md §Key Flows</span>
+              <span class="badge badge-sev-low">low · resolvido</span>
+              <h3 class="finding-title">Alinhar <code>--top-chrome-h = 112px</code> sob <code>@media (hover: none)</code> em <code>768px..1439px</code></h3>
+              <span class="finding-location">DESIGN.md §Layout &amp; Spacing</span>
             </header>
-            <div class="finding-note"><code>State Patterns</code> prevê que excluir todas as contas ou categorias livres no simulador aciona a guarda <code>RequiresDependencies</code>, mas nenhum fluxo exercita esse cenário e sua recuperação via <code>"Restaurar exemplo"</code>.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Incluir no caminho de borda do <code>Flow 2</code> a remoção das categorias/contas sem vínculo e a recuperação imediata via <code>"Restaurar exemplo"</code> ou novo cadastro.</div>
+            <div class="finding-note">O mockup desktop elevava <code>--top-chrome-h</code> para <code>112px</code> quando a faixa superior rotulada ativava em tablets touch, detalhe ainda implícito na tabela de <code>DESIGN.md</code>.</div>
+            <div class="finding-fix"><strong>Fix aplicado:</strong> Documentado explicitamente <code>--top-chrome-h = 112px</code> e <code>padding-right: 0</code> sob <code>@media (hover: none)</code> em <code>DESIGN.md §Layout &amp; Spacing</code> antes da promoção para <code>status: final</code>.</div>
           </article>
         </div>
       </details>
@@ -258,251 +255,45 @@
 
     <section class="dimension">
       <details>
-        <summary>
-          <h2>2. Token completeness</h2>
-          <span class="verdict-pill verdict-adequate">adequate</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>100% das referências <code>{path.to.token}</code> resolvem e não há tokens ociosos no YAML, mas restavam um hex de 8 dígitos em <code>colors</code> e tokens ausentes para o botão secundário do banner de conversão.</p>
-          </div>
-        </div>
-        <div class="findings-list">
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title"><code>colors.surface-glass</code> usa hexadecimal de 8 dígitos</h3>
-              <span class="finding-location">DESIGN.md frontmatter colors</span>
-            </header>
-            <div class="finding-note"><code>#f8f9fae0</code> diverge da convenção de hexadecimais puros de 6 dígitos (<code>#RRGGBB</code>) em <code>colors</code> definida pela spec Google Labs.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Manter <code>colors</code> estritamente em hex de 6 dígitos e mover <code>rgba(248, 249, 250, 0.88)</code> para <code>components.landing-top-bar.background</code>.</div>
-          </article>
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Botão secundário de <code>ClosingConversionBanner</code> sem tokens no frontmatter</h3>
-              <span class="finding-location">DESIGN.md frontmatter components.closing-conversion-banner</span>
-            </header>
-            <div class="finding-note">A tabela de componentes cita um segundo botão translúcido claro sobre o palco verde-petróleo, sem tokens próprios de fundo, borda e texto no YAML.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Declarar <code>secondaryButtonBg</code>, <code>secondaryButtonBorder: "{colors.teal-bg}"</code> e <code>secondaryButtonForeground: "{colors.surface-raised}"</code>.</div>
-          </article>
-        </div>
+        <summary><h2>6. Bloat &amp; overspecification</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p><code>DESIGN.md</code> usa tabelas escaneáveis e tokens do frontmatter sem duplicação; <code>EXPERIENCE.md</code> delega nomes internos de hooks, fórmulas numéricas e regras de <code>vercel.json</code> para <code>AD-12</code>–<code>AD-16</code> e removeu literais CSS de <code>Key Flows</code>.</p></div></div>
       </details>
     </section>
 
     <section class="dimension">
       <details>
-        <summary>
-          <h2>3. Component coverage</h2>
-          <span class="verdict-pill verdict-strong">strong</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Todos os 12 componentes próprios da vitrine aparecem alinhados entre o frontmatter YAML, <code>DESIGN.md §Components</code> e <code>EXPERIENCE.md §Component Patterns</code> com especificações visuais e comportamentais claras.</p>
-          </div>
-        </div>
-        <div class="findings-list">
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-low">low</span>
-              <h3 class="finding-title">Omissão intencional de <code>LandingFooter</code> na aba <code>Testar o Aureus</code> não explicitada</h3>
-              <span class="finding-location">EXPERIENCE.md §Component Patterns</span>
-            </header>
-            <div class="finding-note"><code>LandingFooter</code> aparece em <code>Visão Geral</code> e <code>Engenharia</code>, mas convém registrar explicitamente que ele é omitido em <code>Testar o Aureus</code> para não colidir com a <code>Bottom Navigation</code> fixa nem com o shell do simulador.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Documentar a omissão intencional de <code>LandingFooter</code> na superfície <code>Testar o Aureus</code>.</div>
-          </article>
-        </div>
+        <summary><h2>7. Inheritance discipline</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>8/8 <code>sources:</code> e 22/22 links internos válidos, requisitos <code>FR61</code>/<code>UX-DR19</code>/<code>AD-12</code>–<code>AD-16</code> alinhados verbatim, herança cromática fiel ao produto e ressalvas documentadas para <code>testing.md</code> e simplificação comercial de "Sobra Acumulada".</p></div></div>
       </details>
     </section>
 
     <section class="dimension">
       <details>
-        <summary>
-          <h2>4. State coverage</h2>
-          <span class="verdict-pill verdict-adequate">adequate</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Os estados cobrem carregamento estático imediato, progressão de scroll 3D, movimento reduzido, mutação em memória, restauração de exemplo, <code>RequiresDependencies</code>, listas vazias e validação referencial.</p>
-          </div>
-        </div>
-        <div class="findings-list">
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Comportamento ao recarregar a página (<code>F5</code>) indefinido no simulador</h3>
-              <span class="finding-location">EXPERIENCE.md §State Patterns</span>
-            </header>
-            <div class="finding-note">A especificação afirma que o estado persiste ao alternar entre as 3 abas na mesma sessão, mas não explicita se <code>F5</code> reinicia a memória de fábrica ou se grava em <code>sessionStorage</code>/<code>localStorage</code>.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Explicitar que o estado vive apenas em memória efêmera de execução da página aberta (reiniciando limpo ao recarregar com <code>F5</code>, sem gravar dados em <code>localStorage</code>).</div>
-          </article>
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-low">low</span>
-              <h3 class="finding-title">Fallback aberto quando a linha do tempo de scroll 3D não estiver ativa</h3>
-              <span class="finding-location">EXPERIENCE.md §State Patterns</span>
-            </header>
-            <div class="finding-note">Se a coreografia de scroll ainda não estiver hidratada ou disponível, as cartas empilhadas não podem ficar presas num monte fechado ilegível.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Garantir fallback com cartas abertas e legíveis quando o controle de scroll 3D não estiver ativo.</div>
-          </article>
-        </div>
-      </details>
-    </section>
-
-    <section class="dimension">
-      <details>
-        <summary>
-          <h2>5. Visual reference coverage</h2>
-          <span class="verdict-pill verdict-adequate">adequate</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Os artefatos promovidos (<code>mockups/key-landing-desktop.html</code>, <code>mockups/key-landing-mobile.html</code> e <code>wireframes/ia-2026-12-08.excalidraw</code>) estão vinculados inline e governados por regra única de precedência em <code>EXPERIENCE.md §Foundation</code>.</p>
-          </div>
-        </div>
-        <div class="findings-list">
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-low">low</span>
-              <h3 class="finding-title">Qualificar o recorte resumido da aba <code>Testar</code> no mockup estático mobile</h3>
-              <span class="finding-location">EXPERIENCE.md §Responsive &amp; Platform</span>
-            </header>
-            <div class="finding-note">O HTML estático mobile ilustra um recorte resumido de 2 cards na aba <code>Testar</code>, enquanto a implementação monta as 5 abas e os 4 cartões <code>Data Block Card</code> reais.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Qualificar junto ao link de <code>mockups/key-landing-mobile.html</code> que o interior real de <code>Testar o Aureus</code> segue integralmente o contrato do produto.</div>
-          </article>
-        </div>
-      </details>
-    </section>
-
-    <section class="dimension">
-      <details>
-        <summary>
-          <h2>6. Bloat &amp; overspecification</h2>
-          <span class="verdict-pill verdict-adequate">adequate</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Fronteira saudável entre visual e comportamento, com espaço para enxugar re-especificações de backend na seção de IA e a lista nominal de componentes herdados.</p>
-          </div>
-        </div>
-        <div class="findings-list">
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Re-especificação de parâmetros internos de backend em <code>§Information Architecture</code> e lista repetida em <code>EmbeddedAureusSandbox</code></h3>
-              <span class="finding-location">EXPERIENCE.md §Information Architecture; DESIGN.md §Components</span>
-            </header>
-            <div class="finding-note">O item <code>Engenharia</code> repete flags internas de backend já documentadas nas <code>sources:</code>, e <code>EmbeddedAureusSandbox</code> re-enumera os 16 componentes do produto.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Resumir <code>Engenharia</code> aos 4 pilares obrigatórios referenciando as <code>sources:</code> e referenciar o catálogo herdado de <code>ux-aureus-product-2026-08-14/DESIGN.md</code>.</div>
-          </article>
-        </div>
-      </details>
-    </section>
-
-    <section class="dimension">
-      <details>
-        <summary>
-          <h2>7. Inheritance discipline</h2>
-          <span class="verdict-pill verdict-adequate">adequate</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Todos os 9 arquivos em <code>sources:</code> existem e resolvem em disco; tokens de cores, tipografia e arredondamento herdam sem desvios do contrato do produto.</p>
-          </div>
-        </div>
-        <div class="findings-list">
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-low">low</span>
-              <h3 class="finding-title">Padronização singular <code>Data Block Card</code> e rótulo curto mobile <code>"Testar"</code></h3>
-              <span class="finding-location">DESIGN.md §Components; EXPERIENCE.md §Component Patterns &amp; §Key Flows</span>
-            </header>
-            <div class="finding-note"><code>EXPERIENCE.md</code> grafava <code>Data Block Cards</code> no plural e introduzia o rótulo mobile curto <code>"Testar"</code> apenas no <code>Flow 1</code>.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Usar o nome canônico <code>Data Block Card</code> e documentar em <code>LandingTabSwitcher</code> a exibição de <code>"Testar o Aureus"</code> (<code>&gt;= 768px</code>) e <code>"Testar"</code> (<code>&lt; 768px</code>, com nome acessível completo).</div>
-          </article>
-        </div>
-      </details>
-    </section>
-
-    <section class="dimension">
-      <details>
-        <summary>
-          <h2>8. Shape fit</h2>
-          <span class="verdict-pill verdict-strong">strong</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p><code>DESIGN.md</code> segue exatamente as 8 seções H2 na sequência travada da spec Google Labs. <code>EXPERIENCE.md</code> inclui todas as 8 seções obrigatórias, as 2 condicionais aplicáveis e a seção dedicada de SEO/domínio canônico exigida pela Story 10.3.</p>
-          </div>
-        </div>
+        <summary><h2>8. Shape fit</h2><span class="verdict-pill verdict-strong">strong</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>Ordem canônica travada das 8 seções de <code>DESIGN.md</code> preservada; <code>EXPERIENCE.md</code> mantém os 8 padrões obrigatórios, ambas as seções condicionais aplicáveis e <code>SEO, Metadata &amp; Domain Canonicalization</code> posicionada após <code>Responsive &amp; Platform</code>.</p></div></div>
       </details>
     </section>
 
     <section class="reviewer-section">
-      <details open>
-        <summary>
-          <h2>Accessibility, 3D Motion Safety &amp; Mobile Ergonomics review</h2>
-          <span class="reviewer-source">review-accessibility.md</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p>Auditoria independente de luminância WCAG 2.2 AA, reflow em zoom de 200%, contenção de viewport móvel e navegação por teclado: 0 críticos, 2 altos, 3 médios e 1 baixo.</p>
-          </div>
-        </div>
+      <details>
+        <summary><h2>Accessibility, 3D Motion Safety &amp; Mobile Ergonomics — APROVADO (pós-revalidação)</h2><span class="reviewer-source">review-accessibility.md</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>Todos os 14 achados originais (3 críticos, 3 altos, 6 médios e 2 baixos) foram corrigidos nos spines e mockups e revalidados com <strong>0 abertos e 0 regressões</strong>.</p></div></div>
         <div class="findings-list">
           <article class="finding">
-            <header>
-              <span class="badge badge-sev-high">high</span>
-              <h3 class="finding-title">Palcos <code>sticky</code> de altura fixa cortam texto e cartas 3D em zoom de 200% e modo paisagem móvel (WCAG 1.4.4 / 1.4.10)</h3>
-              <span class="finding-location">DESIGN.md §Layout &amp; Spacing; EXPERIENCE.md §State Patterns &amp; §Responsive</span>
-            </header>
-            <div class="finding-note">Em viewports com menos de <code>640px</code> de altura útil, somar cabeçalho da cena + CTAs + baralho 3D excede <code>calc(100vh - 68px)</code> e corta conteúdo antes da próxima cena.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Exigir <code>min-height: 640px</code> para o modo <code>sticky</code> de <code>ScrollStage3D</code>; abaixo de <code>640px</code> de altura, degradar para fluxo vertical natural (<code>position: static; height: auto</code>) com cartas abertas sem corte.</div>
+            <header><span class="badge badge-sev-critical">critical · resolvido</span><h3 class="finding-title">C-1: Anel de foco invisível (1,00:1) no <code>ClosingConversionBanner</code></h3><span class="finding-location">DESIGN.md · mockups</span></header>
+            <div class="finding-fix"><strong>Fix verificado:</strong> Foco invertido em <code>{colors.surface-raised}</code> (<code>9,83:1</code>) sobre <code>{colors.primary}</code>.</div>
           </article>
           <article class="finding">
-            <header>
-              <span class="badge badge-sev-high">high</span>
-              <h3 class="finding-title">Colisão de <code>100dvh</code> aninhado no sandbox e risco de foco oculto sob barras fixas (WCAG 2.4.11)</h3>
-              <span class="finding-location">DESIGN.md §Layout &amp; Spacing; EXPERIENCE.md §Component Patterns &amp; §Accessibility Floor</span>
-            </header>
-            <div class="finding-note">Empilhar <code>LandingTopBar</code> + <code>DemoModeBar</code> acima de um <code>EmbeddedAureusSandbox</code> com <code>100dvh</code> próprio estoura a tela em ~<code>136px</code>; além disso, falta <code>scroll-padding-top</code> para navegação via <code>Tab</code>.</div>
-            <div class="finding-fix"><strong>Fix:</strong> O contêiner externo da aba <code>Testar o Aureus</code> assume <code>min-h-[100dvh]</code> em coluna flexível enquanto <code>EmbeddedAureusSandbox</code> usa <code>flex-1 min-h-0</code> (sem <code>100dvh</code> duplicado); aplicar <code>scroll-padding-top</code> correspondente às barras fixas e manter as cartas 3D como <code>&lt;article&gt;</code> narrativos não focáveis por <code>Tab</code>.</div>
+            <header><span class="badge badge-sev-critical">critical · resolvido</span><h3 class="finding-title">C-2: Violação WCAG 2.5.3 (Label in Name) em "Parcelas"</h3><span class="finding-location">EXPERIENCE.md · mockup mobile</span></header>
+            <div class="finding-fix"><strong>Fix verificado:</strong> Removido <code>aria-label</code> conflitante; "Parcelas" promovido como rótulo mobile e nome acessível consistente.</div>
           </article>
           <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Contraste não textual (&lt; 3,0:1) na borda do botão secundário escuro e guarda decorativa para âmbar</h3>
-              <span class="finding-location">DESIGN.md §Colors &amp; §Components</span>
-            </header>
-            <div class="finding-note">Borda branca translúcida (<code>0.32</code>) sobre <code>#004d40</code> fica abaixo de <code>2,1:1</code>, e <code>#ffb300</code> (<code>1,79:1</code>) / <code>#f59e0b</code> (<code>2,15:1</code>) sobre branco não atingem <code>3,0:1</code> isoladamente.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Usar borda <code>{colors.teal-bg}</code> (<code>8,73:1</code> sobre <code>#004d40</code>) no botão secundário de <code>ClosingConversionBanner</code> e explicitar que <code>{colors.secondary}</code> e <code>{colors.amber-border}</code> são filetes decorativos combinados a superfície elevada, sombra e badge de alto contraste.</div>
+            <header><span class="badge badge-sev-critical">critical · resolvido</span><h3 class="finding-title">C-3: Oclusão de cartas mobile (50%–53%) e recorte 3D em 768px..1100px</h3><span class="finding-location">DESIGN.md · mockups</span></header>
+            <div class="finding-fix"><strong>Fix verificado:</strong> Cascata mobile sem sobreposição de texto, formação <code>3+3</code>/<code>2+1+2</code> abaixo de 1160px e tabela hero reduzida abaixo de 960px.</div>
           </article>
           <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Padronização determinística de <code>LandingTabSwitcher</code> com <code>&lt;nav&gt;</code> e <code>aria-current="page"</code></h3>
-              <span class="finding-location">EXPERIENCE.md §Interaction Primitives &amp; §Accessibility Floor</span>
-            </header>
-            <div class="finding-note">Deixar em aberto entre <code>role="tablist"</code> e navegação com <code>aria-current="page"</code> gera ambiguidade de teclado e testes E2E.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Fixar <code>&lt;nav aria-label="Seções da vitrine"&gt;</code> com <code>aria-current="page"</code> na aba ativa e foco programático no título principal ao trocar de superfície via CTAs internos.</div>
-          </article>
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-medium">medium</span>
-              <h3 class="finding-title">Restrição de <code>{colors.text-secondary}</code> (<code>#6c757d</code>) exclusivamente sobre <code>{colors.surface-raised}</code></h3>
-              <span class="finding-location">DESIGN.md §Colors</span>
-            </header>
-            <div class="finding-note"><code>#6c757d</code> tem <code>4,69:1</code> sobre <code>#ffffff</code>, mas cai para <code>4,45:1</code> sobre <code>#f8f9fa</code> e <code>4,26:1</code> sobre <code>#f3f4f6</code>.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Determinar uso exclusivo de <code>{colors.text-secondary}</code> sobre <code>#ffffff</code> e exigir <code>{colors.text-muted}</code> (<code>#5a6268</code>, <code>5,89:1</code>) sobre <code>#f8f9fa</code>, <code>#f3f4f6</code> e barra translúcida.</div>
-          </article>
-          <article class="finding">
-            <header>
-              <span class="badge badge-sev-low">low</span>
-              <h3 class="finding-title">Anúncio <code>role="status"</code> ao restaurar dados de exemplo</h3>
-              <span class="finding-location">EXPERIENCE.md §Component Patterns — DemoModeBar</span>
-            </header>
-            <div class="finding-note">Garantir confirmação auditiva educada (<code>aria-live="polite"</code> / <code>role="status"</code>) no <code>Toast</code> de <code>"Dados de exemplo restaurados."</code>.</div>
-            <div class="finding-fix"><strong>Fix:</strong> Explicitar <code>role="status"</code> no feedback de restauração da <code>DemoModeBar</code>.</div>
+            <header><span class="badge badge-sev-high">high · resolvido</span><h3 class="finding-title">H-1, H-2, H-3: Safe center em 640px..759px, folga 168px em 1440px..1599px e tooltips WCAG 1.4.13 + touch</h3><span class="finding-location">DESIGN.md · EXPERIENCE.md · mockups</span></header>
+            <div class="finding-fix"><strong>Fix verificado:</strong> <code>justify-content: safe center</code> + ritmo fluido, <code>section-index-reserve-wide: 168px</code>, tooltip hoverable sem lacuna + <code>Escape</code> + fallback <code>hover: none</code>.</div>
           </article>
         </div>
       </details>
@@ -510,32 +301,24 @@
 
     <section class="reviewer-section">
       <details>
-        <summary>
-          <h2>Editorial Structure &amp; Prose reviews</h2>
-          <span class="reviewer-source">review-structure.md · review-prose.md</span>
-        </summary>
-        <div class="dim-body">
-          <div class="dim-judgment">
-            <p><strong>Structure (6 recomendações, ~205 palavras enxugadas):</strong> condensação da re-especificação de backend em <code>§Information Architecture</code>, enxugamento da lista repetida de 16 componentes em <code>DESIGN.md §Components</code>, extração das fórmulas de recálculo da célula de <code>EmbeddedAureusSandbox</code>, unificação MECE entre Estado/Primitivos/Acessibilidade/Responsividade e preservação dos 3 <code>Key Flows</code> e da seção de SEO/Domínio.</p>
-            <p><strong>Prose (13 correções objetivas):</strong> correção do modificador deslocado da borda vermelha no <code>Flow 1</code>, eliminação da ambiguidade <code>"Reconduz ou exibe"</code> na rota desconhecida, explicitação de <code>target="_blank" rel="noopener noreferrer"</code>, uniformização de <code>Data Block Card</code> e do rótulo curto mobile <code>"Testar"</code>, qualificação do esboço mobile e substituição de anglicismos/calcos (<code>cold load</code>, <code>produto consumidor</code>, <code>ponte contextual</code>).</p>
-          </div>
-        </div>
+        <summary><h2>Editorial Structure &amp; Prose — Aplicado</h2><span class="reviewer-source">review-structure.md · review-prose.md</span></summary>
+        <div class="dim-body"><div class="dim-judgment"><p>Aplicadas as 13 recomendações de estrutura (separação visual vs. comportamental, consolidação MECE do <code>SectionIndex</code> e destinos externos, eliminação de duplicação de URLs e literais CSS) e as 38 correções de prosa em Português BR (incluindo correções de inversão de sentido no desacoplamento de <code>/demonstracao/*</code>, <code>overflow-x: clip</code> e <code>arquivos ausentes com extensão</code>).</p></div></div>
       </details>
     </section>
 
     <div class="mechanical">
       <h3>Mechanical notes</h3>
       <ul>
-        <li><strong>Frontmatter &amp; sources:</strong> todos os 9 caminhos em <code>sources:</code> de <code>DESIGN.md</code> e <code>EXPERIENCE.md</code> existem e resolvem em disco.</li>
-        <li><strong>Resolução de tokens:</strong> 100% das referências <code>{path.to.token}</code> resolvem, 0 tokens declarados ficam sem consumidor e todos os tokens de <code>colors</code> seguem formato hexadecimal de 6 dígitos (<code>#RRGGBB</code>) na versão finalizada.</li>
-        <li><strong>Artefatos visuais promovidos:</strong> <code>mockups/key-landing-desktop.html</code>, <code>mockups/key-landing-mobile.html</code> e <code>wireframes/ia-2026-12-08.excalidraw</code> presentes e vinculados inline sem órfãos.</li>
+        <li><code>DESIGN.md</code> e <code>EXPERIENCE.md</code> promovidos para <code>status: final</code>, <code>updated: "2026-12-14"</code>.</li>
+        <li>242/242 referências <code>{path.to.token}</code> resolvidas; 0 tokens órfãos; 8/8 <code>sources:</code> e 22/22 links internos válidos.</li>
+        <li>3/3 artefatos visuais (<code>ia-2026-12-08.excalidraw</code>, <code>key-landing-desktop.html</code>, <code>key-landing-mobile.html</code>) atualizados para o pivô em página única.</li>
       </ul>
     </div>
 
     <footer class="report-footer">
       <div class="meta">
-        <span>Rubric: .agent/skills/bmad-ux/references/validate.md</span>
-        <span>Generated: 2026-12-09T00:45:00-03:00</span>
+        <span>Rubric: review-rubric.md</span>
+        <span>Generated: 2026-12-14T23:25:00-03:00</span>
       </div>
     </footer>
   </div>

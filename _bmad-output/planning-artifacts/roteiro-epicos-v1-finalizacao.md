@@ -1,16 +1,16 @@
 ---
-title: "Roteiro de Planejamento e Execução — Épicos 8 a 12 (Fechamento da V1)"
+title: "Roteiro de Planejamento e Execução — Épicos 8 a 13 (Fechamento da V1)"
 date: "2026-11-30"
-updated: "2026-12-09"
+updated: "2026-12-14"
 status: "ativo"
 branch_base: "planning/epicos-v1-finalizacao"
 ---
 
-# Roteiro de Finalização da V1 (Épicos 8 a 12)
+# Roteiro de Finalização da V1 (Épicos 8 a 13)
 
 > **Para agentes (incluindo `/bmad-help`) e para o mantenedor:** os Épicos 1 a 7 estão concluídos (`done` em `../implementation-artifacts/sprint-status.yaml`).
 >
-> **Regra de execução (decisão de 2026-12-07):** **planejar 100% dos Épicos 8 a 12 antes de iniciar qualquer implementação**. Nenhum dos Épicos 8 a 12 (nem mesmo o Épico 8, já pronto para código) pode ser iniciado em `[BD] Build` enquanto existir qualquer passo pendente na **Fase 1 — Planejamento Completo** (todos os 5 épicos devem concluir UX/Arquitetura/Testes/CI aplicáveis, `SPEC.md` + `stories.yaml` e registro em `sprint-status.yaml`).
+> **Regra de execução (decisão de 2026-12-07):** **planejar 100% dos Épicos 8 a 13 antes de iniciar qualquer implementação**. Nenhum dos Épicos 8 a 13 (nem mesmo o Épico 8, já pronto para código) pode ser iniciado em `[BD] Build` enquanto existir qualquer passo pendente na **Fase 1 — Planejamento Completo** (todos os 6 épicos devem concluir UX/Arquitetura/Testes/CI aplicáveis, `SPEC.md` + `stories.yaml` e registro em `sprint-status.yaml`).
 
 ## Como retomar sem lembrar de cabeça
 
@@ -23,13 +23,13 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ---
 
-## Fase 1 — Planejamento Completo (`8 → 9 → 10 → 11 → 12`)
+## Fase 1 — Planejamento Completo (`8 → 9 → 10 → 11 → 12 → 13`)
 
-*Regra obrigatória: concluir todas as caixas desta fase para os 5 épicos antes de iniciar qualquer implementação da Fase 2.*
+*Regra obrigatória: concluir todas as caixas desta fase para os 6 épicos antes de iniciar qualquer implementação da Fase 2.*
 
 ### Bloco 1 — Épico 8: Responsividade Mobile Completa e Loading Skeletons
 
-*Escopo puramente de interface em `aureus-frontend-web/` (sem mudanças de API ou banco; dispensa `bmad-architecture` e `bmad-prd`). Planejamento concluído; aguarda fechamento da Fase 1 dos Épicos 9 a 12 para liberar implementação na Fase 2.*
+*Escopo puramente de interface em `aureus-frontend-web/` (sem mudanças de API ou banco; dispensa `bmad-architecture` e `bmad-prd`). Planejamento concluído; aguarda fechamento da Fase 1 dos Épicos 9 a 13 para liberar implementação na Fase 2.*
 
 - [x] **1. Atualizar UX Mobile e Skeletons** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`) em modo atualização sobre [`DESIGN.md`](./ux-designs/ux-aureus-product-2026-08-14/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-product-2026-08-14/EXPERIENCE.md): consolidação mobile 1 mês/vez só por botões (Resumo Geral no topo e Despesas por Categoria unificado R$ + %), cards das 6 telas de CRUD com observações expansíveis e `ActionMenu`, criação por botão no cabeçalho (sem FAB), modais/pickers com `viewport-fit=cover`/`100dvh`/`safe-area-inset-bottom`, contraste WCAG AA, tabela semântica somente leitura na matriz 24m e skeletons estruturais (`UX-DR15`). *(Concluído e validado em 2026-12-01.)*
 - [x] **2. Fechar Spec e quebrar histórias do Épico 8** — `[SPC] Spec` (`bmad-spec`, passando [`epics.md`](./epics.md) e os docs de UX atualizados) para gerar `_bmad-output/specs/spec-epico-8/SPEC.md` e `stories.yaml` via `"break this into stories"`. *(Concluído em 2026-12-02: `SPEC.md`, `.memlog.md` e `stories.yaml` gerados em `../specs/spec-epico-8/` com companions `DESIGN.md`/`EXPERIENCE.md` e alinhamentos aplicados em `epics.md`.)*
@@ -48,37 +48,49 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ---
 
-### Bloco 3 — Épico 10: Landing Page Interativa (`aureus.guilhermepagio.com` → `.com.br`)
+### Bloco 3 — Épico 10: Simulador Interativo Sem Login no App (`aureus.guilhermepagio.dev/demonstracao/*`)
 
-- [x] **1. Definir UX e demonstração interativa sem login** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`): narrativa, simulação local de lançamento parcelado/grade 24m (desktop) e 1 mês (mobile) e CTA para `aureus.guilhermepagio.dev`. *(Concluído e validado em 2026-12-09 em [`DESIGN.md`](./ux-designs/ux-aureus-landing-2026-12-08/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-landing-2026-12-08/EXPERIENCE.md): navegação superior em 3 abas — `Visão Geral` 100% comercial com coreografia 3D guiada por scroll e abertura de pacote de cartas de categorias livres, `Testar o Aureus` montando 1:1 os componentes React reais das 5 abas + `Contas`/`Categorias` sobre memória local efêmera pré-populada com `Conta Corrente`, `Cartão Banco XPTO` e 4 sugestões iniciais expansíveis, e `Engenharia` isolando arquitetura/testes/BMad — com CTAs para `https://aureus.guilhermepagio.dev`, GitHub e LinkedIn.)*
-- [ ] **2. Registrar pacote estático e redirecionamento na Arquitetura** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): estrutura de `aureus-landing-web/`, compartilhamento/reuso 1:1 dos componentes de UI de `aureus-frontend-web/` sobre adaptador em memória no modo demo, SEO/Open Graph e redirect `.com` → `.com.br`.
+*Acesso estritamente sem login (se o usuário já estiver autenticado, redireciona para `/`). Executa após os Épicos 8 e 9 para herdar o layout mobile, skeletons e rede E2E prontos, e antes da Landing Page e Produção para que o botão `"Testar sem login"` da landing aponte para `/demonstracao` ativo desde o primeiro dia.*
+
+- [ ] **1. Definir UX do Modo Demonstração no App** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`) em modo atualização sobre [`DESIGN.md`](./ux-designs/ux-aureus-product-2026-08-14/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-product-2026-08-14/EXPERIENCE.md): botão `"Testar sem login"` no `/login` junto ao Google, rotas `/demonstracao/consolidacao`, `/demonstracao/despesas-variaveis`, `/demonstracao/despesas-fixas`, `/demonstracao/receitas-variaveis`, `/demonstracao/receitas-fixas`, `/demonstracao/contas`, `/demonstracao/categorias`, redirecionamento para `/` se autenticado, banner discreto de demonstração com `"Restaurar exemplo"` e `"Entrar com Google"`, cenário inicial e comportamento ao `F5`.
+- [ ] **2. Fechar Arquitetura do Simulador `/demonstracao/*`** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): estratégia anti-duplicação de rotas/componentes entre `/` e `/demonstracao/*`, isolamento estrito de sessão/transporte na mesma origem `.dev` (sem vazar `AUREUS_SESSION` nem chamar `/api`), motor em memória efêmera (sem web storage, `AD-5` preservado) e casos dourados de paridade matemática com `aureus-backend-api`.
 - [ ] **3. Fechar Spec e histórias do Épico 10** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-10/` (`SPEC.md` + `stories.yaml`).
 - [ ] **4. Registrar Épico 10 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
 
 ---
 
-### Bloco 4 — Épico 11: CI Quality Gates em Pull Requests (GitHub Actions)
+### Bloco 4 — Épico 11: Landing Page (`aureus.guilhermepagio.com` → `.com.br`)
 
-- [ ] **1. Definir pipeline de CI e proteções de branch** — `[CI] CI Setup` (`bmad-testarch-ci` / Murat `bmad-tea`) e/ou `[CA] Architecture` (`bmad-architecture` / Winston): jobs paralelos, Node 24 LTS (`AD-10`), exceção `!.github/workflows/**` no `.gitignore`, cache Maven/npm, Testcontainers, Playwright em `docker-compose.e2e.yml`, uso de `aureus-scripts/run-security-audit.sh` com código de saída confiável no CI e checks obrigatórios na `main`.
-- [ ] **2. Fechar Spec e histórias do Épico 11** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-11/` (`SPEC.md` + `stories.yaml`).
-- [ ] **3. Registrar Épico 11 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
+- [x] **1. Ajustar UX da Landing Page ao pivô aprovado** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`) em modo atualização sobre [`DESIGN.md`](./ux-designs/ux-aureus-landing-2026-12-08/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-landing-2026-12-08/EXPERIENCE.md): página única rolável `/` com cabeçalho `sticky` enxuto, catálogo fechado de 4 seções (`#visao-geral`, `#parcelamento`, `#categorias` + `ClosingConversionBanner` e `#engenharia`), indicador scroll-spy `SectionIndex` (trilho lateral fixo no desktop / faixa `sticky` compacta no mobile), degradação estática (`data-stage="static"`), SEO/OG estático, normalização de URLs legadas e CTAs externos para `https://aureus.guilhermepagio.dev`, `https://aureus.guilhermepagio.dev/demonstracao`, GitHub e LinkedIn. *(Concluído e selado em `status: final` em 2026-12-14 com [`DESIGN.md`](./ux-designs/ux-aureus-landing-2026-12-08/DESIGN.md), [`EXPERIENCE.md`](./ux-designs/ux-aureus-landing-2026-12-08/EXPERIENCE.md), wireframe e mockups HTML atualizados e aprovados no Reviewer Gate pelas 4 lentes — rubrica, acessibilidade WCAG 2.2 AA revalidada, estrutura e prosa.)*
+- [x] **2. Registrar pacote estático e redirecionamento na Arquitetura** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): pacote autônomo `aureus-landing-page/`, página única com índice lateral scroll-spy e coreografia 3D, SEO/Open Graph, redirect `308` `.com` → `.com.br`, inclusão em `run-unit-tests.sh` com flags `--skip-*` e versionamento independente. *(Concluído e validado em 2026-12-13/14 em [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) com `AD-12`–`AD-16` após Reviewer Gate e alinhamento com o Épico 10.)*
+- [ ] **3. Fechar Spec e histórias do Épico 11** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-11/` (`SPEC.md` + `stories.yaml`).
+- [ ] **4. Registrar Épico 11 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
 
 ---
 
-### Bloco 5 — Épico 12: CD & Produção (Hostinger KVM1 + Vercel)
+### Bloco 5 — Épico 12: CI Quality Gates em Pull Requests (GitHub Actions)
 
-- [ ] **1. Fechar Arquitetura de produção e roteamento OAuth2/Cookies** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): reutilizar o `aureus-backend-api/Dockerfile` multi-stage definido no Épico 9 (`C-3`), fechar `docker-compose.prod.yml` com limites de memória na KVM1 (`JAVA_TOOL_OPTIONS`), `FORWARD_HEADERS_STRATEGY=native`, proxy TLS (preservando `aureus.guilhermepagio.dev` e origem Vercel sem replicar `$http_host`), rewrite Vercel → KVM1 cobrindo `/api/*` e `/login/oauth2/code/*` para cookies `HttpOnly`/`Secure`/`SameSite=Lax`, e gestão de segredos.
+- [ ] **1. Definir pipeline de CI e proteções de branch** — `[CI] CI Setup` (`bmad-testarch-ci` / Murat `bmad-tea`) e/ou `[CA] Architecture` (`bmad-architecture` / Winston): jobs paralelos (`paths-filter` sem deadlock na `main`, `AD-15`), Node 24 LTS (`AD-10`), exceção `!.github/workflows/**` no `.gitignore`, cache Maven/npm, Testcontainers, Playwright em `docker-compose.e2e.yml`, validação da `aureus-landing-page/`, extensão de `aureus-scripts/run-security-audit.sh` cobrindo backend + app web + landing com propagação confiável de falha no CI, e checks obrigatórios na `main`.
 - [ ] **2. Fechar Spec e histórias do Épico 12** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-12/` (`SPEC.md` + `stories.yaml`).
 - [ ] **3. Registrar Épico 12 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
 
 ---
 
-## Fase 2 — Implementação (`8 → 9 → 10 → 11 → 12`)
+### Bloco 6 — Épico 13: CD & Produção (Hostinger KVM1 + Vercel)
 
-> **Gate obrigatório (decisão de 2026-12-07):** **nenhum épico abaixo pode ser iniciado** enquanto houver qualquer passo `[ ]` em aberto na **Fase 1**. Todos os Épicos 8 a 12 devem estar 100% planejados, especificados em `_bmad-output/specs/` e registrados no `sprint-status.yaml` antes de abrir a primeira branch `feature/epico-*` a partir da `main`.
+- [ ] **1. Fechar Arquitetura de produção e roteamento OAuth2/Cookies** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): reutilizar o `aureus-backend-api/Dockerfile` multi-stage definido no Épico 9 (`C-3` + `<finalName>app</finalName>` da `AD-16`), fechar `docker-compose.prod.yml` com limites de memória na KVM1 (`JAVA_TOOL_OPTIONS`), `FORWARD_HEADERS_STRATEGY=native`, proxy TLS (preservando `aureus.guilhermepagio.dev` e origem Vercel sem replicar `$http_host`), rewrite Vercel → KVM1 cobrindo `/api/*` e `/login/oauth2/code/*` para cookies `HttpOnly`/`Secure`/`SameSite=Lax`, projeto Vercel isolado de `aureus-landing-page/` (`AD-15`: `headers`, verificação `curl -I` em `/` e subpath+query) e gestão de segredos.
+- [ ] **2. Fechar Spec e histórias do Épico 13** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-13/` (`SPEC.md` + `stories.yaml`).
+- [ ] **3. Registrar Épico 13 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
+
+---
+
+## Fase 2 — Implementação (`8 → 9 → 10 → 11 → 12 → 13`)
+
+> **Gate obrigatório (decisão de 2026-12-07):** **nenhum épico abaixo pode ser iniciado** enquanto houver qualquer passo `[ ]` em aberto na **Fase 1**. Todos os Épicos 8 a 13 devem estar 100% planejados, especificados em `_bmad-output/specs/` e registrados no `sprint-status.yaml` antes de abrir a primeira branch `feature/epico-*` a partir da `main`.
 
 - [ ] **Épico 8 (Bloco 1, passo 4)** — `[BD] Build` (`bmad-build` ou Amelia via `bmad-agent-dev`, em branch `feature/epico-8` criada da `main`): Stories 8.1 a 8.4.
 - [ ] **Épico 9 (Bloco 2, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-9` criada da `main`): Stories 9.1 a 9.4 (**9.4 em sessão dedicada no fechamento** para atualização obrigatória de [`testing.md`](../../aureus-docs/architecture/testing.md) e [`por-que-o-projeto-e-assim.md`](../../aureus-docs/por-que-o-projeto-e-assim.md) registrando os motivos das decisões de testes e arquitetura E2E após validar 9.1–9.3).
-- [ ] **Épico 10 (Bloco 3, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-10` criada da `main`): Stories 10.1 a 10.3.
-- [ ] **Épico 11 (Bloco 4, passo 4)** — `[BD] Build` (`bmad-build` em branch `feature/epico-11` criada da `main`): Stories 11.1 e 11.2.
-- [ ] **Épico 12 (Bloco 5, passo 4)** — `[BD] Build` (`bmad-build` em branch `feature/epico-12` criada da `main`): Stories 12.1 a 12.3 e validação de saúde em `/actuator/health`.
+- [ ] **Épico 10 (Bloco 3, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-10` criada da `main`): Modo Demonstração `/demonstracao/*` sem login no app (`aureus-frontend-web/`).
+- [ ] **Épico 11 (Bloco 4, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-11` criada da `main`): Landing Page estática (`aureus-landing-page/`), `vercel.json` e atualização de `aureus-scripts/run-unit-tests.sh` (`--skip-*`).
+- [ ] **Épico 12 (Bloco 5, passo 4)** — `[BD] Build` (`bmad-build` em branch `feature/epico-12` criada da `main`): Stories 12.1 e 12.2 (CI Quality Gates + Branch Protection).
+- [ ] **Épico 13 (Bloco 6, passo 4)** — `[BD] Build` (`bmad-build` em branch `feature/epico-13` criada da `main`): Stories 13.1 a 13.3 e validação de saúde em `/actuator/health` e redirects `.com` → `.com.br`.

@@ -3,16 +3,21 @@
 <head>
 <meta charset="UTF-8" />
 <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-<title>Aureus — Vitrine 3D Comercial, Simulador Real e Engenharia (Desktop)</title>
+<title>Aureus — Vitrine Pública em Página Única com Índice Lateral 3D (Desktop)</title>
 <style>
   /*
-   * Aureus Landing Page — Desktop Key Screen (1280px+)
+   * Aureus Landing Page — Desktop Key Screen (768px..1439px, 1440px..1599px e >= 1600px)
    * Esboço estático de UX (HTML+CSS puro, zero JS, zero rede externa — Fase 1).
-   * Na implementação da Fase 2, a aba "Testar o Aureus" montará diretamente os componentes React reais de aureus-frontend-web/.
-   * Governing UX Sections:
-   * - Top Bar com 3 abas separadas: [1] Visão Geral (100% comercial, zero jargão técnico) | [2] Testar o Aureus (App real) | [3] Engenharia (100% técnica)
-   * - Coreografia 3D intensa estilo Apple / Booster Pack: palcos sticky com view-timeline e baralhos 3D empilhados que se abrem em leque no scroll
-   * - Categorias livres: usuário cria quantas quiser; as 4 iniciais são apenas sugestões
+   * Alinhado ao pivô do Épico 11 (aureus-landing-page/) e aos achados do Reviewer Gate:
+   * - Header sticky enxuto (min-height 68px, z-40): marca Aureus. + CTAs para .dev/demonstracao e .dev
+   * - SectionIndex lateral fixo (z-30) com fundo railBg translúcido em ambos os modos:
+   *   768..1439px compacto (<=44px, tooltip hoverable sem lacuna morta, main pr-64px; touch hover:none -> faixa topo)
+   *   1440..1599px amplo com rótulos fixos (<=144px) + main pr-168px (zero colisão com scrollbar clássico)
+   *   >=1600px amplo com rótulos fixos + main pr-0
+   * - Palcos sticky com justify-content: safe center, orçamento vertical compacto em 640..759px de altura,
+   *   leques 3D proporcionais (formação 3+3 / 2+1+2 em 768..1159px), foco invertido branco no ClosingConversionBanner,
+   *   tipografia em rem com piso 0.75rem (12px) e degradação completa sob :root[data-stage="static"].
+   * - Em conflito com este esboço, prevalecem DESIGN.md e EXPERIENCE.md.
    */
   :root {
     --primary: #004d40;
@@ -21,171 +26,306 @@
     --surface-base: #f8f9fa;
     --surface-raised: #ffffff;
     --surface-muted: #f3f4f6;
-    --surface-sep: #eef0f2;
     --text-primary: #212529;
     --text-heading: #1a1a2e;
-    --text-secondary: #6c757d;
     --text-muted: #5a6268;
-    --icon-decorative: #9ca3af;
-    --border-default: #dee2e6;
     --border-subtle: #e5e7eb;
     --border-light: #f3f4f6;
     --border-control: #767e86;
-    --accent-blue: #2563eb;
-    --accent-red: #dc2626;
-    --accent-rose: #9f1239;
+    --accent-blue-bg: #dbeafe;
+    --accent-blue-text: #1e40af;
     --positive: #15803d;
     --positive-bg: #dcfce7;
     --positive-text: #064e3b;
-    --negative: #dc2626;
     --negative-bg: #ffe4e6;
     --negative-text: #881337;
     --amber-bg: #fef3c7;
+    --amber-border: #f59e0b;
     --amber-text: #78350f;
     --teal-bg: #ccfbf1;
     --teal-text: #134e4a;
+    --header-h: 68px;
+    --top-chrome-h: 68px;
     --font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
   }
 
   *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
-  html { scroll-behavior: smooth; }
+  html {
+    overflow: visible;
+    scroll-behavior: smooth;
+    scroll-padding-top: var(--top-chrome-h);
+  }
   body {
+    overflow: visible;
     font-family: var(--font);
     background: var(--surface-base);
     color: var(--text-primary);
-    font-size: 14px;
+    font-size: 0.875rem;
     line-height: 1.5;
     font-variant-numeric: tabular-nums;
-    overflow-x: clip;
     -webkit-font-smoothing: antialiased;
   }
   a { color: inherit; text-decoration: none; }
-  button, input, select, label { font: inherit; }
-  .state-toggle { position: absolute; opacity: 0; pointer-events: none; }
+  a:focus-visible, button:focus-visible, h1:focus-visible, h2:focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
   .num { font-variant-numeric: tabular-nums; }
   .pos { color: var(--positive); font-weight: 700; }
-  .neg { color: var(--negative); font-weight: 700; }
   .muted { color: var(--text-muted); }
 
-  /* ── LANDING TOP BAR (3 ABAS SEPARADAS: VISÃO GERAL | TESTAR O AUREUS | ENGENHARIA) ── */
+  /* ── LANDING TOP BAR (STICKY ENXUTO · z-40 · min-height 68px) ── */
   .landing-topbar {
     position: sticky;
     top: 0;
-    z-index: 120;
-    height: 68px;
-    padding: 0 36px;
-    display: grid;
-    grid-template-columns: 1fr auto 1fr;
+    z-index: 40;
+    min-height: var(--header-h);
+    padding: 10px 36px;
+    display: flex;
     align-items: center;
+    justify-content: space-between;
+    gap: 16px;
     background: rgba(248, 249, 250, 0.88);
     backdrop-filter: blur(16px);
     -webkit-backdrop-filter: blur(16px);
     border-bottom: 1px solid var(--border-subtle);
   }
   .brand {
-    font-size: 22px; font-weight: 700; color: var(--primary); letter-spacing: -0.5px;
-    display: inline-flex; align-items: center; gap: 6px; justify-self: start; cursor: pointer;
+    font-size: 1.375rem; font-weight: 700; color: var(--primary); letter-spacing: -0.5px;
+    display: inline-flex; align-items: center; gap: 6px; min-height: 40px;
   }
   .brand-dot { width: 8px; height: 8px; border-radius: 9999px; background: var(--secondary); }
-
-  .surface-switcher {
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px;
-    background: var(--surface-raised); border: 1px solid var(--border-default);
-    border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.06);
-  }
-  .surface-tab {
-    padding: 7px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
-    color: var(--text-muted); cursor: pointer; user-select: none;
-    display: inline-flex; align-items: center; gap: 7px; transition: all 0.18s ease;
-  }
-  .surface-tab:hover { color: var(--text-heading); background: var(--surface-base); }
-  .tab-badge {
-    font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em;
-    padding: 2px 7px; border-radius: 9999px; background: var(--teal-bg); color: var(--teal-text);
-  }
-
-  #surf-pitch:checked ~ .landing-topbar label[for="surf-pitch"],
-  #surf-demo:checked ~ .landing-topbar label[for="surf-demo"],
-  #surf-eng:checked ~ .landing-topbar label[for="surf-eng"] {
-    background: var(--primary); color: var(--surface-raised);
-    box-shadow: 0 2px 6px rgba(0, 77, 64, 0.24);
-  }
-  #surf-demo:checked ~ .landing-topbar label[for="surf-demo"] .tab-badge {
-    background: var(--amber-bg); color: var(--amber-text);
-  }
-
-  .topbar-right { justify-self: end; display: flex; align-items: center; gap: 12px; }
+  .topbar-actions { display: flex; align-items: center; gap: 12px; }
   .btn {
     display: inline-flex; align-items: center; justify-content: center; gap: 8px;
-    padding: 9px 18px; border-radius: 8px; font-size: 13px; font-weight: 600;
+    min-height: 40px; padding: 9px 18px; border-radius: 8px; font-size: 0.8125rem; font-weight: 600;
     cursor: pointer; border: 1px solid transparent; user-select: none;
-    transition: background 0.16s ease, transform 0.16s ease;
+    transition: background 0.16s ease, border-color 0.16s ease;
   }
   .btn-primary { background: var(--primary); color: var(--surface-raised); }
   .btn-primary:hover { background: var(--primary-light); }
   .btn-outline { background: var(--surface-raised); color: var(--text-heading); border-color: var(--border-control); }
   .btn-outline:hover { background: var(--surface-muted); }
-  .btn-lg { padding: 13px 26px; font-size: 15px; border-radius: 12px; }
+  .btn-lg { padding: 13px 26px; font-size: 0.9375rem; border-radius: 12px; }
 
-  .view-pitch, .view-demo, .view-eng { display: none; }
-  #surf-pitch:checked ~ .view-pitch { display: block; }
-  #surf-demo:checked ~ .view-demo { display: flex; flex-direction: column; min-height: calc(100dvh - 68px); }
-  #surf-eng:checked ~ .view-eng { display: block; }
+  /* ── SECTION INDEX LATERAL FIXO (z-30) COM FUNDO TRANSLÚCIDO EM AMBOS OS MODOS ── */
+  .section-index {
+    position: fixed;
+    right: 12px;
+    top: 50%;
+    transform: translateY(-50%);
+    z-index: 30;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    width: 44px;
+    padding: 4px 2px;
+    align-items: center;
+    background: rgba(255, 255, 255, 0.88);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--border-subtle);
+    border-radius: 16px;
+    box-shadow: 0 8px 24px rgba(26, 26, 46, 0.08);
+  }
+  .idx-link {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    min-width: 40px;
+    min-height: 40px;
+    padding: 0 8px;
+    border-radius: 9999px;
+    color: var(--text-muted);
+    font-size: 0.75rem;
+    font-weight: 600;
+    transition: background 0.16s ease, color 0.16s ease;
+  }
+  .idx-link:hover, .idx-link:focus-visible {
+    background: var(--surface-muted);
+    color: var(--text-heading);
+  }
+  .idx-dot {
+    width: 10px;
+    height: 10px;
+    border-radius: 9999px;
+    border: 2px solid var(--border-control);
+    background: var(--surface-raised);
+    flex-shrink: 0;
+    transition: transform 0.16s ease, background 0.16s ease, border-color 0.16s ease;
+  }
+  .idx-link[aria-current="location"] .idx-dot {
+    background: var(--primary);
+    border-color: var(--primary);
+    transform: scale(1.25);
+  }
+  /* Tooltip contíguo sem lacuna morta (WCAG 1.4.13 Hoverable) */
+  .idx-label {
+    position: absolute;
+    right: 100%;
+    top: 50%;
+    transform: translateY(-50%) translateX(4px);
+    padding-right: 8px;
+    white-space: nowrap;
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.15s ease, transform 0.15s ease, visibility 0.15s ease;
+  }
+  .idx-label-pill {
+    display: inline-block;
+    padding: 6px 12px;
+    border-radius: 8px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border-control);
+    color: var(--text-heading);
+    box-shadow: 0 8px 20px rgba(26, 26, 46, 0.12);
+  }
+  .idx-link[aria-current="location"] .idx-label-pill {
+    background: var(--primary);
+    border-color: var(--primary);
+    color: var(--surface-raised);
+  }
+  .idx-link:hover .idx-label,
+  .idx-link:focus-visible .idx-label,
+  .idx-label:hover {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0);
+  }
 
-  /* ══════════════════════════════════════════════════════════════════════════
-     ABA 1: VISÃO GERAL — 100% COMERCIAL + SCROLL 3D INTENSO (BOOSTER PACK)
-     ══════════════════════════════════════════════════════════════════════════ */
+  /* Reservas laterais sem colisão: 768..1439px (64px) | 1440..1599px (168px) | >=1600px (0) */
+  main { padding-right: 64px; }
+
+  @media (min-width: 1440px) {
+    main { padding-right: 168px; }
+    .section-index {
+      width: 144px;
+      padding: 8px;
+      align-items: stretch;
+    }
+    .idx-link {
+      justify-content: flex-end;
+      width: 100%;
+      padding: 0 10px;
+      border-radius: 8px;
+    }
+    .idx-link[aria-current="location"] {
+      background: var(--teal-bg);
+      color: var(--teal-text);
+    }
+    .idx-label {
+      position: static;
+      transform: none !important;
+      padding-right: 0;
+      opacity: 1;
+      visibility: visible;
+    }
+    .idx-label-pill {
+      padding: 0;
+      border: 0;
+      background: transparent !important;
+      color: inherit !important;
+      box-shadow: none;
+    }
+  }
+  @media (min-width: 1600px) {
+    main { padding-right: 0; }
+  }
+
+  /* Tablets touch (768..1439px sem hover): faixa superior sticky rotulada sob o header */
+  @media (min-width: 768px) and (max-width: 1439px) and (hover: none) {
+    :root { --top-chrome-h: 112px; }
+    main { padding-right: 0; }
+    .section-index {
+      position: sticky;
+      top: var(--header-h);
+      right: auto;
+      transform: none;
+      width: 100%;
+      flex-direction: row;
+      justify-content: center;
+      gap: 8px;
+      padding: 4px 16px;
+      border-radius: 0;
+      border-left: 0;
+      border-right: 0;
+      border-top: 0;
+      box-shadow: none;
+    }
+    .idx-dot { display: none; }
+    .idx-link { border-radius: 8px; padding: 0 14px; }
+    .idx-link[aria-current="location"] { background: var(--primary); color: var(--surface-raised); }
+    .idx-label { position: static; transform: none; padding-right: 0; opacity: 1; visibility: visible; }
+    .idx-label-pill { padding: 0; border: 0; background: transparent !important; color: inherit !important; box-shadow: none; }
+  }
+
+  /* ── SEÇÕES CONTÍNUAS COM overflow-x: clip EXTERNO E PALCOS STICKY z-10 ── */
+  .landing-section {
+    position: relative;
+    overflow-x: clip;
+  }
   .scroll-track {
     position: relative;
-    height: 235vh;
+    height: 245vh;
+    z-index: 10;
   }
+  .track-hero { view-timeline-name: --tl-hero; view-timeline-axis: block; }
+  .track-parcelas { view-timeline-name: --tl-parcelas; view-timeline-axis: block; }
+  .track-booster { view-timeline-name: --tl-booster; view-timeline-axis: block; }
+
   .sticky-stage {
     position: sticky;
-    top: 68px;
-    height: calc(100vh - 68px);
+    top: var(--top-chrome-h);
+    height: calc(100dvh - var(--top-chrome-h));
+    max-height: calc(100dvh - var(--top-chrome-h));
     max-width: 1200px;
     margin: 0 auto;
-    padding: 24px 32px;
+    padding: 20px 36px;
     display: flex;
     flex-direction: column;
     align-items: center;
-    justify-content: center;
+    justify-content: safe center;
     text-align: center;
     perspective: 1300px;
-    overflow: visible;
   }
+  .sticky-stage > * { min-width: 0; }
   .kicker-pill {
     display: inline-flex; align-items: center; gap: 8px;
     padding: 5px 14px; border-radius: 9999px;
     background: var(--teal-bg); color: var(--teal-text);
-    font-size: 12px; font-weight: 700; margin-bottom: 14px;
+    font-size: 0.75rem; font-weight: 700; margin-bottom: 12px;
   }
   .display-xl {
-    font-size: 54px; line-height: 1.06; font-weight: 700;
+    font-size: clamp(2.125rem, 4vw, 3.375rem); line-height: 1.06; font-weight: 700;
     letter-spacing: -0.035em; color: var(--text-heading);
-    max-width: 840px; margin-bottom: 14px;
+    max-width: 840px; margin-bottom: 12px;
   }
   .display-lg {
-    font-size: 42px; line-height: 1.1; font-weight: 700;
+    font-size: clamp(1.75rem, 3.2vw, 2.625rem); line-height: 1.1; font-weight: 700;
     letter-spacing: -0.03em; color: var(--text-heading);
     max-width: 780px; margin-bottom: 10px;
   }
   .lead-comercial {
-    font-size: 18px; line-height: 1.5; color: var(--text-muted);
-    max-width: 610px; margin-bottom: 24px;
+    font-size: clamp(0.95rem, 1.3vw, 1.125rem); line-height: 1.5; color: var(--text-muted);
+    max-width: 610px; margin-bottom: 20px;
   }
-  .cta-row { display: flex; gap: 14px; justify-content: center; margin-bottom: 28px; }
+  .cta-row { display: flex; gap: 14px; justify-content: center; flex-wrap: wrap; margin-bottom: 22px; }
   .scroll-hint {
-    font-size: 12px; font-weight: 600; color: var(--text-muted);
-    margin-top: 18px; letter-spacing: 0.02em;
+    font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+    margin-top: 14px; letter-spacing: 0.02em;
   }
 
-  /* ── CENA 1: VOO 3D DO PAINEL DE 24 MESES ── */
-  .track-hero { view-timeline-name: --tl-hero; view-timeline-axis: block; height: 215vh; }
+  /* ── SEÇÃO 1 (#visao-geral): VOO 3D DO PAINEL DE 24 MESES ── */
   .hero-3d-rig {
-    width: 100%; max-width: 980px;
+    width: 100%; max-width: 960px;
     transform-style: preserve-3d;
-    transform: rotateX(42deg) rotateY(-18deg) rotateZ(6deg) scale(0.84);
+    transform: rotateX(36deg) rotateY(-14deg) rotateZ(4deg) scale(0.88);
     transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
     position: relative;
   }
@@ -193,843 +333,527 @@
   .hero-board {
     background: var(--surface-raised);
     border: 1px solid var(--border-subtle);
-    border-radius: 18px;
-    padding: 20px 24px;
+    border-radius: 16px;
+    padding: 18px 22px;
     box-shadow: 0 46px 90px -20px rgba(26, 26, 46, 0.24), 0 14px 30px rgba(0, 77, 64, 0.10);
   }
   .float-card-sobra {
-    position: absolute; right: -28px; top: -38px;
+    position: absolute; right: -20px; top: -32px;
     background: var(--surface-raised); border: 2px solid var(--primary);
-    border-radius: 16px; padding: 14px 20px; text-align: left;
+    border-radius: 16px; padding: 12px 18px; text-align: left;
     box-shadow: 0 30px 60px rgba(0, 77, 64, 0.26);
-    transform: translateZ(130px) rotateY(-10deg);
+    transform: translateZ(100px) rotateY(-8deg);
   }
-  .float-card-sobra span { display: block; font-size: 11px; font-weight: 700; text-transform: uppercase; color: var(--primary); }
-  .float-card-sobra strong { font-size: 26px; color: var(--positive); }
+  .float-card-sobra span { display: block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--primary); }
+  .float-card-sobra strong { font-size: 1.5rem; color: var(--positive); }
   .float-card-alivio {
-    position: absolute; left: -26px; bottom: -26px;
-    background: var(--amber-bg); color: var(--amber-text); border: 1px solid #f59e0b;
-    border-radius: 14px; padding: 10px 18px; font-size: 13px; font-weight: 700;
+    position: absolute; left: -20px; bottom: -22px;
+    background: var(--amber-bg); color: var(--amber-text); border: 1px solid var(--amber-border);
+    border-radius: 14px; padding: 9px 16px; font-size: 0.8125rem; font-weight: 700;
     box-shadow: 0 26px 50px rgba(120, 53, 15, 0.22);
-    transform: translateZ(110px) rotateZ(-3deg);
+    transform: translateZ(85px) rotateZ(-2deg);
   }
-  .board-table { width: 100%; border-collapse: collapse; font-size: 13px; }
-  .board-table th, .board-table td { padding: 9px 12px; border-bottom: 1px solid var(--border-light); text-align: right; }
+  .board-table { width: 100%; border-collapse: collapse; font-size: 0.8125rem; }
+  .board-table th, .board-table td { padding: 8px 10px; border-bottom: 1px solid var(--border-light); text-align: right; }
   .board-table th:first-child, .board-table td:first-child { text-align: left; font-weight: 600; color: var(--text-heading); }
-  .board-table thead th { background: var(--surface-muted); color: var(--text-muted); font-size: 11px; text-transform: uppercase; }
+  .board-table thead th { background: var(--surface-muted); color: var(--text-muted); font-size: 0.75rem; text-transform: uppercase; }
 
-  /* ── CENA 2: BARALHO DE PARCELAS DISTRIBUINDO-SE PELOS MESES EM 3D ── */
-  .track-parcelas { view-timeline-name: --tl-parcelas; view-timeline-axis: block; height: 245vh; }
+  /* ── SEÇÃO 2 (#parcelamento): BARALHO DE PARCELAS EM 3D ── */
   .deal-arena {
     position: relative;
-    width: 100%; max-width: 1060px; height: 300px;
+    width: 100%; max-width: 1060px; min-height: 270px;
     display: flex; align-items: center; justify-content: center;
     transform-style: preserve-3d;
   }
   .deal-card {
     position: absolute;
-    width: 158px; height: 215px;
+    width: 156px; min-height: 205px;
     background: var(--surface-raised);
     border: 1px solid var(--border-subtle);
     border-radius: 16px;
-    padding: 16px 14px;
+    padding: 14px;
     display: flex; flex-direction: column; justify-content: space-between; text-align: left;
     box-shadow: 0 24px 46px -10px rgba(26, 26, 46, 0.20);
     transition: transform 0.75s cubic-bezier(0.22, 1, 0.36, 1);
     backface-visibility: hidden;
   }
-  .deal-card .dc-month { font-size: 12px; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
+  .deal-card h3 { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; color: var(--text-muted); }
   .deal-card .dc-pill {
-    display: inline-block; padding: 4px 9px; border-radius: 9999px;
-    font-size: 11px; font-weight: 700; background: var(--negative-bg); color: var(--negative-text);
+    display: inline-block; padding: 3px 9px; border-radius: 9999px;
+    font-size: 0.75rem; font-weight: 700; background: var(--negative-bg); color: var(--negative-text);
   }
   .deal-card.dc-free {
     border: 2px solid var(--positive);
     background: linear-gradient(165deg, #ffffff 0%, #dcfce7 100%);
   }
-  .deal-card.dc-free .dc-pill { background: var(--positive); color: #fff; }
+  .deal-card.dc-free .dc-pill { background: var(--positive); color: #ffffff; }
 
-  /* Posição inicial empilhada num único monte no centro (e abre no hover caso sem scroll-timeline) */
-  .dc-1 { transform: translate3d(-12px, -8px, 60px) rotateZ(-6deg) rotateY(14deg); z-index: 6; }
-  .dc-2 { transform: translate3d(-6px, -4px, 48px) rotateZ(-3deg) rotateY(10deg); z-index: 5; }
+  .dc-1 { transform: translate3d(-18px, -8px, 60px) rotateZ(-6deg) rotateY(14deg); z-index: 6; }
+  .dc-2 { transform: translate3d(-9px, -4px, 48px) rotateZ(-3deg) rotateY(10deg); z-index: 5; }
   .dc-3 { transform: translate3d(0px, 0px, 36px) rotateZ(0deg) rotateY(6deg); z-index: 4; }
-  .dc-4 { transform: translate3d(6px, 4px, 24px) rotateZ(3deg) rotateY(2deg); z-index: 3; }
-  .dc-5 { transform: translate3d(12px, 8px, 12px) rotateZ(6deg) rotateY(-4deg); z-index: 2; }
-  .dc-6 { transform: translate3d(18px, 12px, 0px) rotateZ(9deg) rotateY(-8deg); z-index: 1; }
+  .dc-4 { transform: translate3d(9px, 4px, 24px) rotateZ(3deg) rotateY(2deg); z-index: 3; }
+  .dc-5 { transform: translate3d(18px, 8px, 12px) rotateZ(6deg) rotateY(-4deg); z-index: 2; }
+  .dc-6 { transform: translate3d(27px, 12px, 0px) rotateZ(9deg) rotateY(-8deg); z-index: 1; }
 
-  .deal-arena:hover .dc-1 { transform: translate3d(-435px, 12px, 20px) rotateY(16deg) rotateZ(-4deg); }
-  .deal-arena:hover .dc-2 { transform: translate3d(-261px, 4px, 30px) rotateY(10deg) rotateZ(-2deg); }
-  .deal-arena:hover .dc-3 { transform: translate3d(-87px, -2px, 40px) rotateY(4deg) rotateZ(0deg); }
-  .deal-arena:hover .dc-4 { transform: translate3d(87px, -2px, 40px) rotateY(-4deg) rotateZ(0deg); }
-  .deal-arena:hover .dc-5 { transform: translate3d(261px, 4px, 30px) rotateY(-10deg) rotateZ(2deg); }
-  .deal-arena:hover .dc-6 { transform: translate3d(435px, -18px, 85px) rotateY(-12deg) rotateZ(4deg) scale(1.06); }
+  .deal-arena:hover .dc-1 { transform: translate3d(-415px, 12px, 20px) rotateY(14deg) rotateZ(-4deg); }
+  .deal-arena:hover .dc-2 { transform: translate3d(-249px, 4px, 30px) rotateY(9deg) rotateZ(-2deg); }
+  .deal-arena:hover .dc-3 { transform: translate3d(-83px, -2px, 40px) rotateY(4deg) rotateZ(0deg); }
+  .deal-arena:hover .dc-4 { transform: translate3d(83px, -2px, 40px) rotateY(-4deg) rotateZ(0deg); }
+  .deal-arena:hover .dc-5 { transform: translate3d(249px, 4px, 30px) rotateY(-9deg) rotateZ(2deg); }
+  .deal-arena:hover .dc-6 { transform: translate3d(415px, -16px, 85px) rotateY(-12deg) rotateZ(4deg) scale(1.05); }
 
-  /* ── CENA 3: PACOTE DE CARTAS POKÉMON (BOOSTER PACK DE CATEGORIAS PERSONALIZÁVEIS) ── */
-  .track-booster { view-timeline-name: --tl-booster; view-timeline-axis: block; height: 260vh; }
+  /* ── SEÇÃO 3 (#categorias): BOOSTER PACK 3D DE CATEGORIAS LIVRES ── */
   .booster-arena {
     position: relative;
-    width: 100%; max-width: 1120px; height: 350px;
+    width: 100%; max-width: 1080px; min-height: 320px;
     display: flex; align-items: center; justify-content: center;
     transform-style: preserve-3d;
   }
   .poke-card {
     position: absolute;
-    width: 224px; height: 306px;
+    width: 212px; min-height: 286px;
     border-radius: 20px;
-    padding: 20px 18px;
+    padding: 18px 16px;
     background: var(--surface-raised);
     border: 2px solid var(--border-subtle);
     display: flex; flex-direction: column; justify-content: space-between; text-align: left;
     box-shadow: 0 30px 60px -15px rgba(26, 26, 46, 0.24);
     transition: transform 0.8s cubic-bezier(0.22, 1, 0.36, 1);
   }
-  .poke-card-top { display: flex; justify-content: space-between; align-items: center; }
-  .poke-tag { font-size: 10px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; padding: 3px 9px; border-radius: 9999px; }
+  .poke-card-top { display: flex; justify-content: space-between; align-items: center; gap: 6px; }
+  .poke-tag { font-size: 0.75rem; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; padding: 3px 9px; border-radius: 9999px; }
   .poke-art {
-    height: 112px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
-    font-size: 34px; font-weight: 700; margin: 12px 0;
+    min-height: 92px; border-radius: 12px; display: flex; align-items: center; justify-content: center;
+    font-size: 1.75rem; font-weight: 700; margin: 10px 0;
   }
-  .poke-card h3 { font-size: 18px; font-weight: 700; color: var(--text-heading); margin-bottom: 4px; }
-  .poke-card p { font-size: 12px; color: var(--text-muted); line-height: 1.4; }
-
-  /* Carta central especial ("Crie as suas!" foil/dourada) */
+  .poke-card h3 { font-size: 1.125rem; font-weight: 700; color: var(--text-heading); margin-bottom: 4px; }
+  .poke-card p { font-size: 0.75rem; color: var(--text-muted); line-height: 1.4; }
   .poke-custom {
     border: 2px solid var(--secondary);
     background: linear-gradient(155deg, #ffffff 0%, #fef3c7 52%, #ccfbf1 100%);
-    box-shadow: 0 36px 75px -12px rgba(0, 77, 64, 0.30);
+    box-shadow: 0 36px 75px -12px rgba(0, 77, 64, 0.28);
   }
 
-  /* Monte fechado inicial (como um pacote de cartas recém-aberto) */
-  .pk-1 { transform: translate3d(-10px, 6px, 10px) rotateZ(-7deg) rotateX(14deg) rotateY(-12deg); z-index: 1; }
-  .pk-2 { transform: translate3d(-5px, 3px, 25px) rotateZ(-3deg) rotateX(14deg) rotateY(-12deg); z-index: 2; }
-  .pk-4 { transform: translate3d(5px, -3px, 40px) rotateZ(3deg) rotateX(14deg) rotateY(-12deg); z-index: 3; }
-  .pk-5 { transform: translate3d(10px, -6px, 55px) rotateZ(7deg) rotateX(14deg) rotateY(-12deg); z-index: 4; }
+  .pk-1 { transform: translate3d(-18px, 6px, 10px) rotateZ(-7deg) rotateX(14deg) rotateY(-12deg); z-index: 1; }
+  .pk-2 { transform: translate3d(-9px, 3px, 25px) rotateZ(-3deg) rotateX(14deg) rotateY(-12deg); z-index: 2; }
+  .pk-4 { transform: translate3d(9px, -3px, 40px) rotateZ(3deg) rotateX(14deg) rotateY(-12deg); z-index: 3; }
+  .pk-5 { transform: translate3d(18px, -6px, 55px) rotateZ(7deg) rotateX(14deg) rotateY(-12deg); z-index: 4; }
   .pk-3 { transform: translate3d(0px, 0px, 75px) rotateZ(0deg) rotateX(12deg) rotateY(-8deg); z-index: 5; }
 
-  /* Fallback de hover abre a mão inteira em leque 3D */
-  .booster-arena:hover .pk-1 { transform: translate3d(-420px, 38px, 10px) rotateZ(-17deg) rotateY(22deg); }
-  .booster-arena:hover .pk-2 { transform: translate3d(-215px, 10px, 45px) rotateZ(-8deg) rotateY(11deg); }
-  .booster-arena:hover .pk-3 { transform: translate3d(0px, -22px, 115px) rotateZ(0deg) rotateY(0deg) scale(1.07); }
-  .booster-arena:hover .pk-4 { transform: translate3d(215px, 10px, 45px) rotateZ(8deg) rotateY(-11deg); }
-  .booster-arena:hover .pk-5 { transform: translate3d(420px, 38px, 10px) rotateZ(17deg) rotateY(-22deg); }
+  .booster-arena:hover .pk-1 { transform: translate3d(-395px, 32px, 10px) rotateZ(-14deg) rotateY(18deg); }
+  .booster-arena:hover .pk-2 { transform: translate3d(-200px, 8px, 45px) rotateZ(-7deg) rotateY(10deg); }
+  .booster-arena:hover .pk-3 { transform: translate3d(0px, -18px, 110px) rotateZ(0deg) rotateY(0deg) scale(1.05); }
+  .booster-arena:hover .pk-4 { transform: translate3d(200px, 8px, 45px) rotateZ(7deg) rotateY(-10deg); }
+  .booster-arena:hover .pk-5 { transform: translate3d(395px, 32px, 10px) rotateZ(14deg) rotateY(-18deg); }
 
-  /* ── ANIMAÇÃO REAL GUIADA PELO SCROLL (CSS Scroll-Driven 3D Choreography) ── */
-  @supports (animation-timeline: view()) {
-    @keyframes fly-hero-3d {
-      0%   { transform: rotateX(46deg) rotateY(-22deg) rotateZ(8deg) scale(0.80) translateY(50px); }
-      55%  { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1) translateY(0px); }
-      100% { transform: rotateX(-14deg) rotateY(8deg) rotateZ(-2deg) scale(0.95) translateY(-25px); }
+  /* ── CONTENÇÃO PROPORCIONAL EM 768px..1159px (ZERO RECORTE LATERAL OU COLISÃO COM TRILHO) ── */
+  @media (max-width: 1159.98px) {
+    .deal-arena {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      min-height: auto;
     }
-    .hero-3d-rig {
-      animation: fly-hero-3d linear both;
-      animation-timeline: --tl-hero;
-      animation-range: contain 0% contain 90%;
+    .deal-card { position: static; width: auto; min-height: 170px; transform: none !important; animation: none !important; }
+    .booster-arena {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 14px;
+      min-height: auto;
     }
-
-    /* Cartas de parcelas saindo de um único monte e pousando em cada mês */
-    @keyframes deal-c1 {
-      0%, 12% { transform: translate3d(0px, 10px, 90px) rotateZ(-8deg) rotateX(24deg) scale(1.04); }
-      65%, 100% { transform: translate3d(-435px, 12px, 20px) rotateY(16deg) rotateZ(-4deg) scale(1); }
-    }
-    @keyframes deal-c2 {
-      0%, 18% { transform: translate3d(4px, 14px, 72px) rotateZ(-4deg) rotateX(24deg); }
-      70%, 100% { transform: translate3d(-261px, 4px, 30px) rotateY(10deg) rotateZ(-2deg); }
-    }
-    @keyframes deal-c3 {
-      0%, 24% { transform: translate3d(8px, 18px, 54px) rotateZ(0deg) rotateX(24deg); }
-      75%, 100% { transform: translate3d(-87px, -2px, 40px) rotateY(4deg) rotateZ(0deg); }
-    }
-    @keyframes deal-c4 {
-      0%, 30% { transform: translate3d(12px, 22px, 36px) rotateZ(4deg) rotateX(24deg); }
-      80%, 100% { transform: translate3d(87px, -2px, 40px) rotateY(-4deg) rotateZ(0deg); }
-    }
-    @keyframes deal-c5 {
-      0%, 36% { transform: translate3d(16px, 26px, 18px) rotateZ(8deg) rotateX(24deg); }
-      85%, 100% { transform: translate3d(261px, 4px, 30px) rotateY(-10deg) rotateZ(2deg); }
-    }
-    @keyframes deal-c6 {
-      0%, 44% { transform: translate3d(20px, 30px, 0px) rotateZ(11deg) rotateX(24deg) scale(0.94); }
-      92%, 100% { transform: translate3d(435px, -22px, 95px) rotateY(-12deg) rotateZ(4deg) scale(1.08); }
-    }
-    .dc-1 { animation: deal-c1 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 82%; }
-    .dc-2 { animation: deal-c2 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 82%; }
-    .dc-3 { animation: deal-c3 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 82%; }
-    .dc-4 { animation: deal-c4 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 82%; }
-    .dc-5 { animation: deal-c5 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 82%; }
-    .dc-6 { animation: deal-c6 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 82%; }
-
-    /* Pacote de cartas Pokémon: começa 100% empilhado no centro, gira em 3D e abre em leque! */
-    @keyframes pack-open-1 {
-      0%, 15% { transform: translate3d(0px, 8px, 10px) rotateX(26deg) rotateY(-22deg) rotateZ(-5deg) scale(0.92); }
-      45%     { transform: translate3d(-160px, -10px, 50px) rotateX(8deg) rotateY(14deg) rotateZ(-10deg) scale(0.98); }
-      80%, 100% { transform: translate3d(-425px, 42px, 10px) rotateX(0deg) rotateY(24deg) rotateZ(-18deg) scale(1); }
-    }
-    @keyframes pack-open-2 {
-      0%, 15% { transform: translate3d(0px, 4px, 28px) rotateX(26deg) rotateY(-22deg) rotateZ(-2deg) scale(0.94); }
-      45%     { transform: translate3d(-80px, -16px, 70px) rotateX(6deg) rotateY(8deg) rotateZ(-5deg) scale(1); }
-      80%, 100% { transform: translate3d(-215px, 10px, 50px) rotateX(0deg) rotateY(12deg) rotateZ(-9deg) scale(1); }
-    }
-    @keyframes pack-open-3 {
-      0%, 15% { transform: translate3d(0px, 0px, 85px) rotateX(26deg) rotateY(-22deg) rotateZ(0deg) scale(0.98); }
-      45%     { transform: translate3d(0px, -34px, 140px) rotateX(-4deg) rotateY(6deg) rotateZ(0deg) scale(1.10); }
-      80%, 100% { transform: translate3d(0px, -24px, 120px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.08); }
-    }
-    @keyframes pack-open-4 {
-      0%, 15% { transform: translate3d(0px, -4px, 46px) rotateX(26deg) rotateY(-22deg) rotateZ(2deg) scale(0.94); }
-      45%     { transform: translate3d(80px, -16px, 70px) rotateX(6deg) rotateY(-8deg) rotateZ(5deg) scale(1); }
-      80%, 100% { transform: translate3d(215px, 10px, 50px) rotateX(0deg) rotateY(-12deg) rotateZ(9deg) scale(1); }
-    }
-    @keyframes pack-open-5 {
-      0%, 15% { transform: translate3d(0px, -8px, 64px) rotateX(26deg) rotateY(-22deg) rotateZ(5deg) scale(0.92); }
-      45%     { transform: translate3d(160px, -10px, 50px) rotateX(8deg) rotateY(-14deg) rotateZ(10deg) scale(0.98); }
-      80%, 100% { transform: translate3d(425px, 42px, 10px) rotateX(0deg) rotateY(-24deg) rotateZ(18deg) scale(1); }
-    }
-    .pk-1 { animation: pack-open-1 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 85%; }
-    .pk-2 { animation: pack-open-2 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 85%; }
-    .pk-3 { animation: pack-open-3 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 85%; }
-    .pk-4 { animation: pack-open-4 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 85%; }
-    .pk-5 { animation: pack-open-5 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 85%; }
+    .poke-card { position: static; width: auto; min-height: 220px; transform: none !important; animation: none !important; }
+    .pk-3 { grid-column: 2; }
+  }
+  @media (max-width: 1023.98px) {
+    .float-card-sobra, .float-card-alivio { position: static; transform: none; display: inline-block; margin-bottom: 10px; }
+  }
+  @media (max-width: 959.98px) {
+    .col-extra { display: none; }
   }
 
-  /* Fechamento Comercial Limpo */
-  .closing-wrap { max-width: 1160px; margin: 0 auto; padding: 32px 32px 64px; }
+  /* ── ORÇAMENTO VERTICAL COMPACTO EM ALTURAS 640px..759px ── */
+  @media (min-height: 640px) and (max-height: 759.98px) {
+    .sticky-stage { padding: 12px 36px; }
+    .kicker-pill { margin-bottom: 8px; }
+    .display-xl { font-size: clamp(1.875rem, 3.2vw, 2.5rem); margin-bottom: 8px; }
+    .display-lg { font-size: clamp(1.5rem, 2.8vw, 2.125rem); margin-bottom: 6px; }
+    .lead-comercial { font-size: 0.9375rem; margin-bottom: 12px; }
+    .cta-row { margin-bottom: 14px; }
+    .scroll-hint { margin-top: 8px; }
+    .poke-card { min-height: 235px; padding: 14px; }
+    .poke-art { min-height: 68px; font-size: 1.5rem; margin: 6px 0; }
+  }
+
+  /* Melhoria progressiva opcional para prévia estática em >=1160px (desativada em [data-stage="static"]) */
+  @media (min-width: 1160px) {
+    @supports (animation-timeline: view()) {
+      @keyframes fly-hero-3d {
+        0% { transform: rotateX(38deg) rotateY(-16deg) rotateZ(5deg) scale(0.84) translateY(36px); }
+        55%, 100% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1) translateY(0px); }
+      }
+      .hero-3d-rig { animation: fly-hero-3d linear both; animation-timeline: --tl-hero; animation-range: contain 0% contain 70%; }
+
+      @keyframes deal-c1 { 0%, 10% { transform: translate3d(-18px, 6px, 80px) rotateZ(-6deg) rotateX(18deg); } 55%, 100% { transform: translate3d(-415px, 12px, 20px) rotateY(14deg) rotateZ(-4deg); } }
+      @keyframes deal-c2 { 0%, 14% { transform: translate3d(-9px, 8px, 66px) rotateZ(-3deg) rotateX(18deg); } 58%, 100% { transform: translate3d(-249px, 4px, 30px) rotateY(9deg) rotateZ(-2deg); } }
+      @keyframes deal-c3 { 0%, 18% { transform: translate3d(0px, 10px, 52px) rotateZ(0deg) rotateX(18deg); } 60%, 100% { transform: translate3d(-83px, -2px, 40px) rotateY(4deg) rotateZ(0deg); } }
+      @keyframes deal-c4 { 0%, 22% { transform: translate3d(9px, 12px, 38px) rotateZ(3deg) rotateX(18deg); } 62%, 100% { transform: translate3d(83px, -2px, 40px) rotateY(-4deg) rotateZ(0deg); } }
+      @keyframes deal-c5 { 0%, 26% { transform: translate3d(18px, 14px, 24px) rotateZ(6deg) rotateX(18deg); } 65%, 100% { transform: translate3d(249px, 4px, 30px) rotateY(-9deg) rotateZ(2deg); } }
+      @keyframes deal-c6 { 0%, 30% { transform: translate3d(27px, 16px, 10px) rotateZ(9deg) rotateX(18deg) scale(0.95); } 68%, 100% { transform: translate3d(415px, -16px, 85px) rotateY(-12deg) rotateZ(4deg) scale(1.05); } }
+      .dc-1 { animation: deal-c1 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 75%; }
+      .dc-2 { animation: deal-c2 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 75%; }
+      .dc-3 { animation: deal-c3 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 75%; }
+      .dc-4 { animation: deal-c4 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 75%; }
+      .dc-5 { animation: deal-c5 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 75%; }
+      .dc-6 { animation: deal-c6 linear both; animation-timeline: --tl-parcelas; animation-range: contain 5% contain 75%; }
+
+      @keyframes pack-open-1 { 0%, 10% { transform: translate3d(-18px, 6px, 10px) rotateX(22deg) rotateY(-18deg) rotateZ(-5deg) scale(0.92); } 58%, 100% { transform: translate3d(-395px, 32px, 10px) rotateX(0deg) rotateY(18deg) rotateZ(-14deg) scale(1); } }
+      @keyframes pack-open-2 { 0%, 10% { transform: translate3d(-9px, 3px, 28px) rotateX(22deg) rotateY(-18deg) rotateZ(-2deg) scale(0.94); } 58%, 100% { transform: translate3d(-200px, 8px, 45px) rotateX(0deg) rotateY(10deg) rotateZ(-7deg) scale(1); } }
+      @keyframes pack-open-3 { 0%, 10% { transform: translate3d(0px, 0px, 85px) rotateX(22deg) rotateY(-18deg) rotateZ(0deg) scale(0.98); } 58%, 100% { transform: translate3d(0px, -18px, 110px) rotateX(0deg) rotateY(0deg) rotateZ(0deg) scale(1.05); } }
+      @keyframes pack-open-4 { 0%, 10% { transform: translate3d(9px, -3px, 46px) rotateX(22deg) rotateY(-18deg) rotateZ(2deg) scale(0.94); } 58%, 100% { transform: translate3d(200px, 8px, 45px) rotateX(0deg) rotateY(-10deg) rotateZ(7deg) scale(1); } }
+      @keyframes pack-open-5 { 0%, 10% { transform: translate3d(18px, -6px, 64px) rotateX(22deg) rotateY(-18deg) rotateZ(5deg) scale(0.92); } 58%, 100% { transform: translate3d(395px, 32px, 10px) rotateX(0deg) rotateY(-18deg) rotateZ(14deg) scale(1); } }
+      .pk-1 { animation: pack-open-1 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 75%; }
+      .pk-2 { animation: pack-open-2 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 75%; }
+      .pk-3 { animation: pack-open-3 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 75%; }
+      .pk-4 { animation: pack-open-4 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 75%; }
+      .pk-5 { animation: pack-open-5 linear both; animation-timeline: --tl-booster; animation-range: contain 5% contain 75%; }
+    }
+  }
+
+  /* ── CLOSING CONVERSION BANNER (IMEDIATAMENTE ANTES DE #engenharia) ── */
+  .closing-wrap { max-width: 1200px; margin: 0 auto; padding: 32px 36px 48px; }
   .closing-stage {
     background: var(--primary); color: var(--surface-raised);
     border-radius: 24px; padding: 64px 48px; text-align: center;
     box-shadow: 0 28px 60px -15px rgba(0, 77, 64, 0.35);
   }
-  .closing-stage h2 { font-size: 40px; line-height: 1.12; max-width: 680px; margin: 14px auto; }
-  .closing-stage p { color: var(--teal-bg); font-size: 17px; max-width: 540px; margin: 0 auto 28px; }
+  .closing-stage a:focus-visible {
+    outline: 2px solid var(--surface-raised);
+    outline-offset: 2px;
+  }
+  .closing-badge {
+    display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.05em; padding: 4px 12px; border-radius: 9999px;
+    background: var(--amber-bg); color: var(--amber-text);
+  }
+  .closing-stage h2 { font-size: 2.5rem; line-height: 1.12; max-width: 680px; margin: 14px auto; }
+  .closing-stage p { color: var(--teal-bg); font-size: 1.0625rem; max-width: 560px; margin: 0 auto 28px; }
   .btn-on-dark { background: var(--surface-raised); color: var(--primary); }
-  .btn-ghost-dark { background: rgba(255,255,255,0.12); color: #fff; border-color: var(--teal-bg); }
+  .btn-on-dark:hover { background: var(--surface-muted); }
+  .btn-ghost-dark { background: rgba(255, 255, 255, 0.12); color: var(--surface-raised); border-color: var(--teal-bg); }
+  .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.22); }
 
-  @media (max-height: 639px) {
-    .scroll-track, .track-hero, .track-parcelas { height: auto; }
-    .sticky-stage { position: static; height: auto; padding: 40px 24px; }
-  }
-
-  .minimal-footer {
-    max-width: 1160px; margin: 0 auto; padding: 24px 32px 40px;
-    border-top: 1px solid var(--border-subtle);
-    display: flex; justify-content: space-between; align-items: center;
-    font-size: 13px; color: var(--text-muted);
-  }
-  .footer-links { display: flex; gap: 24px; font-weight: 600; color: var(--primary); }
-
-  /* ══════════════════════════════════════════════════════════════════════════
-     ABA 3: ENGENHARIA (100% SEPARADA DA PÁGINA COMERCIAL!)
-     ══════════════════════════════════════════════════════════════════════════ */
-  .eng-wrap { max-width: 1120px; margin: 0 auto; padding: 56px 32px 64px; }
-  .eng-hero { max-width: 760px; margin-bottom: 40px; }
-  .eng-hero h1 { font-size: 40px; line-height: 1.14; color: var(--text-heading); letter-spacing: -0.025em; margin: 12px 0; }
-  .eng-hero p { font-size: 16px; color: var(--text-muted); }
+  /* ── SEÇÃO 4 (#engenharia): VITRINE TÉCNICA UNIFICADA NA BASE DA PÁGINA ── */
+  .eng-wrap { max-width: 1200px; margin: 0 auto; padding: 56px 36px 64px; }
+  .eng-hero { max-width: 780px; margin-bottom: 36px; }
+  .eng-hero h2 { font-size: 2.625rem; line-height: 1.1; color: var(--text-heading); letter-spacing: -0.03em; margin: 12px 0; }
+  .eng-hero p { font-size: 1rem; color: var(--text-muted); }
   .eng-grid { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; margin-bottom: 28px; }
   .eng-card {
     background: var(--surface-raised); border: 1px solid var(--border-subtle);
-    border-radius: 16px; padding: 26px; box-shadow: 0 2px 8px rgba(0,0,0,0.04);
+    border-radius: 16px; padding: 26px; box-shadow: 0 1px 3px rgba(0, 0, 0, 0.06);
   }
-  .eng-card h2 { font-size: 18px; color: var(--text-heading); margin: 8px 0 10px; }
-  .eng-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 13px; color: var(--text-muted); }
+  .eng-tag {
+    display: inline-block; font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    letter-spacing: 0.04em; padding: 3px 10px; border-radius: 9999px;
+    background: var(--teal-bg); color: var(--teal-text);
+  }
+  .eng-card h3 { font-size: 1.125rem; color: var(--text-heading); margin: 10px 0 12px; }
+  .eng-card ul { list-style: none; display: flex; flex-direction: column; gap: 8px; font-size: 0.875rem; color: var(--text-muted); }
   .eng-card li strong { color: var(--text-heading); }
 
-  /* ══════════════════════════════════════════════════════════════════════════
-     ABA 2: TESTAR O AUREUS (ESBOÇO FIEL AO SHELL REAL DE aureus-frontend-web)
-     ══════════════════════════════════════════════════════════════════════════ */
-  .demo-mode-bar {
-    background: var(--amber-bg); color: var(--amber-text); border-bottom: 1px solid #fde68a;
-    padding: 8px 36px; display: flex; align-items: center; justify-content: space-between;
-    font-size: 12px; font-weight: 600;
+  /* ── FOOTER NA BASE DA PÁGINA ÚNICA (LINKS >= 40px EM TODOS OS VIEWPORTS) ── */
+  .minimal-footer {
+    max-width: 1200px; margin: 0 auto; padding: 20px 36px 40px;
+    border-top: 1px solid var(--border-subtle);
+    display: flex; justify-content: space-between; align-items: center; gap: 16px; flex-wrap: wrap;
+    font-size: 0.8125rem; color: var(--text-muted);
   }
-  .aureus-real-header {
-    display: grid; grid-template-columns: 1fr auto 1fr; align-items: center; padding: 16px 24px;
-  }
-  .pill-nav {
-    display: inline-flex; align-items: center; gap: 4px; padding: 4px;
-    background: var(--surface-raised); border: 1px solid var(--border-default);
-    border-radius: 12px; box-shadow: 0 1px 3px rgba(0,0,0,0.08);
-  }
-  .pill-item {
-    padding: 6px 16px; border-radius: 8px; font-size: 13px; font-weight: 500;
-    color: var(--text-secondary); cursor: pointer; user-select: none;
-  }
-  #app-t1:checked ~ .view-demo .pill-nav label[for="app-t1"] { background: var(--accent-blue); color: #fff; font-weight: 600; }
-  #app-t2:checked ~ .view-demo .pill-nav label[for="app-t2"],
-  #app-t3:checked ~ .view-demo .pill-nav label[for="app-t3"] { background: var(--accent-rose); color: #fff; font-weight: 600; }
-  #app-t4:checked ~ .view-demo .pill-nav label[for="app-t4"],
-  #app-t5:checked ~ .view-demo .pill-nav label[for="app-t5"] { background: var(--primary); color: #fff; font-weight: 600; }
+  .footer-links { display: flex; gap: 24px; flex-wrap: wrap; font-weight: 600; color: var(--primary); }
+  .footer-links a { min-height: 40px; display: inline-flex; align-items: center; }
 
-  .avatar-wrap { justify-self: end; position: relative; }
-  .avatar-u {
-    width: 40px; height: 40px; border-radius: 9999px; background: var(--primary); color: #fff;
-    display: flex; align-items: center; justify-content: center; font-weight: 700; font-size: 18px;
-    cursor: pointer; box-shadow: 0 2px 8px rgba(0,0,0,0.12);
-  }
-  .avatar-dropdown {
-    display: none; position: absolute; right: 0; top: 50px; min-width: 170px;
-    background: var(--surface-raised); border-radius: 8px; box-shadow: 0 4px 12px rgba(0,0,0,0.15);
-    border: 1px solid rgba(0,0,0,0.05); overflow: hidden; z-index: 90;
-  }
-  #avatar-menu:checked ~ .view-demo .avatar-dropdown { display: block; }
-  .dd-item { display: block; padding: 12px 16px; font-size: 15px; font-weight: 500; cursor: pointer; }
-  .dd-item:hover { background: var(--surface-base); }
+  /* ── DEGRADAÇÃO ESTÁTICA (ALTURA < 640px, REDUCED MOTION OU :root[data-stage="static"]) ── */
+  :root[data-stage="static"] *, :root[data-stage="static"] *::before, :root[data-stage="static"] *::after { animation: none !important; transition: none !important; }
+  :root[data-stage="static"] .scroll-track { height: auto !important; }
+  :root[data-stage="static"] .sticky-stage { position: static !important; height: auto !important; max-height: none !important; padding: 48px 36px !important; perspective: none !important; }
+  :root[data-stage="static"] .hero-3d-rig { transform: none !important; }
+  :root[data-stage="static"] .float-card-sobra, :root[data-stage="static"] .float-card-alivio { position: static !important; transform: none !important; margin-bottom: 12px; display: inline-block; }
+  :root[data-stage="static"] .deal-arena, :root[data-stage="static"] .booster-arena { min-height: auto !important; display: flex; flex-wrap: wrap; gap: 16px; }
+  :root[data-stage="static"] .deal-card, :root[data-stage="static"] .poke-card { position: static !important; transform: none !important; }
+  :root[data-stage="static"] .scroll-hint { display: none !important; }
 
-  .aureus-main { padding: 0 16px 32px; flex: 1; }
-  .app-pane { display: none; }
-  #app-t1:checked ~ .view-demo .pane-t1,
-  #app-t2:checked ~ .view-demo .pane-t2,
-  #app-t3:checked ~ .view-demo .pane-t3,
-  #app-t4:checked ~ .view-demo .pane-t4,
-  #app-t5:checked ~ .view-demo .pane-t5,
-  #app-contas:checked ~ .view-demo .pane-contas,
-  #app-categorias:checked ~ .view-demo .pane-categorias { display: block; }
-
-  .consolidacao-toolbar { display: flex; align-items: center; justify-content: space-between; margin-bottom: 16px; }
-  .ct-left { display: flex; align-items: center; gap: 12px; }
-  .ct-title { width: 221px; font-size: 24px; font-weight: 700; color: var(--text-heading); }
-  .month-ctrl {
-    display: inline-flex; align-items: center; gap: 4px; background: #fff;
-    border: 1px solid var(--border-subtle); border-radius: 8px; padding: 4px;
-  }
-  .month-ctrl button { width: 28px; height: 28px; border: 0; background: transparent; cursor: pointer; font-weight: 700; }
-  .month-ctrl span { padding: 0 10px; font-size: 14px; font-weight: 600; }
-
-  .consolidacao-card { background: #fff; border: 1px solid var(--border-subtle); border-radius: 12px; overflow: hidden; }
-  .consolidacao-scroll { overflow-x: auto; }
-  .aureus-grid { width: max-content; border-collapse: separate; border-spacing: 0; font-size: 13px; }
-  .aureus-grid th, .aureus-grid td { padding: 6px 14px; border-bottom: 1px solid var(--border-light); border-right: 1px solid var(--border-light); white-space: nowrap; }
-  .aureus-grid .sticky-col {
-    position: sticky; left: 0; z-index: 10; width: 220px; min-width: 220px; max-width: 220px;
-    background: #fff; text-align: left; font-weight: 500; border-right: 1px solid var(--border-subtle);
-  }
-  .aureus-grid thead .year-row th { background: #f1f5f9; color: #334155; font-size: 11px; font-weight: 700; text-transform: uppercase; text-align: left; }
-  .aureus-grid thead .month-row th { background: #fff; color: var(--text-heading); font-size: 11px; font-weight: 700; text-transform: uppercase; border-bottom: 2px solid var(--border-subtle); text-align: center; min-width: 110px; }
-  .aureus-grid thead .sticky-col { background: #f1f5f9; text-align: center; z-index: 20; }
-  .blk-green th, .blk-green td { background: var(--positive-bg) !important; color: var(--positive-text) !important; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-  .blk-red th, .blk-red td { background: var(--negative-bg) !important; color: var(--negative-text) !important; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-  .blk-amber th, .blk-amber td { background: var(--amber-bg) !important; color: var(--amber-text) !important; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-  .blk-teal th, .blk-teal td { background: var(--teal-bg) !important; color: var(--teal-text) !important; font-size: 11px; font-weight: 700; text-transform: uppercase; }
-  .sep-row th, .sep-row td { height: 12px; padding: 0 !important; background: var(--surface-sep) !important; }
-
-  /* CRUD Page Header & Table idênticos a DespesasVariaveisPage.tsx */
-  .page-bar { display: flex; justify-content: space-between; align-items: center; margin: 8px 0 16px; }
-  .title-accent-red { padding-left: 8px; border-left: 4px solid var(--accent-red); font-size: 24px; font-weight: 700; color: #1f2937; }
-  .title-accent-green { padding-left: 8px; border-left: 4px solid var(--primary); font-size: 24px; font-weight: 700; color: #1f2937; }
-  .title-accent-blue { padding-left: 8px; border-left: 4px solid var(--accent-blue); font-size: 24px; font-weight: 700; color: #1f2937; }
-  .pab { height: 32px; padding: 0 16px; border-radius: 6px; font-size: 12px; font-weight: 600; color: #fff; display: inline-flex; align-items: center; cursor: pointer; border: 0; }
-
-  .real-table-box { background: #fff; border-radius: 16px; box-shadow: 0 1px 3px rgba(0,0,0,0.1); overflow-x: auto; }
-  .real-table { width: 100%; min-width: 1180px; border-collapse: separate; border-spacing: 0; font-size: 14px; }
-  .real-table th {
-    height: 44px; background: #f9fafb; color: #374151; font-size: 12px; font-weight: 600;
-    text-transform: uppercase; padding: 4px 12px; text-align: center;
-    border-bottom: 1px solid #e5e7eb; border-left: 1px solid #e5e7eb;
-  }
-  .real-table th:first-child, .real-table td:first-child { border-left: 0; text-align: left; }
-  .real-table td { padding: 8px 12px; text-align: center; border-bottom: 1px solid #e5e7eb; border-left: 1px solid #e5e7eb; }
-  .sticky-action { position: sticky; right: 0; background: #fff; width: 44px; box-shadow: -4px 0 8px rgba(0,0,0,0.05); }
-
-  /* Modal */
-  .modal-backdrop { display: none; position: fixed; inset: 0; z-index: 200; background: rgba(0,0,0,0.4); align-items: center; justify-content: center; padding: 24px; }
-  #modal-despesa:checked ~ .modal-backdrop { display: flex; }
-  .aureus-modal { width: 100%; max-width: 520px; background: #fff; border-radius: 8px; box-shadow: 0 24px 48px rgba(0,0,0,0.22); overflow: hidden; }
-  .modal-head { padding: 16px 20px; border-bottom: 1px solid var(--border-subtle); display: flex; justify-content: space-between; align-items: center; }
-  .modal-body { padding: 20px; display: flex; flex-direction: column; gap: 12px; }
-  .form-row-2 { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-  .f-group label { display: block; font-size: 12px; font-weight: 600; margin-bottom: 4px; }
-  .f-input { width: 100%; height: 38px; padding: 6px 10px; border-radius: 6px; border: 1px solid var(--border-control); }
-  .modal-foot { padding: 14px 20px; background: var(--surface-base); border-top: 1px solid var(--border-subtle); display: flex; justify-content: flex-end; gap: 10px; }
-
-  @media (prefers-reduced-motion: reduce) {
+  @media (prefers-reduced-motion: reduce), (max-height: 639.98px) {
+    html { scroll-behavior: auto; }
     *, *::before, *::after { animation: none !important; transition: none !important; }
     .scroll-track { height: auto !important; }
-    .sticky-stage { position: static !important; height: auto !important; padding: 56px 32px !important; }
+    .sticky-stage { position: static !important; height: auto !important; max-height: none !important; padding: 48px 36px !important; perspective: none !important; }
     .hero-3d-rig { transform: none !important; }
+    .float-card-sobra, .float-card-alivio { position: static !important; transform: none !important; margin-bottom: 12px; display: inline-block; }
+    .deal-arena, .booster-arena { min-height: auto !important; display: flex; flex-wrap: wrap; gap: 16px; }
+    .deal-card, .poke-card { position: static !important; transform: none !important; }
+    .scroll-hint { display: none !important; }
   }
 </style>
 </head>
 <body>
 
-<input class="state-toggle" type="radio" name="landing-surface" id="surf-pitch" checked />
-<input class="state-toggle" type="radio" name="landing-surface" id="surf-demo" />
-<input class="state-toggle" type="radio" name="landing-surface" id="surf-eng" />
-
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-t1" checked />
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-t2" />
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-t3" />
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-t4" />
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-t5" />
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-contas" />
-<input class="state-toggle" type="radio" name="aureus-tab" id="app-categorias" />
-
-<input class="state-toggle" type="checkbox" id="avatar-menu" />
-<input class="state-toggle" type="checkbox" id="modal-despesa" />
-
-<!-- ── NAVIGATION BAR DA LANDING COM 3 ABAS CLARAMENTE SEPARADAS ── -->
 <header class="landing-topbar">
-  <label for="surf-pitch" class="brand">Aureus<span class="brand-dot" aria-hidden="true"></span></label>
-
-  <nav class="surface-switcher" aria-label="Navegação principal da landing page">
-    <label for="surf-pitch" class="surface-tab">Visão Geral</label>
-    <label for="surf-demo" class="surface-tab">
-      Testar o Aureus
-      <span class="tab-badge">Sem login</span>
-    </label>
-    <label for="surf-eng" class="surface-tab">Engenharia</label>
-  </nav>
-
-  <div class="topbar-right">
-    <a class="btn btn-primary" href="https://aureus.guilhermepagio.dev" target="_blank" rel="noopener noreferrer">Acessar o Aureus</a>
+  <a href="#visao-geral" class="brand">Aureus<span class="brand-dot" aria-hidden="true"></span></a>
+  <div class="topbar-actions">
+    <a class="btn btn-outline" href="https://aureus.guilhermepagio.dev/demonstracao" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+    <a class="btn btn-primary" href="https://aureus.guilhermepagio.dev" target="_blank" rel="noopener noreferrer">Acessar o Aureus<span class="sr-only"> (abre em nova aba)</span></a>
   </div>
 </header>
 
-<!-- ══════════════════════════════════════════════════════════════════════════
-     ABA 1: VISÃO GERAL (100% COMERCIAL — ZERO JARGÃO TÉCNICO)
-     ══════════════════════════════════════════════════════════════════════════ -->
-<main class="view-pitch">
+<nav class="section-index" aria-label="Índice da página">
+  <a class="idx-link" href="#visao-geral" aria-current="location" aria-label="Visão Geral">
+    <span class="idx-label"><span class="idx-label-pill">Visão Geral</span></span>
+    <span class="idx-dot" aria-hidden="true"></span>
+  </a>
+  <a class="idx-link" href="#parcelamento" aria-label="Parcelamento">
+    <span class="idx-label"><span class="idx-label-pill">Parcelamento</span></span>
+    <span class="idx-dot" aria-hidden="true"></span>
+  </a>
+  <a class="idx-link" href="#categorias" aria-label="Categorias">
+    <span class="idx-label"><span class="idx-label-pill">Categorias</span></span>
+    <span class="idx-dot" aria-hidden="true"></span>
+  </a>
+  <a class="idx-link" href="#engenharia" aria-label="Engenharia">
+    <span class="idx-label"><span class="idx-label-pill">Engenharia</span></span>
+    <span class="idx-dot" aria-hidden="true"></span>
+  </a>
+</nav>
 
-  <!-- CENA 1: VOO 3D DO HORIZONTE DE 24 MESES -->
-  <div class="scroll-track track-hero">
-    <section class="sticky-stage">
-      <span class="kicker-pill">Clareza para decidir hoje</span>
-      <h1 class="display-xl">Seus próximos 24 meses, visíveis antes da próxima compra.</h1>
-      <p class="lead-comercial">Pare de descobrir no susto se a fatura vai caber. Veja hoje quanto vai sobrar no seu bolso mês a mês pelos próximos dois anos.</p>
-      <div class="cta-row">
-        <label for="surf-demo" class="btn btn-primary btn-lg">Experimentar agora sem cadastro</label>
-        <a href="https://aureus.guilhermepagio.dev" class="btn btn-outline btn-lg" target="_blank" rel="noopener noreferrer">Entrar com Google</a>
-      </div>
-
-      <div class="hero-3d-rig">
-        <div class="float-card-sobra">
-          <span>Sobra Acumulada em 12 meses</span>
-          <strong class="num">+R$ 21.620,00</strong>
+<main>
+  <!-- SEÇÃO 1: VISÃO GERAL (100% COMERCIAL — ZERO JARGÃO TÉCNICO) -->
+  <section id="visao-geral" class="landing-section" aria-labelledby="heading-visao-geral">
+    <div class="scroll-track track-hero">
+      <div class="sticky-stage">
+        <span class="kicker-pill">Clareza para decidir hoje</span>
+        <h1 id="heading-visao-geral" class="display-xl" tabindex="-1">Seus próximos 24 meses, visíveis antes da próxima compra.</h1>
+        <p class="lead-comercial">Pare de descobrir no susto se a fatura vai caber. Veja hoje quanto vai sobrar no seu bolso mês a mês pelos próximos dois anos.</p>
+        <div class="cta-row">
+          <a href="https://aureus.guilhermepagio.dev/demonstracao" class="btn btn-primary btn-lg" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+          <a href="https://aureus.guilhermepagio.dev" class="btn btn-outline btn-lg" target="_blank" rel="noopener noreferrer">Entrar com Google<span class="sr-only"> (abre em nova aba)</span></a>
         </div>
-        <div class="float-card-alivio">Fôlego volta para +R$ 2.130/mês assim que a viagem termina</div>
 
-        <div class="hero-board">
-          <table class="board-table">
-            <thead>
-              <tr><th>Visão de Futuro</th><th>Dez 26</th><th>Jan 27</th><th>Mar 27</th><th>Abr 27</th><th>Jun 27</th><th>Nov 27</th></tr>
-            </thead>
-            <tbody>
-              <tr><td>Entradas do Mês</td><td>6.500,00</td><td>6.500,00</td><td>6.500,00</td><td>6.500,00</td><td>6.500,00</td><td>6.500,00</td></tr>
-              <tr><td>Fatura Cartão Banco XPTO</td><td>750,00</td><td>1.070,00</td><td>890,00</td><td>440,00</td><td>120,00</td><td>120,00</td></tr>
-              <tr><td>Sobra Livre do Mês</td><td class="pos">+1.500,00</td><td class="pos">+1.180,00</td><td class="pos">+1.360,00</td><td class="pos">+1.810,00</td><td class="pos">+2.130,00</td><td class="pos">+2.130,00</td></tr>
-            </tbody>
-          </table>
+        <div class="hero-3d-rig">
+          <div class="float-card-sobra">
+            <span>Sobra Acumulada em 12 meses</span>
+            <strong class="num">+R$ 21.620,00</strong>
+          </div>
+          <div class="float-card-alivio">Fôlego volta para +R$ 2.130/mês assim que a viagem termina</div>
+          <div class="hero-board">
+            <table class="board-table">
+              <caption class="sr-only">Exemplo ilustrativo de projeção mensal do Aureus ao longo de 12 meses</caption>
+              <thead>
+                <tr>
+                  <th scope="col">Visão de Futuro</th>
+                  <th scope="col">Dez 26</th>
+                  <th scope="col">Jan 27</th>
+                  <th scope="col" class="col-extra">Mar 27</th>
+                  <th scope="col">Abr 27</th>
+                  <th scope="col">Jun 27</th>
+                  <th scope="col" class="col-extra">Nov 27</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr><th scope="row">Entradas do Mês</th><td>6.500,00</td><td>6.500,00</td><td class="col-extra">6.500,00</td><td>6.500,00</td><td>6.500,00</td><td class="col-extra">6.500,00</td></tr>
+                <tr><th scope="row">Fatura Cartão Banco XPTO</th><td>750,00</td><td>1.070,00</td><td class="col-extra">890,00</td><td>440,00</td><td>120,00</td><td class="col-extra">120,00</td></tr>
+                <tr><th scope="row">Sobra Livre do Mês</th><td class="pos">+1.500,00</td><td class="pos">+1.180,00</td><td class="pos col-extra">+1.360,00</td><td class="pos">+1.810,00</td><td class="pos">+2.130,00</td><td class="pos col-extra">+2.130,00</td></tr>
+              </tbody>
+            </table>
+          </div>
         </div>
+        <div class="scroll-hint" aria-hidden="true">Role a página para ver os cartões ganharem vida em 3D &darr;</div>
       </div>
-      <div class="scroll-hint">Role a página para ver os cartões ganharem vida em 3D &darr;</div>
-    </section>
-  </div>
-
-  <!-- CENA 2: CARTAS DE PARCELAS SENDO DISTRIBUÍDAS PELOS MESES EM 3D -->
-  <div class="scroll-track track-parcelas">
-    <section class="sticky-stage">
-      <span class="kicker-pill">Parcelamento sem surpresa</span>
-      <h2 class="display-lg">Parcelou em 5 vezes? Veja cada parcela pousar no mês certo.</h2>
-      <p class="lead-comercial">Você lança a compra uma única vez e acompanha exatamente quando a conta aperta e em qual mês seu dinheiro fica livre de novo.</p>
-
-      <div class="deal-arena" aria-label="Baralho de parcelas abrindo pelos meses">
-        <article class="deal-card dc-1">
-          <span class="dc-month">Jan 2027</span>
-          <div><span class="dc-pill">Parcela 1 de 5</span><div style="font-size:18px; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:12px;">Viagem de Férias</div></div>
-          <div style="font-size:12px;">Sobra: <strong class="pos">+R$ 1.180</strong></div>
-        </article>
-        <article class="deal-card dc-2">
-          <span class="dc-month">Fev 2027</span>
-          <div><span class="dc-pill">Parcela 2 de 5</span><div style="font-size:18px; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:12px;">Viagem de Férias</div></div>
-          <div style="font-size:12px;">Sobra: <strong class="pos">+R$ 1.180</strong></div>
-        </article>
-        <article class="deal-card dc-3">
-          <span class="dc-month">Mar 2027</span>
-          <div><span class="dc-pill">Parcela 3 de 5</span><div style="font-size:18px; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:12px;">Viagem de Férias</div></div>
-          <div style="font-size:12px;">Sobra: <strong class="pos">+R$ 1.360</strong></div>
-        </article>
-        <article class="deal-card dc-4">
-          <span class="dc-month">Abr 2027</span>
-          <div><span class="dc-pill">Parcela 4 de 5</span><div style="font-size:18px; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:12px;">Viagem de Férias</div></div>
-          <div style="font-size:12px;">Sobra: <strong class="pos">+R$ 1.810</strong></div>
-        </article>
-        <article class="deal-card dc-5">
-          <span class="dc-month">Mai 2027</span>
-          <div><span class="dc-pill">Última · 5 de 5</span><div style="font-size:18px; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:12px;">Viagem de Férias</div></div>
-          <div style="font-size:12px;">Sobra: <strong class="pos">+R$ 1.810</strong></div>
-        </article>
-        <article class="deal-card dc-free dc-6">
-          <span class="dc-month" style="color:var(--positive-text);">Jun 2027+</span>
-          <div><span class="dc-pill">100% Quitado</span><div style="font-size:20px; font-weight:700; color:var(--positive-text); margin-top:8px;">+R$ 2.130</div><div style="font-size:12px; color:var(--positive-text);">Sobra mensal livre</div></div>
-          <div style="font-size:12px; font-weight:700; color:var(--positive-text);">Fôlego recuperado</div>
-        </article>
-      </div>
-    </section>
-  </div>
-
-  <!-- CENA 3: PACOTE DE CARTAS POKÉMON (CATEGORIAS LIVRES EMPILHADAS QUE ABREM EM LEQUE 3D!) -->
-  <div class="scroll-track track-booster">
-    <section class="sticky-stage">
-      <span class="kicker-pill">Categorias com a sua cara</span>
-      <h2 class="display-lg">Monte seu próprio baralho de categorias.</h2>
-      <p class="lead-comercial">Comece com sugestões práticas ou crie quantas categorias quiser — o Aureus calcula na hora o peso de cada uma no seu mês.</p>
-
-      <div class="booster-arena" aria-label="Pacote de cartas de categorias abrindo em leque 3D">
-        <!-- Carta 1 -->
-        <article class="poke-card pk-1">
-          <div class="poke-card-top">
-            <span class="poke-tag" style="background:var(--amber-bg); color:var(--amber-text);">Sugestão</span>
-            <strong class="num" style="font-size:12px; color:var(--text-muted);">71,4%</strong>
-          </div>
-          <div class="poke-art" style="background:var(--amber-bg); color:var(--amber-text);">R$ 3.800</div>
-          <div>
-            <h3>Essencial</h3>
-            <p>Moradia, mercado, contas básicas e tudo o que mantém sua rotina de pé.</p>
-          </div>
-        </article>
-
-        <!-- Carta 2 -->
-        <article class="poke-card pk-2">
-          <div class="poke-card-top">
-            <span class="poke-tag" style="background:var(--teal-bg); color:var(--teal-text);">Sugestão</span>
-            <strong class="num" style="font-size:12px; color:var(--text-muted);">16,9%</strong>
-          </div>
-          <div class="poke-art" style="background:var(--teal-bg); color:var(--teal-text);">R$ 900</div>
-          <div>
-            <h3>Investimentos</h3>
-            <p>Seus aportes mensais tratados como prioridade visível todos os meses.</p>
-          </div>
-        </article>
-
-        <!-- Carta 3 (Carta Rara Central: Liberdade total para criar categorias!) -->
-        <article class="poke-card poke-custom pk-3">
-          <div class="poke-card-top">
-            <span class="poke-tag" style="background:var(--primary); color:#fff;">100% Livre</span>
-            <strong style="font-size:12px; color:var(--primary);">Você escolhe</strong>
-          </div>
-          <div class="poke-art" style="background:rgba(255,255,255,0.72); color:var(--primary); border:1px dashed var(--primary);">+ Criar</div>
-          <div>
-            <h3>Suas Categorias</h3>
-            <p>Viagens, Reforma, Estudos, Pet ou Saúde — cadastre e organize como preferir.</p>
-          </div>
-        </article>
-
-        <!-- Carta 4 -->
-        <article class="poke-card pk-4">
-          <div class="poke-card-top">
-            <span class="poke-tag" style="background:#dbeafe; color:#1e40af;">Sugestão</span>
-            <strong class="num" style="font-size:12px; color:var(--text-muted);">8,3%</strong>
-          </div>
-          <div class="poke-art" style="background:#dbeafe; color:#1e40af;">R$ 440</div>
-          <div>
-            <h3>Lazer</h3>
-            <p>Passeios, streaming e descanso planejados com tranquilidade e sem culpa.</p>
-          </div>
-        </article>
-
-        <!-- Carta 5 -->
-        <article class="poke-card pk-5">
-          <div class="poke-card-top">
-            <span class="poke-tag" style="background:var(--negative-bg); color:var(--negative-text);">Sugestão</span>
-            <strong class="num" style="font-size:12px; color:var(--text-muted);">3,4%</strong>
-          </div>
-          <div class="poke-art" style="background:var(--negative-bg); color:var(--negative-text);">R$ 180</div>
-          <div>
-            <h3>Não Essencial</h3>
-            <p>Compras pontuais para você enxergar onde dá para ajustar quando quiser.</p>
-          </div>
-        </article>
-      </div>
-    </section>
-  </div>
-
-  <!-- FECHAMENTO COMERCIAL PURO -->
-  <div class="closing-wrap">
-    <section class="closing-stage">
-      <span class="tab-badge" style="background:var(--amber-bg); color:var(--amber-text);">Simples, direto e gratuito</span>
-      <h2>Experimente agora mesmo ou comece a planejar sua vida financeira real.</h2>
-      <p>Teste o Aureus inteiro sem criar conta aqui na página ou entre direto com sua conta Google em um clique.</p>
-      <div class="cta-row" style="margin-bottom:0;">
-        <label for="surf-demo" class="btn btn-on-dark btn-lg">Testar o Aureus sem login</label>
-        <a href="https://aureus.guilhermepagio.dev" class="btn btn-ghost-dark btn-lg" target="_blank" rel="noopener noreferrer">Acessar o Aureus</a>
-      </div>
-    </section>
-  </div>
-
-  <footer class="minimal-footer">
-    <span>Aureus · Criado por Guilherme Pagio · aureus.guilhermepagio.com.br</span>
-    <div class="footer-links">
-      <a href="https://aureus.guilhermepagio.dev" target="_blank" rel="noopener noreferrer">Aplicação</a>
-      <label for="surf-eng" style="cursor:pointer;">Engenharia &amp; Código</label>
-      <a href="https://github.com/guilhermepagio/projeto-aureus" target="_blank" rel="noopener noreferrer">GitHub</a>
-      <a href="https://www.linkedin.com/in/guilhermepagio/" target="_blank" rel="noopener noreferrer">LinkedIn</a>
     </div>
-  </footer>
+  </section>
+
+  <!-- SEÇÃO 2: PARCELAMENTO (100% COMERCIAL) -->
+  <section id="parcelamento" class="landing-section" aria-labelledby="heading-parcelamento">
+    <div class="scroll-track track-parcelas">
+      <div class="sticky-stage">
+        <span class="kicker-pill">Parcelamento sem surpresa</span>
+        <h2 id="heading-parcelamento" class="display-lg" tabindex="-1">Parcelou em 5 vezes? Veja cada parcela pousar no mês certo.</h2>
+        <p class="lead-comercial">Você lança a compra uma única vez e acompanha exatamente quando a conta aperta e em qual mês seu dinheiro fica livre de novo.</p>
+
+        <div class="deal-arena" role="group" aria-label="Baralho de parcelas abrindo pelos meses">
+          <article class="deal-card dc-1">
+            <h3>Jan 2027</h3>
+            <div><span class="dc-pill">Parcela 1 de 5</span><div style="font-size:1.125rem; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:0.75rem;">Viagem de Férias</div></div>
+            <div style="font-size:0.75rem;">Sobra: <strong class="pos">+R$ 1.180</strong></div>
+          </article>
+          <article class="deal-card dc-2">
+            <h3>Fev 2027</h3>
+            <div><span class="dc-pill">Parcela 2 de 5</span><div style="font-size:1.125rem; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:0.75rem;">Viagem de Férias</div></div>
+            <div style="font-size:0.75rem;">Sobra: <strong class="pos">+R$ 1.180</strong></div>
+          </article>
+          <article class="deal-card dc-3">
+            <h3>Mar 2027</h3>
+            <div><span class="dc-pill">Parcela 3 de 5</span><div style="font-size:1.125rem; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:0.75rem;">Viagem de Férias</div></div>
+            <div style="font-size:0.75rem;">Sobra: <strong class="pos">+R$ 1.360</strong></div>
+          </article>
+          <article class="deal-card dc-4">
+            <h3>Abr 2027</h3>
+            <div><span class="dc-pill">Parcela 4 de 5</span><div style="font-size:1.125rem; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:0.75rem;">Viagem de Férias</div></div>
+            <div style="font-size:0.75rem;">Sobra: <strong class="pos">+R$ 1.810</strong></div>
+          </article>
+          <article class="deal-card dc-5">
+            <h3>Mai 2027</h3>
+            <div><span class="dc-pill">Última · 5 de 5</span><div style="font-size:1.125rem; font-weight:700; margin-top:8px;">R$ 320,00</div><div class="muted" style="font-size:0.75rem;">Viagem de Férias</div></div>
+            <div style="font-size:0.75rem;">Sobra: <strong class="pos">+R$ 1.810</strong></div>
+          </article>
+          <article class="deal-card dc-free dc-6">
+            <h3 style="color:var(--positive-text);">Jun 2027+</h3>
+            <div><span class="dc-pill">100% Quitado</span><div style="font-size:1.25rem; font-weight:700; color:var(--positive-text); margin-top:8px;">+R$ 2.130</div><div style="font-size:0.75rem; color:var(--positive-text);">Sobra mensal livre</div></div>
+            <div style="font-size:0.75rem; font-weight:700; color:var(--positive-text);">Fôlego recuperado</div>
+          </article>
+        </div>
+        <div class="scroll-hint" aria-hidden="true">Role para abrir todas as parcelas nos meses &darr;</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SEÇÃO 3: CATEGORIAS LIVRES (100% COMERCIAL) -->
+  <section id="categorias" class="landing-section" aria-labelledby="heading-categorias">
+    <div class="scroll-track track-booster">
+      <div class="sticky-stage">
+        <span class="kicker-pill">Categorias com a sua cara</span>
+        <h2 id="heading-categorias" class="display-lg" tabindex="-1">Monte seu próprio baralho de categorias.</h2>
+        <p class="lead-comercial">Comece com sugestões práticas ou crie quantas categorias quiser — o Aureus calcula na hora o peso de cada uma no seu mês.</p>
+
+        <div class="booster-arena" role="group" aria-label="Pacote de cartas de categorias abrindo em leque 3D">
+          <article class="poke-card pk-1">
+            <div class="poke-card-top">
+              <span class="poke-tag" style="background:var(--amber-bg); color:var(--amber-text);">Sugestão</span>
+              <strong class="num muted" style="font-size:0.75rem;">71,4%</strong>
+            </div>
+            <div class="poke-art" style="background:var(--amber-bg); color:var(--amber-text);">R$ 3.800</div>
+            <div><h3>Essencial</h3><p>Moradia, mercado, contas básicas e tudo o que mantém sua rotina de pé.</p></div>
+          </article>
+
+          <article class="poke-card pk-2">
+            <div class="poke-card-top">
+              <span class="poke-tag" style="background:var(--teal-bg); color:var(--teal-text);">Sugestão</span>
+              <strong class="num muted" style="font-size:0.75rem;">16,9%</strong>
+            </div>
+            <div class="poke-art" style="background:var(--teal-bg); color:var(--teal-text);">R$ 900</div>
+            <div><h3>Investimentos</h3><p>Seus aportes mensais tratados como prioridade visível todos os meses.</p></div>
+          </article>
+
+          <article class="poke-card poke-custom pk-3">
+            <div class="poke-card-top">
+              <span class="poke-tag" style="background:var(--primary); color:#ffffff;">100% Livre</span>
+              <strong style="font-size:0.75rem; color:var(--primary);">Você escolhe</strong>
+            </div>
+            <div class="poke-art" style="background:rgba(255,255,255,0.72); color:var(--primary); border:1px dashed var(--primary);">+ Criar</div>
+            <div><h3>Suas Categorias</h3><p>Viagens, Reforma, Estudos, Pet ou Saúde — cadastre e organize como preferir.</p></div>
+          </article>
+
+          <article class="poke-card pk-4">
+            <div class="poke-card-top">
+              <span class="poke-tag" style="background:var(--accent-blue-bg); color:var(--accent-blue-text);">Sugestão</span>
+              <strong class="num muted" style="font-size:0.75rem;">8,3%</strong>
+            </div>
+            <div class="poke-art" style="background:var(--accent-blue-bg); color:var(--accent-blue-text);">R$ 440</div>
+            <div><h3>Lazer</h3><p>Passeios, streaming e descanso planejados com tranquilidade e sem culpa.</p></div>
+          </article>
+
+          <article class="poke-card pk-5">
+            <div class="poke-card-top">
+              <span class="poke-tag" style="background:var(--negative-bg); color:var(--negative-text);">Sugestão</span>
+              <strong class="num muted" style="font-size:0.75rem;">3,4%</strong>
+            </div>
+            <div class="poke-art" style="background:var(--negative-bg); color:var(--negative-text);">R$ 180</div>
+            <div><h3>Não Essencial</h3><p>Compras pontuais para você enxergar onde dá para ajustar quando quiser.</p></div>
+          </article>
+        </div>
+        <div class="scroll-hint" aria-hidden="true">Role para abrir o pacote de categorias &darr;</div>
+      </div>
+    </div>
+  </section>
+
+  <!-- FECHAMENTO COMERCIAL (ANTES DE #engenharia, SEM ENTRADA NO ÍNDICE) -->
+  <div class="closing-wrap">
+    <div class="closing-stage">
+      <span class="closing-badge">Simples, direto e gratuito</span>
+      <h2>Experimente sem cadastro ou comece a planejar sua vida financeira real.</h2>
+      <p>Teste o Aureus interativo em modo demonstração sem criar conta ou entre direto com sua conta Google.</p>
+      <div class="cta-row" style="margin-bottom:0;">
+        <a href="https://aureus.guilhermepagio.dev/demonstracao" class="btn btn-on-dark btn-lg" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+        <a href="https://aureus.guilhermepagio.dev" class="btn btn-ghost-dark btn-lg" target="_blank" rel="noopener noreferrer">Acessar o Aureus<span class="sr-only"> (abre em nova aba)</span></a>
+      </div>
+    </div>
+  </div>
+
+  <!-- SEÇÃO 4: ENGENHARIA (ÚNICO BLOCO TÉCNICO, UNIFICADO NA BASE DA PÁGINA) -->
+  <section id="engenharia" class="landing-section" aria-labelledby="heading-engenharia">
+    <div class="eng-wrap">
+      <div class="eng-hero">
+        <span class="kicker-pill">Bastidores Técnicos &amp; Portfólio</span>
+        <h2 id="heading-engenharia" tabindex="-1">Engenharia rigorosa mantida por um desenvolvedor solo em modelo AI-First.</h2>
+        <p>Decisões de arquitetura, contratos de UX, testes automatizados e documentação humana são abertos e auditáveis no repositório oficial.</p>
+      </div>
+
+      <div class="eng-grid">
+        <article class="eng-card">
+          <span class="eng-tag">Backend &amp; Dados</span>
+          <h3>Monólito Modular Java 21 + Spring Boot</h3>
+          <ul>
+            <li><strong>Isolamento Multi-Tenant Zero Trust:</strong> coluna <code>usuario_id</code> com <code>@TenantId</code> do Hibernate e validação estrita entre usuários.</li>
+            <li><strong>Schema sob Flyway:</strong> PostgreSQL com <code>ddl-auto=validate</code> e precisão exata em valores monetários.</li>
+            <li><strong>Idempotência e Auditoria sem PII:</strong> proteção por <code>Idempotency-Key</code> nos cadastros e logs estruturados pós-commit com <code>MDC</code>.</li>
+          </ul>
+        </article>
+
+        <article class="eng-card">
+          <span class="eng-tag">Segurança &amp; Frontend</span>
+          <h3>OAuth 2.0 HttpOnly + React 19 &amp; Tailwind v4</h3>
+          <ul>
+            <li><strong>Sem senha local:</strong> login delegado ao Google OIDC com JWT em cookie <code>HttpOnly</code> (<code>SameSite=Lax</code>) e proteção CSRF double-submit.</li>
+            <li><strong>Interface Responsiva &amp; Acessível:</strong> matriz de 24 meses em <code>&ge; 768px</code>, visão de 1 mês por botões em <code>&lt; 768px</code> (zero scroll horizontal) e meta WCAG 2.2 AA.</li>
+            <li><strong>Desacoplamento Limpo:</strong> vitrine estática independente (<code>aureus-landing-page/</code>) conectada ao app e ao modo demonstração <code>/demonstracao/*</code> em <code>aureus-frontend-web/</code>.</li>
+          </ul>
+        </article>
+
+        <article class="eng-card">
+          <span class="eng-tag">Qualidade Contínua</span>
+          <h3>Pirâmide de Testes em 4 Camadas + CI Gates</h3>
+          <ul>
+            <li><strong>1. Unitários JVM (JUnit 5 / Mockito):</strong> matemática de parcelamento, arredondamento e sobra retroativa.</li>
+            <li><strong>2. Integração Real (Testcontainers Postgres):</strong> contratos REST, migrações Flyway, chaves estrangeiras e isolamento multi-tenant.</li>
+            <li><strong>3. Componentes UI (Vitest + Testing Library):</strong> reatividade, cálculos e acessibilidade no app e na landing.</li>
+            <li><strong>4. E2E em Navegador Real (Playwright + Mock OIDC):</strong> fluxos desktop e mobile validados em Pull Requests no GitHub Actions.</li>
+          </ul>
+        </article>
+
+        <article class="eng-card">
+          <span class="eng-tag">Spec-Driven Development</span>
+          <h3>Processo AI-First com BMad Method</h3>
+          <ul>
+            <li><strong>Especificação antes do código:</strong> Brief, PRD, Architecture Spine, UX Design/Experience e Specs guiam cada entrega em <code>_bmad-output/</code>.</li>
+            <li><strong>Documentação humana de racional:</strong> trade-offs explicados de forma direta em <code>aureus-docs/</code>, acompanhando versionamento independente por pacote.</li>
+          </ul>
+        </article>
+      </div>
+
+      <div style="display:flex; gap:14px; flex-wrap:wrap;">
+        <a class="btn btn-primary btn-lg" href="https://github.com/guilhermepagio/projeto-aureus" target="_blank" rel="noopener noreferrer">Explorar repositório no GitHub<span class="sr-only"> (abre em nova aba)</span></a>
+        <a class="btn btn-outline btn-lg" href="https://www.linkedin.com/in/guilhermepagio/" target="_blank" rel="noopener noreferrer">Conectar no LinkedIn<span class="sr-only"> (abre em nova aba)</span></a>
+      </div>
+    </div>
+  </section>
 </main>
 
-<!-- ══════════════════════════════════════════════════════════════════════════
-     ABA 3: ENGENHARIA (100% SEPARADA NA NAVIGATION BAR DO TOPO!)
-     ══════════════════════════════════════════════════════════════════════════ -->
-<section class="view-eng" aria-label="Bastidores de Engenharia e Processo AI-First">
-  <div class="eng-wrap">
-    <div class="eng-hero">
-      <span class="kicker-pill">Bastidores Técnicos &amp; Portfólio</span>
-      <h1>Engenharia rigorosa mantida por um desenvolvedor solo em modelo AI-First.</h1>
-      <p>Toda a documentação de decisões, contratos de arquitetura, UX spines e suítes automatizadas são abertas e auditáveis no repositório oficial.</p>
-    </div>
-
-    <div class="eng-grid">
-      <article class="eng-card">
-        <span class="tab-badge">Backend &amp; Dados</span>
-        <h2>Monólito Modular Java 21 + Spring Boot</h2>
-        <ul>
-          <li><strong>Isolamento Multi-Tenant Zero Trust:</strong> coluna <code>usuario_id</code> com <code>@TenantId</code> do Hibernate e retorno estrito <code>404</code> entre inquilinos.</li>
-          <li><strong>Schema controlado pelo Flyway:</strong> PostgreSQL com <code>ddl-auto=validate</code> e tipos numéricos exatos para valores monetários.</li>
-          <li><strong>Idempotência e Auditoria sem PII:</strong> escrita protegida por <code>Idempotency-Key</code> (SHA-256) e logs estruturados pós-commit com <code>MDC</code> sem expor valores financeiros.</li>
-        </ul>
-      </article>
-
-      <article class="eng-card">
-        <span class="tab-badge">Autenticação &amp; Frontend</span>
-        <h2>OAuth 2.0 HttpOnly + React 19 &amp; Tailwind v4</h2>
-        <ul>
-          <li><strong>Sem senha local:</strong> login delegado ao Google OIDC com JWT exclusivo em cookie <code>HttpOnly</code> (<code>SameSite=Lax</code>) e proteção CSRF double-submit.</li>
-          <li><strong>Interface Responsiva &amp; Acessível:</strong> matriz de 24 meses em <code>&ge; 768px</code>, visão de 1 mês via botões em <code>&lt; 768px</code> (zero scroll horizontal) e meta WCAG 2.2 AA.</li>
-          <li><strong>Reuso Real na Demo:</strong> a aba <em>Testar o Aureus</em> reutiliza diretamente os componentes do produto sobre estado em memória local.</li>
-        </ul>
-      </article>
-
-      <article class="eng-card">
-        <span class="tab-badge">Qualidade Contínua</span>
-        <h2>Pirâmide de Testes em 4 Camadas + CI Gates</h2>
-        <ul>
-          <li><strong>1. Unitários JVM (JUnit 5 / Mockito):</strong> matemática de parcelamento, arredondamento e sobra retroativa em milissegundos.</li>
-          <li><strong>2. Integração Real (Testcontainers Postgres):</strong> contratos REST, migrações Flyway, FKs e isolamento entre usuários.</li>
-          <li><strong>3. Componentes UI (Vitest + Testing Library):</strong> reatividade, cálculos instantâneos e acessibilidade em DOM virtual.</li>
-          <li><strong>4. E2E em Navegador Real (Playwright + Mock OIDC):</strong> fluxos desktop e mobile validados em Pull Requests no GitHub Actions.</li>
-        </ul>
-      </article>
-
-      <article class="eng-card">
-        <span class="tab-badge">Spec-Driven Development</span>
-        <h2>Processo AI-First com BMad Method</h2>
-        <ul>
-          <li><strong>Especificação antes do código:</strong> Brief, PRD, Architecture Spine, UX Design/Experience e Specs guiam cada história em <code>_bmad-output/</code>.</li>
-          <li><strong>Por que o projeto é assim:</strong> decisões humanas documentadas em linguagem direta explicando os trade-offs de manter qualidade de produção como dev solo.</li>
-        </ul>
-      </article>
-    </div>
-
-    <div style="display:flex; gap:14px; flex-wrap:wrap;">
-      <a class="btn btn-primary btn-lg" href="https://github.com/guilhermepagio/projeto-aureus" target="_blank" rel="noopener noreferrer">Explorar repositório no GitHub</a>
-      <a class="btn btn-outline btn-lg" href="https://www.linkedin.com/in/guilhermepagio/" target="_blank" rel="noopener noreferrer">Conectar no LinkedIn</a>
-    </div>
+<footer class="minimal-footer">
+  <span>Aureus · Criado por Guilherme Pagio · aureus.guilhermepagio.com.br</span>
+  <div class="footer-links">
+    <a href="https://aureus.guilhermepagio.dev" target="_blank" rel="noopener noreferrer">Aplicação<span class="sr-only"> (abre em nova aba)</span></a>
+    <a href="https://aureus.guilhermepagio.dev/demonstracao" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+    <a href="https://github.com/guilhermepagio/projeto-aureus" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (abre em nova aba)</span></a>
+    <a href="https://www.linkedin.com/in/guilhermepagio/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (abre em nova aba)</span></a>
   </div>
-</section>
-
-<!-- ══════════════════════════════════════════════════════════════════════════
-     ABA 2: TESTAR O AUREUS (ESBOÇO FIEL; NA FASE 2 MONTA OS COMPONENTES REAIS!)
-     ══════════════════════════════════════════════════════════════════════════ -->
-<section class="view-demo" aria-label="Demonstração interativa do Aureus sem login">
-  <div class="demo-mode-bar">
-    <span>Modo demonstração sem login (esboço estático da Fase 1 — na implementação montará diretamente os componentes React reais do Aureus em memória local).</span>
-    <div style="display:flex; gap:10px;">
-      <button type="button" class="btn btn-outline" style="padding:4px 12px; font-size:12px;">Restaurar exemplo</button>
-      <a href="https://aureus.guilhermepagio.dev" class="btn btn-primary" style="padding:4px 12px; font-size:12px;">Usar com meus dados (.dev)</a>
-    </div>
-  </div>
-
-  <!-- Header idêntico a Header.tsx + Navigation.tsx -->
-  <div class="aureus-real-header">
-    <div class="brand">Aureus<span class="brand-dot"></span></div>
-
-    <nav class="pill-nav" aria-label="Navegação Principal do Aureus">
-      <label for="app-t1" class="pill-item">Consolidação</label>
-      <label for="app-t2" class="pill-item">Despesas Variáveis</label>
-      <label for="app-t3" class="pill-item">Despesas Fixas</label>
-      <label for="app-t4" class="pill-item">Receitas Fixas</label>
-      <label for="app-t5" class="pill-item">Receitas Variáveis</label>
-    </nav>
-
-    <div class="avatar-wrap">
-      <label for="avatar-menu" class="avatar-u" title="Menu do usuário">U</label>
-      <div class="avatar-dropdown" role="menu">
-        <label for="app-contas" class="dd-item">Contas</label>
-        <label for="app-categorias" class="dd-item">Categorias</label>
-        <a href="https://aureus.guilhermepagio.dev" class="dd-item" style="color:#d32f2f; border-top:1px solid rgba(0,0,0,0.06);">Entrar no App Real</a>
-      </div>
-    </div>
-  </div>
-
-  <div class="aureus-main">
-    <!-- ABA 1: CONSOLIDAÇÃO -->
-    <div class="app-pane pane-t1">
-      <div class="consolidacao-toolbar">
-        <div class="ct-left">
-          <h1 class="ct-title">Consolidação</h1>
-          <div class="month-ctrl">
-            <button type="button">&lsaquo;</button><span>Dez 2026</span><button type="button">&rsaquo;</button>
-          </div>
-          <button type="button" class="btn btn-outline" style="padding:6px 12px; font-size:13px; color:var(--accent-blue);">Mês Atual</button>
-        </div>
-      </div>
-
-      <div class="consolidacao-card">
-        <div class="consolidacao-scroll">
-          <table class="aureus-grid">
-            <thead>
-              <tr class="year-row">
-                <th rowspan="2" class="sticky-col">Exercício</th>
-                <th colspan="1">2026 (1 mês)</th>
-                <th colspan="11">2027 (exibindo Jan–Nov de 24 meses)</th>
-              </tr>
-              <tr class="month-row">
-                <th>Dez 2026</th><th>Jan 2027</th><th>Fev 2027</th><th>Mar 2027</th><th>Abr 2027</th><th>Mai 2027</th><th>Jun 2027</th><th>Jul 2027</th><th>Ago 2027</th><th>Set 2027</th><th>Out 2027</th><th>Nov 2027</th>
-              </tr>
-            </thead>
-            <tbody>
-              <tr class="blk-green"><th class="sticky-col">&#9662; Receitas por Conta</th><td colspan="12"></td></tr>
-              <tr><th class="sticky-col">Conta Corrente</th><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td><td class="num">R$ 6.500,00</td></tr>
-              <tr><th class="sticky-col">Cartão Banco XPTO</th><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td></tr>
-              <tr class="sep-row"><th class="sticky-col"></th><td colspan="12"></td></tr>
-              <tr class="blk-red"><th class="sticky-col">&#9662; Despesas por Conta</th><td colspan="12"></td></tr>
-              <tr><th class="sticky-col">Conta Corrente</th><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td><td class="num">R$ 4.250,00</td></tr>
-              <tr><th class="sticky-col">Cartão Banco XPTO</th><td class="num">R$ 750,00</td><td class="num">R$ 1.070,00</td><td class="num">R$ 1.070,00</td><td class="num">R$ 890,00</td><td class="num">R$ 440,00</td><td class="num">R$ 440,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td></tr>
-              <tr class="sep-row"><th class="sticky-col"></th><td colspan="12"></td></tr>
-              <tr class="blk-amber"><th class="sticky-col">&#9662; Categorias (R$)</th><td colspan="12"></td></tr>
-              <tr><th class="sticky-col">Essencial</th><td class="num">R$ 3.800,00</td><td class="num">R$ 3.800,00</td><td class="num">R$ 3.800,00</td><td class="num">R$ 3.800,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td><td class="num">R$ 3.350,00</td></tr>
-              <tr><th class="sticky-col">Investimentos</th><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td><td class="num">R$ 900,00</td></tr>
-              <tr><th class="sticky-col">Não Essencial</th><td class="num">R$ 180,00</td><td class="num">R$ 180,00</td><td class="num">R$ 180,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td><td class="num muted">R$ 0,00</td></tr>
-              <tr><th class="sticky-col">Lazer</th><td class="num">R$ 120,00</td><td class="num">R$ 440,00</td><td class="num">R$ 440,00</td><td class="num">R$ 440,00</td><td class="num">R$ 440,00</td><td class="num">R$ 440,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td><td class="num">R$ 120,00</td></tr>
-              <tr class="sep-row"><th class="sticky-col"></th><td colspan="12"></td></tr>
-              <tr class="blk-amber"><th class="sticky-col">&#9662; Categorias (%)</th><td colspan="12"></td></tr>
-              <tr><th class="sticky-col">Essencial</th><td class="num">76,0%</td><td class="num">71,4%</td><td class="num">71,4%</td><td class="num">73,9%</td><td class="num">71,4%</td><td class="num">71,4%</td><td class="num">76,7%</td><td class="num">76,7%</td><td class="num">76,7%</td><td class="num">76,7%</td><td class="num">76,7%</td><td class="num">76,7%</td></tr>
-              <tr><th class="sticky-col">Investimentos</th><td class="num">18,0%</td><td class="num">16,9%</td><td class="num">16,9%</td><td class="num">17,5%</td><td class="num">19,2%</td><td class="num">19,2%</td><td class="num">20,6%</td><td class="num">20,6%</td><td class="num">20,6%</td><td class="num">20,6%</td><td class="num">20,6%</td><td class="num">20,6%</td></tr>
-              <tr><th class="sticky-col">Não Essencial</th><td class="num">3,6%</td><td class="num">3,4%</td><td class="num">3,4%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td><td class="num muted">0,0%</td></tr>
-              <tr><th class="sticky-col">Lazer</th><td class="num">2,4%</td><td class="num">8,3%</td><td class="num">8,3%</td><td class="num">8,6%</td><td class="num">9,4%</td><td class="num">9,4%</td><td class="num">2,7%</td><td class="num">2,7%</td><td class="num">2,7%</td><td class="num">2,7%</td><td class="num">2,7%</td><td class="num">2,7%</td></tr>
-              <tr class="sep-row"><th class="sticky-col"></th><td colspan="12"></td></tr>
-              <tr class="blk-teal"><th class="sticky-col">&#9662; Resumo Geral</th><td colspan="12"></td></tr>
-              <tr><th class="sticky-col" style="font-weight:700;">Total Gasto no Mês</th><td class="num neg">R$ 5.000,00</td><td class="num neg">R$ 5.320,00</td><td class="num neg">R$ 5.320,00</td><td class="num neg">R$ 5.140,00</td><td class="num neg">R$ 4.690,00</td><td class="num neg">R$ 4.690,00</td><td class="num neg">R$ 4.370,00</td><td class="num neg">R$ 4.370,00</td><td class="num neg">R$ 4.370,00</td><td class="num neg">R$ 4.370,00</td><td class="num neg">R$ 4.370,00</td><td class="num neg">R$ 4.370,00</td></tr>
-              <tr><th class="sticky-col" style="font-weight:700;">Sobra do Mês</th><td class="num pos">R$ 1.500,00</td><td class="num pos">R$ 1.180,00</td><td class="num pos">R$ 1.180,00</td><td class="num pos">R$ 1.360,00</td><td class="num pos">R$ 1.810,00</td><td class="num pos">R$ 1.810,00</td><td class="num pos">R$ 2.130,00</td><td class="num pos">R$ 2.130,00</td><td class="num pos">R$ 2.130,00</td><td class="num pos">R$ 2.130,00</td><td class="num pos">R$ 2.130,00</td><td class="num pos">R$ 2.130,00</td></tr>
-              <tr><th class="sticky-col" style="font-weight:700;">Sobra Retroativa Acumulada</th><td class="num pos">R$ 1.500,00</td><td class="num pos">R$ 2.680,00</td><td class="num pos">R$ 3.860,00</td><td class="num pos">R$ 5.220,00</td><td class="num pos">R$ 7.030,00</td><td class="num pos">R$ 8.840,00</td><td class="num pos">R$ 10.970,00</td><td class="num pos">R$ 13.100,00</td><td class="num pos">R$ 15.230,00</td><td class="num pos">R$ 17.360,00</td><td class="num pos">R$ 19.490,00</td><td class="num pos">R$ 21.620,00</td></tr>
-            </tbody>
-          </table>
-        </div>
-      </div>
-    </div>
-
-    <!-- ABA 2: DESPESAS VARIÁVEIS (Espelhando as 12 colunas reais de DespesasVariaveisPage.tsx) -->
-    <div class="app-pane pane-t2">
-      <div class="page-bar">
-        <h1 class="title-accent-red">Despesas Variáveis</h1>
-        <label for="modal-despesa" class="pab" style="background:var(--accent-red);">+ Nova Despesa</label>
-      </div>
-      <div class="real-table-box">
-        <table class="real-table">
-          <thead>
-            <tr><th>Descrição</th><th>Data Compra</th><th>Local Compra</th><th>Valor Parcela</th><th>Qtd.<br/>Parcelas</th><th>Valor Total</th><th>Primeira<br/>Parcela</th><th>Última<br/>Parcela</th><th>Categoria</th><th>Conta</th><th>Observações</th><th class="sticky-action"></th></tr>
-          </thead>
-          <tbody>
-            <tr><td>Viagem de Férias</td><td>08/12/2026</td><td>Agência</td><td>R$ 320,00</td><td>5</td><td>R$ 1.600,00</td><td>01/2027</td><td>05/2027</td><td>Lazer</td><td>Cartão Banco XPTO</td><td>Simulação</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Notebook de Trabalho</td><td>10/10/2026</td><td>Loja Oficial</td><td>R$ 450,00</td><td>6</td><td>R$ 2.700,00</td><td>10/2026</td><td>03/2027</td><td>Essencial</td><td>Cartão Banco XPTO</td><td>-</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Fones Bluetooth</td><td>02/12/2026</td><td>E-commerce</td><td>R$ 180,00</td><td>3</td><td>R$ 540,00</td><td>12/2026</td><td>02/2027</td><td>Não Essencial</td><td>Cartão Banco XPTO</td><td>-</td><td class="sticky-action">&#8942;</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ABA 3: DESPESAS FIXAS -->
-    <div class="app-pane pane-t3">
-      <div class="page-bar"><h1 class="title-accent-red">Despesas Fixas</h1><button type="button" class="pab" style="background:var(--accent-red);">+ Nova Despesa</button></div>
-      <div class="real-table-box">
-        <table class="real-table">
-          <thead><tr><th>Descrição</th><th>Valor</th><th>Categoria</th><th>Conta</th><th>Observações</th><th class="sticky-action"></th></tr></thead>
-          <tbody>
-            <tr><td>Aluguel e Condomínio</td><td>R$ 2.200,00</td><td>Essencial</td><td>Conta Corrente</td><td>-</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Mercado e Contas Básicas</td><td>R$ 1.150,00</td><td>Essencial</td><td>Conta Corrente</td><td>-</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Aporte Tesouro Direto</td><td>R$ 900,00</td><td>Investimentos</td><td>Conta Corrente</td><td>-</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Streaming e Assinaturas</td><td>R$ 120,00</td><td>Lazer</td><td>Cartão Banco XPTO</td><td>-</td><td class="sticky-action">&#8942;</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ABA 4: RECEITAS FIXAS -->
-    <div class="app-pane pane-t4">
-      <div class="page-bar"><h1 class="title-accent-green">Receitas Fixas</h1><button type="button" class="pab" style="background:var(--primary);">+ Nova Receita</button></div>
-      <div class="real-table-box">
-        <table class="real-table">
-          <thead><tr><th>Descrição</th><th>Valor</th><th>Categoria</th><th>Conta</th><th>Observações</th><th class="sticky-action"></th></tr></thead>
-          <tbody><tr><td>Salário Mensal</td><td>R$ 6.500,00</td><td>Essencial</td><td>Conta Corrente</td><td>-</td><td class="sticky-action">&#8942;</td></tr></tbody>
-        </table>
-      </div>
-    </div>
-
-    <!-- ABA 5: RECEITAS VARIÁVEIS -->
-    <div class="app-pane pane-t5">
-      <div class="page-bar"><h1 class="title-accent-green">Receitas Variáveis</h1><button type="button" class="pab" style="background:var(--primary);">+ Nova Receita</button></div>
-      <div style="background:#fff; border-radius:16px; padding:56px 24px; text-align:center; border:1px solid var(--border-subtle);">
-        <strong style="font-size:16px;">Nenhuma receita variável</strong>
-        <p class="muted" style="margin:6px 0 16px;">Nenhuma receita para o mês selecionado.</p>
-        <button type="button" class="pab" style="background:var(--primary);">Nova Receita Variável</button>
-      </div>
-    </div>
-
-    <!-- CONTAS E CATEGORIAS (CRUD Completo Livre!) -->
-    <div class="app-pane pane-contas">
-      <div class="page-bar"><h1 class="title-accent-blue">Contas</h1><button type="button" class="pab" style="background:var(--accent-blue);">+ Nova Conta</button></div>
-      <div class="real-table-box">
-        <table class="real-table">
-          <thead><tr><th>Descrição</th><th>Observações</th><th class="sticky-action"></th></tr></thead>
-          <tbody>
-            <tr><td>Conta Corrente</td><td>Conta principal de exemplo</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Cartão Banco XPTO</td><td>Cartão de exemplo (você pode criar novos)</td><td class="sticky-action">&#8942;</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-
-    <div class="app-pane pane-categorias">
-      <div class="page-bar"><h1 class="title-accent-blue">Categorias</h1><button type="button" class="pab" style="background:var(--accent-blue);">+ Nova Categoria</button></div>
-      <div class="real-table-box">
-        <table class="real-table">
-          <thead><tr><th>Descrição</th><th>Observações</th><th class="sticky-action"></th></tr></thead>
-          <tbody>
-            <tr><td>Essencial</td><td>Sugestão inicial — você pode editar ou criar quantas categorias quiser</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Não Essencial</td><td>Sugestão inicial</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Investimentos</td><td>Sugestão inicial</td><td class="sticky-action">&#8942;</td></tr>
-            <tr><td>Lazer</td><td>Sugestão inicial</td><td class="sticky-action">&#8942;</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </div>
-  </div>
-</section>
-
-<!-- MODAL REAL -->
-<div class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="mdl-title">
-  <div class="aureus-modal">
-    <div class="modal-head">
-      <strong id="mdl-title">Nova Despesa Variável</strong>
-      <label for="modal-despesa" style="cursor:pointer; font-weight:700;">&#10005;</label>
-    </div>
-    <div class="modal-body">
-      <div class="f-group"><label>Descrição *</label><input class="f-input" type="text" value="Viagem de Férias" /></div>
-      <div class="form-row-2">
-        <div class="f-group"><label>Conta *</label><select class="f-input"><option>Cartão Banco XPTO</option><option>Conta Corrente</option></select></div>
-        <div class="f-group"><label>Categoria *</label><select class="f-input"><option>Lazer</option><option>Essencial</option><option>Investimentos</option><option>Não Essencial</option></select></div>
-      </div>
-      <div class="form-row-2">
-        <div class="f-group"><label>Valor Parcela *</label><input class="f-input" type="text" value="R$ 320,00" /></div>
-        <div class="f-group"><label>Qtd. Parcelas *</label><input class="f-input" type="number" value="5" /></div>
-      </div>
-      <div style="background:var(--negative-bg); color:var(--negative-text); padding:10px 12px; border-radius:6px; font-weight:600; font-size:13px;">
-        Valor Total: R$ 1.600,00 · Última Parcela: Mai 2027 (05/2027)
-      </div>
-    </div>
-    <div class="modal-foot">
-      <label for="modal-despesa" class="btn btn-outline">Cancelar</label>
-      <label for="modal-despesa" class="btn" style="background:var(--accent-red); color:#fff;">Salvar</label>
-    </div>
-  </div>
-</div>
+</footer>
 
 </body>
 </html>
