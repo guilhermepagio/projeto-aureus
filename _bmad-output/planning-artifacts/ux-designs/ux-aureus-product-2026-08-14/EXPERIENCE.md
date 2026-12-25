@@ -1,7 +1,7 @@
 ---
 name: Aureus
 status: final
-updated: "2026-12-15"
+updated: "2026-12-25"
 sources:
   - ../../product/prd.md
   - ../../product/brief.md
@@ -46,7 +46,7 @@ Fonte única das regras transversais e da carga inicial do Modo Demonstração (
 
 - **Exclusividade para não autenticados**: qualquer acesso a `/demonstracao` ou `/demonstracao/*` aguarda a checagem inicial de sessão sem exibir dados simulados; confirmada `AUREUS_SESSION` válida, o aplicativo redireciona imediatamente para `/`. Se a checagem confirmar ausência de sessão ou falhar por indisponibilidade de rede, o shell de demonstração carrega integralmente em memória efêmera da aba.
 - **Memória efêmera, `F5` e ciclo de saída**: todas as operações CRUD e cálculos ocorrem em memória efêmera da aba, sem chamadas `/api` de negócio e sem gravação em `localStorage`, `sessionStorage`, `IndexedDB` ou cookies (`AD-5`, `AD-7`). Recarregar a página (`F5`) reinicia o cenário limpo no mês corrente sem avisos bloqueantes do navegador. Ao sair voluntariamente do prefixo `/demonstracao/*` — seja por `"Voltar ao login"` (navegação SPA sem `F5`) ou por `"Entrar com Google"` (início do OAuth 2.0) — o estado efêmero da demonstração, `selectedMonth` (`monthStore`) e o switch `"Ver Todos"` são descartados e redefinidos imediatamente para o mês atual, garantindo que nenhuma alteração simulada contamine um login subsequente e que uma nova entrada em `"Testar sem login"` comece sempre limpa.
-- **Paridade funcional**: todas as regras de formulário, o recálculo de `Calculation Preview`, o filtro mensal/`"Ver Todos"`, a integridade referencial em Contas/Categorias (bloqueio com contagem de vínculos) e a guarda `RequiresDependencies` operam exatamente como no modo autenticado.
+- **Paridade funcional**: todas as regras de formulário, o recálculo de `Calculation Preview`, o filtro mensal/`"Ver Todos"`, a integridade referencial em Contas/Categorias (bloqueio de exclusão quando houver movimentações vinculadas) e a guarda `RequiresDependencies` operam exatamente como no modo autenticado.
 
 ### Composição do Cenário Inicial (Relativo ao Mês Corrente `M0`)
 
@@ -140,7 +140,7 @@ Em todas as variantes de `CRUD Mobile Card`, observações vazias são omitidas 
 | **Erro de submissão (POST/PUT)** | `Modal / Bottom Sheet` | Mantém o modal ou bottom sheet aberto preservando os valores digitados para nova tentativa, remove `aria-busy`/`aria-disabled`, exibe erro via `role="alert"` ou `Toast` e preserva o ciclo de `Idempotency-Key` em criações autenticadas. |
 | **Erro OAuth / Sessão expirada (401)** | `Login` e global (`App`) | Falha no retorno OAuth (`?error`) exibe `Toast` de erro em `/login` e limpa o parâmetro da URL. Erro `401` durante uso autenticado cancela consultas em andamento, limpa cache/sessão e redireciona para `/login`. O Modo Demonstração não dispara requisições autenticadas de negócio nem aciona o fluxo de `401`. |
 | **Sucesso em mutação** | Global (`/` e `/demonstracao/*`) | Fecha modal ou bottom sheet, invalida/atualiza caches relevantes (ou estado em memória efêmera da demonstração) refletindo imediatamente na Consolidação e exibe `Toast` de confirmação. |
-| **Ação destrutiva e vínculo referencial** | `DeleteConfirmModal` (`/` e `/demonstracao/*`) | Exige confirmação explícita nomeando o item; em Contas e Categorias com lançamentos vinculados, bloqueia a exclusão exibindo erro inline (`role="alert"`) com a contagem de vínculos e mantendo `"Cancelar"` acessível. |
+| **Ação destrutiva e vínculo referencial** | `DeleteConfirmModal` (`/` e `/demonstracao/*`) | Exige confirmação explícita nomeando o item; em Contas e Categorias com lançamentos vinculados, bloqueia a exclusão exibindo erro inline (`role="alert"`) com a mensagem de integridade referencial do aplicativo (`"Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade."`) e mantendo `"Cancelar"` acessível. |
 | **Restauração do cenário de exemplo** | `DemoRestoreModal` (`/demonstracao/*`) | Exige confirmação para descartar as alterações simuladas; ao confirmar, restaura em memória efêmera o cenário inicial relativo ao mês corrente, redefine `selectedMonth` para o mês atual, desativa `"Ver Todos"`, fecha o diálogo devolvendo o foco ao botão `"Restaurar exemplo"` e exibe o `Toast` canônico (`§Voice and Tone`). Permanece na rota válida `/demonstracao/*` atual (re-renderizando os dados limpos); se acionado a partir de uma subrota `404`, redireciona para `/demonstracao/consolidacao`. |
 | **Saída voluntária da demonstração** | Menu do avatar (`"Voltar ao login"`) e `"Entrar com Google"` | Descarta imediatamente o estado efêmero da demonstração e redefine `selectedMonth` (`monthStore`) e `"Ver Todos"` para o mês atual antes de navegar para `/login` ou iniciar o fluxo OAuth 2.0 (`§Demo Mode & Initial Scenario`). |
 | **Recarregamento (`F5`) em demonstração** | `/demonstracao/*` | Executa nova checagem de sessão e reinicia o cenário inicial limpo em memória efêmera no mês corrente (mantendo a rota `/demonstracao/*` atual se continuar sem sessão, ou redirecionando para `/` se o usuário tiver se autenticado em outra aba). |
@@ -230,7 +230,7 @@ Os fluxos abaixo cobrem `UJ-1`–`UJ-6` (`prd.md`), `FR33`, `FR65`, `UX-DR20` e 
 2. O menu via portal abre para cima automaticamente para não colidir com a barra inferior; Lucas escolhe `"Editar"`, altera `"Nº Parcelas"`, vê o `Calculation Preview` recalcular e salva. Em seguida, exclui uma despesa obsoleta via `ActionMenu` → `DeleteConfirmModal` (com foco devolvido ao item vizinho e Consolidação recalculada).
 3. Na tela de Contas, Lucas abre o `ActionMenu` de uma conta sem uso e toca em `"Excluir"`; o `DeleteConfirmModal` abre como bottom sheet nomeando a conta (foco inicial em `"Cancelar"`).
 4. **Clímax:** Ao confirmar, o sistema remove a conta da lista e exibe um `Toast` de confirmação sem toques acidentais nem cortes na barra inferior.
-- *Falha:* se Lucas tentar excluir uma conta vinculada a movimentações, o erro aparece inline no `DeleteConfirmModal` (`role="alert"`) informando o bloqueio com contagem de vínculos e mantendo `"Cancelar"` acessível.
+- *Falha:* se Lucas tentar excluir uma conta vinculada a movimentações, o erro aparece inline no `DeleteConfirmModal` (`role="alert"`) informando o bloqueio por vínculos ativos (`"Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade."`) e mantendo `"Cancelar"` acessível.
 
 ### Flow 5: Analisar Projeção 24 Meses, Receitas e Tabelas no Desktop — `UJ-3` / `UJ-4` / `UJ-5` / `FR33` (Beatriz)
 1. Beatriz abre o Aureus no computador (`>= 768px`) direto na Consolidação; enquanto os dados carregam, `Header`, `Pill Navigation`, `ConsolidacaoToolbar` e cabeçalho dos 24 meses já aparecem reais (com skeleton independente nos blocos de categorias se atrasarem).
@@ -249,7 +249,7 @@ Os fluxos abaixo cobrem `UJ-1`–`UJ-6` (`prd.md`), `FR33`, `FR65`, `UX-DR20` e 
 
 ### Flow 7: Validar 24 Meses, Vínculo Referencial e Dependências Ausentes no Desktop em Demonstração — `FR65` / `UX-DR20` (Helena)
 1. Helena clica em `"Testar sem login"` em `/login` no computador (`>= 768px`) e cai em `/demonstracao/consolidacao`, vendo o `DemoBanner` acima do `Header` e a `Consolidacao Grid (24 Meses)` preenchida com o cenário inicial `M0`.
-2. Pelo menu do avatar visitante no `Header`, navega para `/demonstracao/contas` e tenta excluir `"Cartão de Crédito"`: o `DeleteConfirmModal` bloqueia a remoção com erro inline (`role="alert"`) e contagem de vínculos; em seguida, exclui `"Reserva"` (sem vínculos) recebendo confirmação via `Toast`.
+2. Pelo menu do avatar visitante no `Header`, navega para `/demonstracao/contas` e tenta excluir `"Cartão de Crédito"`: o `DeleteConfirmModal` bloqueia a remoção com erro inline (`role="alert"`) exibindo a mesma mensagem de vínculos ativos do app autenticado; em seguida, exclui `"Reserva"` (sem vínculos) recebendo confirmação via `Toast`.
 3. Helena remove os lançamentos e contas restantes e clica no logotipo `"Aureus"` (voltando a `/demonstracao/consolidacao`): `RequiresDependencies` bloqueia a tela com atalho para `/demonstracao/contas` e retorno automático.
 4. **Clímax:** Com um clique em `"Restaurar exemplo"` e confirmação no `DemoRestoreModal`, Helena recupera instantaneamente o cenário completo de 24 meses (com confirmação via `Toast` no canto inferior direito), validando as regras de negócio do Aureus sem criar conta — e sai pelo menu do avatar em `"Voltar ao login"`, descartando o estado efêmero e `selectedMonth`.
 - *Falha / Caso de borda:* acessar uma subrota inexistente como `/demonstracao/inexistente` exibe `"404 - Página não encontrada"` dentro do shell de demonstração (mantendo `DemoBanner` e navegação funcionais); confirmar `"Restaurar exemplo"` a partir dessa tela `404` redireciona para `/demonstracao/consolidacao`.

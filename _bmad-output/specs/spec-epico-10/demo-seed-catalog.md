@@ -20,8 +20,8 @@ Companion normativo de [SPEC.md](SPEC.md) (`CAP-3`, `CAP-4`). Fecha os itens del
 
 | ID | Descrição | Chars | Observações | Vínculos iniciais (4 coleções) | Papel no cenário |
 | :-: | :--- | :-: | :--- | :-: | :--- |
-| `1` | `Conta Corrente` | 14/20 | `Conta principal para salário e contas fixas mensais.` | **5** (`1 RF + 1 RV + 3 DF`) | Conta principal vinculada (`ON DELETE RESTRICT` plural) |
-| `2` | `Cartão de Crédito` | 17/20 | `Cartão principal para compras à vista e parceladas.` | **4** (`1 DF + 3 DV`) | Cartão vinculado (`ON DELETE RESTRICT` plural; citado em Flow 7) |
+| `1` | `Conta Corrente` | 14/20 | `Conta principal para salário e contas fixas mensais.` | **5** (`1 RF + 1 RV + 3 DF`) | Conta principal vinculada (`ON DELETE RESTRICT`) |
+| `2` | `Cartão de Crédito` | 17/20 | `Cartão principal para compras à vista e parceladas.` | **4** (`1 DF + 3 DV`) | Cartão vinculado (`ON DELETE RESTRICT`; citado em Flow 7) |
 | `3` | `Reserva` | 7/20 | `Conta sem vínculos iniciais — teste criar lançamentos ou excluir livremente.` | **0** | Exclusão livre imediata e ocultação na grade 24m (`GC-5`) |
 
 ### 2.2 Categorias (4 registros — limite DTO `descricao <= 20`, `observacoes <= 300`)
@@ -30,8 +30,8 @@ Espelham as 4 sugestões da Landing Page em ordem alfabética ascendente (`Conso
 
 | ID | Descrição | Chars | Observações | Vínculos iniciais (4 coleções) | Papel no cenário |
 | :-: | :--- | :-: | :--- | :-: | :--- |
-| `1` | `Essencial` | 9/20 | `Moradia, alimentação, transporte e contas indispensáveis do mês.` | **4** (`1 RF + 1 RV + 2 DF`) | Base essencial contínua (`ON DELETE RESTRICT` plural) |
-| `2` | `Investimentos` | 13/20 | `Aportes mensais para reserva de emergência e objetivos de longo prazo.` | **1** (`1 DF`) | Aporte mensal e caso natural de **`ON DELETE RESTRICT` singular (`1`)** |
+| `1` | `Essencial` | 9/20 | `Moradia, alimentação, transporte e contas indispensáveis do mês.` | **4** (`1 RF + 1 RV + 2 DF`) | Base essencial contínua (`ON DELETE RESTRICT`) |
+| `2` | `Investimentos` | 13/20 | `Aportes mensais para reserva de emergência e objetivos de longo prazo.` | **1** (`1 DF`) | Aporte mensal vinculado (`ON DELETE RESTRICT`, vínculo único em `DF`) |
 | `3` | `Lazer` | 5/20 | `Restaurantes, passeios, entretenimento e viagens.` | **2** (`2 DV`) | Ativa em `M0..M+11` e zerada em `M+12..M+23` (testa ocultação mobile vs `0,0%` desktop) |
 | `4` | `Não Essencial` | 13/20 | `Compras planejadas, eletrônicos, assinaturas e itens opcionais.` | **2** (`1 DF + 1 DV`) | Concentra assinatura fixa + parcelada curta com salto pós-quitação em `M+4` |
 
@@ -101,18 +101,13 @@ Todos os valores abaixo são invariantes para qualquer âncora `M0` (verificados
 
 Mantém `aureus-backend-api/` intocado no Épico 10; o motor em memória lança instâncias de `ApiError(message, status, payload)` compatíveis com o tratamento existente de `DeleteConfirmModal` (`role="alert"`) e `toast.error`.
 
-### 4.1 `ON DELETE RESTRICT` com Contagem Exata nas 4 Coleções (`ApiError` status `400`)
+### 4.1 `ON DELETE RESTRICT` nas 4 Coleções em Paridade com o Backend (`ApiError` status `400`)
 
-Antes de excluir uma `Conta` ou `Categoria` existente, o motor soma os registros vinculados nas 4 coleções em memória (`despesasFixas + despesasVariaveis + receitasFixas + receitasVariaveis`). Se `count > 0`, rejeita com `ApiError(message, 400, { status: 400, error: 'Bad Request', message })` usando as strings literais exatas em Português BR:
+Antes de excluir uma `Conta` ou `Categoria` existente, o motor verifica se existe ao menos um registro vinculado em qualquer uma das 4 coleções em memória (`despesasFixas`, `despesasVariaveis`, `receitasFixas`, `receitasVariaveis`). Se houver vínculo (`count > 0`), rejeita com `ApiError(message, 400, { status: 400, error: 'Bad Request', message })` usando a **mesma string literal exata** retornada por `GlobalExceptionHandler.handleDataIntegrityViolation` em `aureus-backend-api/`:
 
-| Entidade | Condição | Mensagem literal exata (`message`) |
-| :--- | :--- | :--- |
-| **Conta** | `count === 1` | `Não é possível excluir esta conta porque existe 1 movimentação vinculada. Exclua ou realoque essa movimentação antes de tentar novamente.` |
-| **Conta** | `count > 1` | `Não é possível excluir esta conta porque existem {count} movimentações vinculadas. Exclua ou realoque essas movimentações antes de tentar novamente.` |
-| **Categoria** | `count === 1` | `Não é possível excluir esta categoria porque existe 1 movimentação vinculada. Exclua ou realoque essa movimentação antes de tentar novamente.` |
-| **Categoria** | `count > 1` | `Não é possível excluir esta categoria porque existem {count} movimentações vinculadas. Exclua ou realoque essas movimentações antes de tentar novamente.` |
+> `Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade.`
 
-*Exemplos verificáveis já no seed inicial:* tentar excluir `"Investimentos"` retorna a forma singular (`1 movimentação vinculada`); tentar excluir `"Cartão de Crédito"` retorna `4 movimentações vinculadas`; tentar excluir `"Conta Corrente"` retorna `5 movimentações vinculadas`.
+*Exemplos verificáveis já no seed inicial:* tentar excluir `"Investimentos"`, `"Cartão de Crédito"` ou `"Conta Corrente"` rejeita com `ApiError(400)` e essa mesma mensagem literal (exibida inline via `role="alert"` no `DeleteConfirmModal` e em `toast.error`); somente após remover todos os vínculos nas 4 coleções a exclusão é liberada (`"Reserva"` nasce com `0` vínculos e pode ser excluída imediatamente).
 
 ### 4.2 Recursos e Relacionamentos Inexistentes (`ApiError` status `404`)
 

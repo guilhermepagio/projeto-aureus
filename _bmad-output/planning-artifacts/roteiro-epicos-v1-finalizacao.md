@@ -1,7 +1,7 @@
 ---
 title: "Roteiro de Planejamento e Execução — Épicos 8 a 13 (Fechamento da V1)"
 date: "2026-11-30"
-updated: "2026-12-21"
+updated: "2026-12-25"
 status: "ativo"
 branch_base: "planning/epicos-v1-finalizacao"
 ---
@@ -10,7 +10,7 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 > **Para agentes (incluindo `/bmad-help`) e para o mantenedor:** os Épicos 1 a 7 estão concluídos (`done` em `../implementation-artifacts/sprint-status.yaml`).
 >
-> **Regra de execução (decisão de 2026-12-07):** **planejar 100% dos Épicos 8 a 13 antes de iniciar qualquer implementação**. Nenhum dos Épicos 8 a 13 (nem mesmo o Épico 8, já pronto para código) pode ser iniciado em `[BD] Build` enquanto existir qualquer passo pendente na **Fase 1 — Planejamento Completo** (todos os 6 épicos devem concluir UX/Arquitetura/Testes/CI aplicáveis, `SPEC.md` + `stories.yaml` e registro em `sprint-status.yaml`).
+> **Regra de execução (decisão de 2026-12-07; atualizada em 2026-12-25):** **planejar 100% dos Épicos 8 a 13 e gerar o `AGENTS.md` na raiz antes de iniciar qualquer implementação**. Nenhum dos Épicos 8 a 13 (nem mesmo o Épico 8, já pronto para código) pode ser iniciado em `[BD] Build` enquanto existir qualquer passo pendente na **Fase 1 — Planejamento Completo** (todos os 6 épicos devem concluir UX/Arquitetura/Testes/CI aplicáveis, `SPEC.md` + `stories.yaml` e registro em `sprint-status.yaml`, encerrando a fase com `[PC] Project Context` para gerar `AGENTS.md`).
 
 ## Como retomar sem lembrar de cabeça
 
@@ -19,13 +19,11 @@ branch_base: "planning/epicos-v1-finalizacao"
 3. Ao concluir o passo, marque `[x]` aqui e atualize a observação se alguma decisão mudar.
 4. Respeite o fluxo de branches do [`CONTRIBUTING.md`](../../CONTRIBUTING.md): planejamento/spec em `planning/...`; código em `feature/...` aberta a partir da `main`.
 
-> **Nota opcional transversal (`anytime`):** se quiser que todo agente de código conheça comandos e regras do monorepo ao abrir a conversa, rode `[PC] Project Context` (`bmad-project-context`) uma vez para criar o `AGENTS.md` na raiz.
-
 ---
 
-## Fase 1 — Planejamento Completo (`8 → 9 → 10 → 11 → 12 → 13`)
+## Fase 1 — Planejamento Completo (`8 → 9 → 10 → 11 → 12 → 13 → AGENTS.md`)
 
-*Regra obrigatória: concluir todas as caixas desta fase para os 6 épicos antes de iniciar qualquer implementação da Fase 2.*
+*Regra obrigatória: concluir todas as caixas desta fase (os 6 épicos e a geração do `AGENTS.md` na raiz) antes de iniciar qualquer implementação da Fase 2.*
 
 ### Bloco 1 — Épico 8: Responsividade Mobile Completa e Loading Skeletons
 
@@ -53,9 +51,9 @@ branch_base: "planning/epicos-v1-finalizacao"
 *Acesso estritamente sem login (se o usuário já estiver autenticado, redireciona para `/`). Executa após os Épicos 8 e 9 para herdar o layout mobile, skeletons e rede E2E prontos, e antes da Landing Page e Produção para que o botão `"Testar sem login"` da landing aponte para `/demonstracao` ativo desde o primeiro dia.*
 
 - [x] **1. Definir UX do Modo Demonstração no App** — `[CU] Create UX` (`bmad-ux` ou Sally via `bmad-agent-ux-designer`) em modo atualização sobre [`DESIGN.md`](./ux-designs/ux-aureus-product-2026-08-14/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-product-2026-08-14/EXPERIENCE.md): botão `"Testar sem login"` no `/login` junto ao Google, rotas `/demonstracao/consolidacao`, `/demonstracao/despesas-variaveis`, `/demonstracao/despesas-fixas`, `/demonstracao/receitas-variaveis`, `/demonstracao/receitas-fixas`, `/demonstracao/contas`, `/demonstracao/categorias`, redirecionamento para `/` se autenticado, banner discreto de demonstração com `"Restaurar exemplo"` e `"Entrar com Google"`, cenário inicial e comportamento ao `F5`. *(Concluído e selado em `status: final` em 2026-12-15 em [`DESIGN.md`](./ux-designs/ux-aureus-product-2026-08-14/DESIGN.md) e [`EXPERIENCE.md`](./ux-designs/ux-aureus-product-2026-08-14/EXPERIENCE.md): entrada `"Testar sem login"` em `/login` e `/demonstracao` → `/demonstracao/consolidacao`, exclusividade para não autenticados, cobertura espelhada das 7 rotas + fallback `404` sem duplicar UI, `DemoBanner` plano em âmbar no extremo topo com `DemoRestoreModal` + `Toast` na base, menu do avatar de visitante com `"Entrar com Google"` e `"Voltar ao login"` descartando estado efêmero/`selectedMonth`, cenário inicial `M0` alinhado à Landing Page, `mockups/` históricos registrados como referência base e aprovação no Reviewer Gate nas 4 lentes — rubrica e acessibilidade WCAG 2.2 AA revalidadas, estrutura e prosa.)*
-- [x] **2. Fechar Arquitetura do Simulador `/demonstracao/*`** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): estratégia anti-duplicação de rotas/componentes entre `/` e `/demonstracao/*`, isolamento estrito de sessão/transporte na mesma origem `.dev` (sem vazar `AUREUS_SESSION` nem chamar `/api`), motor em memória efêmera (sem web storage, `AD-5` preservado) e casos dourados de paridade matemática com `aureus-backend-api`. *(Concluído e selado em `status: final` em 2026-12-20 em [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) e `.memlog.md` após Reviewer Gate em 2 rodadas — 0 achados críticos/altos/médios — com `AD-17`–`AD-21` e sincronização de `epics.md`: rotas espelhadas sem duplicação via `AppModeContext` + `<Outlet />`, `DataClient` via Context + `QueryClient` isolado sem `fetch`/`Idempotency-Key`/`401` e descarte completo com `monthStore.reset()` ao sair sem `F5`, motor normalizado em centavos inteiros + `BigInt HALF_UP` + `DemoRestoreModal` via `resetQueries()` sem web storage/cookies e `ON DELETE RESTRICT` com contagem no frontend mantendo backend intocado, carga inicial relativa a `M0` + 5 golden cases `GC-1`–`GC-5`, Vitest com spies `Storage.prototype`/Oxlint e smoke Playwright cirúrgico em `aureus-e2e/` preservando `AD-8`–`AD-11`.)*
-- [x] **3. Fechar Spec e histórias do Épico 10** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-10/` (`SPEC.md` + `stories.yaml`). *(Concluído em 2026-12-21 em [`SPEC.md`](../specs/spec-epico-10/SPEC.md), [`.memlog.md`](../specs/spec-epico-10/.memlog.md), [`stories.yaml`](../specs/spec-epico-10/stories.yaml) e companions [`demo-seed-catalog.md`](../specs/spec-epico-10/demo-seed-catalog.md) e [`verification-matrix.md`](../specs/spec-epico-10/verification-matrix.md): 6 capacidades `CAP-1`–`CAP-6` herdando `AD-5`–`AD-11`, `AD-17`–`AD-21`, `DESIGN.md` e `EXPERIENCE.md`; fechamento dos itens `Deferred` com composição numérica literal de `createDemoSeed(M0)` (`saldoHistoricoPreGrade = +4.620,20`, salto `+480,00` de `M+3` para `M+4`, observação de `257` chars e `"Reserva"` livre), redação exata singular/plural `400` de `ON DELETE RESTRICT` nas 4 coleções mantendo backend intocado, 5 *golden cases* `GC-1`–`GC-5`, spies Vitest + overrides Oxlint em `src/demo/**` e 3 cenários Playwright cirúrgicos em `aureus-e2e/tests/demo/`; quebra em 2 histórias `10-1` e `10-2` alinhadas a [`epics.md`](./epics.md).)*
-- [ ] **4. Registrar Épico 10 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`).
+- [x] **2. Fechar Arquitetura do Simulador `/demonstracao/*`** — `[CA] Architecture` (`bmad-architecture` ou Winston via `bmad-agent-architect`): estratégia anti-duplicação de rotas/componentes entre `/` e `/demonstracao/*`, isolamento estrito de sessão/transporte na mesma origem `.dev` (sem vazar `AUREUS_SESSION` nem chamar `/api`), motor em memória efêmera (sem web storage, `AD-5` preservado) e casos dourados de paridade matemática com `aureus-backend-api`. *(Concluído e selado em `status: final` em 2026-12-20 em [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) e `.memlog.md` após Reviewer Gate em 2 rodadas — 0 achados críticos/altos/médios — com `AD-17`–`AD-21` e sincronização de `epics.md`, ajustado em 2026-12-25 para paridade literal de `ON DELETE RESTRICT` com `GlobalExceptionHandler`: rotas espelhadas sem duplicação via `AppModeContext` + `<Outlet />`, `DataClient` via Context + `QueryClient` isolado sem `fetch`/`Idempotency-Key`/`401` e descarte completo com `monthStore.reset()` ao sair sem `F5`, motor normalizado em centavos inteiros + `BigInt HALF_UP` + `DemoRestoreModal` via `resetQueries()` sem web storage/cookies e `ON DELETE RESTRICT` nas 4 coleções retornando a mesma mensagem `400` do backend mantendo backend intocado, carga inicial relativa a `M0` + 5 golden cases `GC-1`–`GC-5`, Vitest com spies `Storage.prototype`/Oxlint e smoke Playwright cirúrgico em `aureus-e2e/` preservando `AD-8`–`AD-11`.)*
+- [x] **3. Fechar Spec e histórias do Épico 10** — `[SPC] Spec` (`bmad-spec`) → `_bmad-output/specs/spec-epico-10/` (`SPEC.md` + `stories.yaml`). *(Concluído em 2026-12-21 em [`SPEC.md`](../specs/spec-epico-10/SPEC.md), [`.memlog.md`](../specs/spec-epico-10/.memlog.md), [`stories.yaml`](../specs/spec-epico-10/stories.yaml) e companions [`demo-seed-catalog.md`](../specs/spec-epico-10/demo-seed-catalog.md) e [`verification-matrix.md`](../specs/spec-epico-10/verification-matrix.md), alinhado em 2026-12-25: 6 capacidades `CAP-1`–`CAP-6` herdando `AD-5`–`AD-11`, `AD-17`–`AD-21`, `DESIGN.md` e `EXPERIENCE.md`; fechamento dos itens `Deferred` com composição numérica literal de `createDemoSeed(M0)` (`saldoHistoricoPreGrade = +4.620,20`, salto `+480,00` de `M+3` para `M+4`, observação de `257` chars e `"Reserva"` livre), bloqueio `400` de `ON DELETE RESTRICT` nas 4 coleções espelhando a mensagem literal do `GlobalExceptionHandler` mantendo backend intocado, 5 *golden cases* `GC-1`–`GC-5`, spies Vitest + overrides Oxlint em `src/demo/**` e 3 cenários Playwright cirúrgicos em `aureus-e2e/tests/demo/`; quebra em 2 histórias `10-1` e `10-2` alinhadas a [`epics.md`](./epics.md).)*
+- [x] **4. Registrar Épico 10 no tracking** — `[SP] Sprint Planning` (`bmad-sprint-planning`, `"run sprint planning"`). *(Concluído em 2026-12-21 e consolidado em 2026-12-25: prontidão validada (`PASS`) sobre `SPEC.md`, `stories.yaml`, `demo-seed-catalog.md`, `verification-matrix.md`, `ARCHITECTURE-SPINE.md` (`AD-5`–`AD-11`, `AD-17`–`AD-21`), `DESIGN.md`, `EXPERIENCE.md` e `epics.md`; `epic-10`, histórias `10-1` e `10-2` e `epic-10-retrospective` registrados em `sprint-status.yaml`, nota da regra de execução atualizada para Épicos 8 a 13 / 6, títulos `8.1`, `8.3` e `9.1`–`9.3` alinhados em `epics.md` e `ON DELETE RESTRICT` da demonstração alinhado à mensagem real do backend.)*
 
 ---
 
@@ -84,9 +82,15 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ---
 
+### Fechamento da Fase 1 — Contexto do Repositório para Agentes
+
+- [ ] **Gerar `AGENTS.md` na raiz do repositório** — `[PC] Project Context` (`bmad-project-context`): consolidar comandos de build/teste/lint, estrutura dos pacotes `aureus-*` e convenções do monorepo antes de iniciar a Fase 2, para que todas as sessões de implementação dos Épicos 8 a 13 partam do mesmo contexto. *(Passo incluído no fechamento da Fase 1 por decisão de 2026-12-25.)*
+
+---
+
 ## Fase 2 — Implementação (`8 → 9 → 10 → 11 → 12 → 13`)
 
-> **Gate obrigatório (decisão de 2026-12-07):** **nenhum épico abaixo pode ser iniciado** enquanto houver qualquer passo `[ ]` em aberto na **Fase 1**. Todos os Épicos 8 a 13 devem estar 100% planejados, especificados em `_bmad-output/specs/` e registrados no `sprint-status.yaml` antes de abrir a primeira branch `feature/epico-*` a partir da `main`.
+> **Gate obrigatório (decisão de 2026-12-07; atualizada em 2026-12-25):** **nenhum épico abaixo pode ser iniciado** enquanto houver qualquer passo `[ ]` em aberto na **Fase 1**. Todos os Épicos 8 a 13 devem estar 100% planejados, especificados em `_bmad-output/specs/` e registrados no `sprint-status.yaml`, com `AGENTS.md` gerado na raiz, antes de abrir a primeira branch `feature/epico-*` a partir da `main`.
 
 - [ ] **Épico 8 (Bloco 1, passo 4)** — `[BD] Build` (`bmad-build` ou Amelia via `bmad-agent-dev`, em branch `feature/epico-8` criada da `main`): Stories 8.1 a 8.4.
 - [ ] **Épico 9 (Bloco 2, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-9` criada da `main`): Stories 9.1 a 9.4 (**9.4 em sessão dedicada no fechamento** para atualização obrigatória de [`testing.md`](../../aureus-docs/architecture/testing.md) e [`por-que-o-projeto-e-assim.md`](../../aureus-docs/por-que-o-projeto-e-assim.md) registrando os motivos das decisões de testes e arquitetura E2E após validar 9.1–9.3).

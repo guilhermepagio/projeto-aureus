@@ -13,7 +13,7 @@ inputDocuments:
 
 Este documento apresenta a decomposição completa de requisitos do PRD, UX Design e Arquitetura do Aureus em Épicos e Histórias de Usuário implementáveis, refinado com base em revisões adversariais, tratamento de casos de borda e critérios de integridade técnica.
 
-> **Estado de prontidão (2026-12-21):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`). **Regra de execução (decisão de 2026-12-07):** planejar 100% dos Épicos 8 a 13 primeiro — **nenhum deles será iniciado em `bmad-build` antes que todos os 6 estejam especificados e registrados no `sprint-status.yaml`**. Situação atual: os Épicos 8 e 9 concluíram planejamento (`_bmad-output/specs/spec-epico-8/`, `_bmad-output/specs/spec-epico-9/` + `sprint-status.yaml`, aguardando fechamento dos demais para liberar implementação na Fase 2); o Épico 10 concluiu UX, Arquitetura e Spec (`_bmad-output/specs/spec-epico-10/`, aguardando Sprint Planning); o Épico 11 concluiu UX e Arquitetura (aguardando Spec e Sprint Planning); e os Épicos 12 e 13 aguardam conclusão de seus blocos de planejamento — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo em duas fases (Fase 1 na ordem `8 → 9 → 10 → 11 → 12 → 13` e Fase 2 bloqueada até o fim da Fase 1) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
+> **Estado de prontidão (2026-12-25):** os Épicos 1 a 7 estão concluídos (`done` no `sprint-status.yaml`). **Regra de execução (decisão de 2026-12-07):** planejar 100% dos Épicos 8 a 13 primeiro (incluindo geração do `AGENTS.md` via `bmad-project-context` no fechamento da Fase 1) — **nenhum deles será iniciado em `bmad-build` antes que todos os 6 estejam especificados e registrados no `sprint-status.yaml`**. Situação atual: os Épicos 8, 9 e 10 concluíram planejamento (`_bmad-output/specs/spec-epico-8/`, `_bmad-output/specs/spec-epico-9/`, `_bmad-output/specs/spec-epico-10/` + `sprint-status.yaml`, aguardando fechamento dos demais para liberar implementação na Fase 2); o Épico 11 concluiu UX e Arquitetura (aguardando Spec e Sprint Planning); e os Épicos 12 e 13 aguardam conclusão de seus blocos de planejamento — **não estão prontos** para `bmad-sprint-planning` nem `bmad-build`. A fila passo a passo em duas fases (Fase 1 na ordem `8 → 9 → 10 → 11 → 12 → 13 → AGENTS.md` e Fase 2 bloqueada até o fim da Fase 1) está registrada em [`roteiro-epicos-v1-finalizacao.md`](./roteiro-epicos-v1-finalizacao.md).
 
 ## Requirements Inventory
 
@@ -71,7 +71,7 @@ NFR4: Respostas rápidas e assíncronas do frontend para o backend, sem full-pag
 
 ### Additional Requirements
 
-*(Sincronizado com [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) em `2026-12-20`.)*
+*(Sincronizado com [`ARCHITECTURE-SPINE.md`](./architecture/architecture-projeto-aureus-docs-2026-08-14/ARCHITECTURE-SPINE.md) em `2026-12-25`.)*
 
 - `[C-2]` `application.yaml` mantém placeholders obrigatórios sem valores padrão de fallback (`ApplicationYamlContractTest`) e `ddl-auto=validate` por padrão sob Flyway.
 - `[C-3]` `aureus-backend-api/Dockerfile` é artefato único compartilhado entre E2E (Épico 9) e produção (Épico 13), com build multi-stage em Java 21, `context: ./aureus-backend-api`, `.dockerignore` obrigatório (`.env*`, `target/`), usuário não-root, `JAVA_TOOL_OPTIONS` (nunca `JAVA_OPTS`) e healthcheck nativo não-JVM em `/actuator/health`.
@@ -89,7 +89,7 @@ NFR4: Respostas rápidas e assíncronas do frontend para o backend, sem full-pag
 - `[AD-12]`–`[AD-16]` Landing Page estática autônoma em `aureus-landing-page/` (`create-vite` + Tailwind v4, página única rolável em `/` com índice lateral scroll-spy e coreografia 3D via `--p`, SEO estático, redirect `308` `.com` → `.com.br` em `vercel.json`, inclusão em `run-unit-tests.sh` com flags `--skip-*`, CI/CD desacoplados) e versionamento SemVer independente por pacote com contrato `/api/v1`.
 - `[AD-17]` Simulador sem login `/demonstracao/*` compartilha as mesmas 7 páginas, `AppShell`, `Header`, `Navigation` (ordem fixa `FR32`), `RequiresDependencies` e 8 hooks sem duplicar UI, guiado por tabela canônica de rotas + `AppModeContext` (default `'auth'`), rota layout aninhada `<Outlet />`, `isDemoPath` por fronteira de segmento, retorno automático prefix-safe em `onCreateSuccess` de Contas/Categorias (`resolveSafeReturnPath`), fallback `404` por prefixo, `<Toaster>` reposicionado na base (`DESIGN.md`) e atualizador de `<title>` no nível do roteador.
 - `[AD-18]` Isolamento estrito de sessão, cache e transporte na mesma origem `.dev`: `DemoRouteGuard` aguarda `GET /api/v1/auth/me` em skeleton neutro, redireciona `AUREUS_SESSION` válida imediatamente para `/` (inclusive em `404` demo, sem alterar `monthStore`) e libera `DemoScope` quando anônimo ou em erro de rede (sem nunca marcar `isAuthenticated = true`); os 8 hooks consomem `DataClient` assíncrono via Context síncrono (`httpDataClient` default vs `demoDataClient` em memória sem `fetch`/`apiClient`/`Idempotency-Key`), `DemoScope` isola seu próprio `QueryClient` (`retry: false`) e `ErrorBoundary`, `useUpdateConta`/`useUpdateCategoria` invalidam também as 4 chaves de movimentações, o handler `401` ignora apenas `isDemoPath(pathnameRef)` e qualquer saída sem `F5` descarta estado efêmero + `monthStore.reset()`.
-- `[AD-19]` Motor em memória efêmera normalizado por `contaId`/`categoriaId` (zero `localStorage`, `sessionStorage`, `IndexedDB`, `caches` ou `document.cookie`), `F5` preservando a rota `/demonstracao/*` sem `beforeunload`, `DemoRestoreModal` reiniciando via `resetQueries()` (proibido `queryClient.clear()` no TanStack Query v5) sem desmontar `DemoBanner` e redirecionando `404` → `/demonstracao/consolidacao`, validações alinhadas aos DTOs (`400` vs `404` em FK inexistente) + `ON DELETE RESTRICT` com contagem exata de vínculos nas 4 coleções mantendo `aureus-backend-api/` intocado, e preservação intencional de `dataInicio` em `PUT` de fixas da carga inicial.
+- `[AD-19]` Motor em memória efêmera normalizado por `contaId`/`categoriaId` (zero `localStorage`, `sessionStorage`, `IndexedDB`, `caches` ou `document.cookie`), `F5` preservando a rota `/demonstracao/*` sem `beforeunload`, `DemoRestoreModal` reiniciando via `resetQueries()` (proibido `queryClient.clear()` no TanStack Query v5) sem desmontar `DemoBanner` e redirecionando `404` → `/demonstracao/consolidacao`, validações alinhadas aos DTOs (`400` vs `404` em FK inexistente) + `ON DELETE RESTRICT` verificando vínculos nas 4 coleções com a mesma mensagem literal `400` de `GlobalExceptionHandler` mantendo `aureus-backend-api/` intocado, e preservação intencional de `dataInicio` em `PUT` de fixas da carga inicial.
 - `[AD-20]` Aritmética em centavos inteiros + `BigInt` `HALF_UP` exato (normalizando `-0 → 0`) e helpers inteiros `(year, month)` sem `new Date(iso)`/`setMonth`; carga inicial determinística `createDemoSeed(M0)` (3 contas com `"Reserva"` livre, 4 categorias sugeridas da landing, fixas desde `M-2` com `saldoHistoricoPreGrade > 0`, receita variável `M0`–`M+1`, à vista `1x`, parcelada curta quitando em `M+3`/`M+4` e parcelada longa `10x`–`12x` com observação `> 2` linhas) e 5 *golden cases* obrigatórios (`GC-1`–`GC-5`) de paridade contra `aureus-backend-api`.
 - `[AD-21]` Verificação automatizada sem duplicação: Vitest em `aureus-frontend-web/` (spies em `fetch`/`apiClient`/`Storage.prototype`/`document.cookie` setter + Oxlint `no-restricted-globals`/`no-restricted-properties` em `src/demo/**` + `GC-1`–`GC-5` + ciclo de sessão/cache/saída/restauração) e 2–3 cenários Playwright cirúrgicos em `aureus-e2e/` (anotados com `skipNetworkMonitoring` + listener passivo permitindo só `GET /api/v1/auth/me` `401`, preservando `AD-8`–`AD-11` e alinhados ao PR Gate).
 
@@ -807,7 +807,7 @@ So that reenvios após oscilação de rede ou timeout na criação de contas, ca
 
 Tornar toda a V1 funcional e confortável em telas de celular (`< 768px`, abaixo do breakpoint `md` do Tailwind), garantindo **zero scroll horizontal** e **zero navegação por gestos de swipe** (uso exclusivo de botões para não conflitar com gestos nativos do navegador), preservando intactas as tabelas e a grade de 24 meses em tablets (`>= 768px`) e desktops, e elevando a percepção de fluidez com Loading Skeletons (`UX-DR15`).
 
-### Story 8.1: Shell, Login, Toolbars, Pickers e Modais Responsivos (`< 768px`)
+### Story 8.1: Shell, Login, Toolbars, Pickers, Modais e Acessibilidade Base
 
 As a Usuário acessando o Aureus pelo celular,
 I want que a navegação, login, cabeçalho, modais de formulário, seletores de data/mês e menus funcionem dentro da largura da tela sem cortes nem barra de rolagem horizontal,
@@ -833,7 +833,7 @@ So that eu consiga consultar, editar e excluir registros sem enfrentar tabelas l
 **Then** a lista é renderizada em **cards verticais** (1 coluna) exibindo os campos essenciais (descrição/título, valor, conta/categoria, status/parcela quando aplicável e `ActionMenu` acessível), mantendo observações longas para edição ou expansão controlada
 **And** em viewports `>= 768px` (tablet e desktop) as tabelas atuais continuam sendo exibidas sem regressão, preservando filtros (`Ver Todos`), `EmptyState` e fluxo de criação/edição/exclusão.
 
-### Story 8.3: Consolidação Mobile 1 Mês por Vez com Navegação por Botões
+### Story 8.3: Consolidação Mobile 1 Mês por Vez por Botões e Tabela 24m Semântica
 
 As a Usuário acompanhando meu orçamento pelo celular,
 I want visualizar na Consolidação apenas 1 mês por vez em blocos verticais e trocar de mês por botões,
@@ -864,7 +864,7 @@ So that a interface evite saltos bruscos de layout e transmita fluidez desde o p
 
 Viabilizar cobertura ponta a ponta real em navegador via **Microsoft Playwright** sobre a V1 já responsiva, executando de forma determinística tanto localmente quanto no CI via **Docker Compose** dedicado (sem depender de login Google real sujeito a CAPTCHA/bloqueios).
 
-### Story 9.1: Harness E2E Reproduzível com Docker Compose, Mock OIDC e Isolamento de Estado
+### Story 9.1: Base E2E, Dockerfile Compartilhado, Mock OIDC e Isolamento Multi-Tenant
 
 As a Desenvolvedor solo mantendo o Aureus,
 I want um ambiente E2E isolado via `docker-compose.e2e.yml` com PostgreSQL, Backend Java (`aureus-backend-api/Dockerfile` compartilhado de produção), Mock OIDC (desacoplado via configuração externa em runtime) e gateway Nginx em mesma origem servindo o build estático do Frontend web,
@@ -877,7 +877,7 @@ So that o Playwright (isolado em `aureus-e2e/`) teste autenticação OAuth2, coo
 **Then** o fluxo de login OIDC (sucesso e recusa `access_denied` via `loginPagePath`) funciona de ponta a ponta na mesma origem `http://localhost:<E2E_PORT>` (com `X-Forwarded-Port` preservado) emitindo `AUREUS_SESSION` e `XSRF-TOKEN` reais no navegador Playwright
 **And** cada cenário e tentativa (`retry`) isola seu usuário/tenant de forma determinística (`sub` e `email` únicos, sem `TRUNCATE` global nem `storageState` compartilhado) sem poluir execuções paralelas ou sequenciais.
 
-### Story 9.2: Suíte E2E Desktop — Todos os Fluxos Críticos de Negócio
+### Story 9.2: Suíte E2E Desktop — Fluxos Financeiros, Idempotência, Matriz 24m e Skeletons
 
 As a Desenvolvedor validando regressões antes de publicar,
 I want testes Playwright simulando toda a jornada desktop de ponta a ponta no navegador real,
@@ -889,7 +889,7 @@ So that regressões de contrato front-back, cálculo de parcelas, idempotência 
 **When** a suíte Playwright executa os cenários completos
 **Then** ficam cobertos ponta a ponta: autenticação e logout, bloqueio `RequiresDependencies` sem Contas/Categorias, CRUD completo das 6 entidades com validação de vínculo (`ON DELETE RESTRICT`), criação de parcela única/múltipla e proteção de `Idempotency-Key`, navegação/cálculos/colapsos da Consolidação de 24 meses, fallback `404`, skeletons desktop e coleta baseline de carga (`9.2-PERF-001`).
 
-### Story 9.3: Suíte E2E Mobile — Fluxos Completos, Contrato Zero-Overflow e Perfis Local/PR
+### Story 9.3: Suíte E2E Mobile Zero-Overflow, Skeletons Mobile e Perfis Local e PR Gate
 
 As a Desenvolvedor garantindo qualidade mobile real,
 I want testes Playwright em viewport mobile simulando os mesmos fluxos financeiros e verificando ausência de scroll horizontal,
@@ -944,7 +944,7 @@ So that eu comprove a precisão do Aureus sem persistir dados no servidor ou no 
 
 **Given** o modo demonstração inicializado em memória efêmera normalizada (`createDemoSeed(M0)` conforme `../specs/spec-epico-10/demo-seed-catalog.md`: 3 contas sendo `"Reserva"` sem vínculo, 4 categorias sugeridas da landing `<= 20` chars, receita fixa `M-2`, receita variável `2x` `M0`–`M+1`, 4 despesas fixas `M-2` com `saldoHistoricoPreGrade = +4.620,20`, compra à vista `1x`, parcelada curta `5x` `M-1`–`M+3` com salto `+480,00` em `M+4` e parcelada longa `12x` `M0`–`M+11` com observação de `257` chars e `dataCompra` dia `<= 28`), sem qualquer leitura/escrita em `localStorage`, `sessionStorage`, `IndexedDB`, `caches` ou cookies
 **When** o visitante realiza operações CRUD, testa `ON DELETE RESTRICT` em conta/categoria vinculada, confirma `"Restaurar exemplo"` no `DemoRestoreModal` ou recarrega a página (`F5`)
-**Then** os cálculos em centavos inteiros + `BigInt` `HALF_UP` (`Valor Total`, `Última Parcela`, `N = 1`, `Total Gasto`, `Sobra do Mês`, `Sobra Retroativa Acumulada`, `Categorias (R$)` e `(%)` com proteção zero) mantêm paridade matemática com `aureus-backend-api` (validada pelos 5 *golden cases* `GC-1`–`GC-5`), `ON DELETE RESTRICT` bloqueia com erro `400` usando a redação singular/plural exata com contagem somada nas 4 coleções (mantendo `aureus-backend-api/` intocado), `DemoRestoreModal` recarrega observadores montados via `resetQueries()` sem desmontar `DemoBanner` (permanecendo na rota válida ou redirecionando `404` → `/demonstracao/consolidacao`) e `F5` reinicia o cenário limpo preservando a rota `/demonstracao/*` sem `beforeunload`
+**Then** os cálculos em centavos inteiros + `BigInt` `HALF_UP` (`Valor Total`, `Última Parcela`, `N = 1`, `Total Gasto`, `Sobra do Mês`, `Sobra Retroativa Acumulada`, `Categorias (R$)` e `(%)` com proteção zero) mantêm paridade matemática com `aureus-backend-api` (validada pelos 5 *golden cases* `GC-1`–`GC-5`), `ON DELETE RESTRICT` bloqueia com erro `400` verificando vínculos nas 4 coleções com a mesma mensagem literal de `GlobalExceptionHandler` (`"Não é possível realizar a operação devido a vínculos ativos ou restrições de integridade."`, mantendo `aureus-backend-api/` intocado), `DemoRestoreModal` recarrega observadores montados via `resetQueries()` sem desmontar `DemoBanner` (permanecendo na rota válida ou redirecionando `404` → `/demonstracao/consolidacao`) e `F5` reinicia o cenário limpo preservando a rota `/demonstracao/*` sem `beforeunload`
 **And** a cobertura automatizada (`../specs/spec-epico-10/verification-matrix.md`) inclui Vitest (`aureus-frontend-web/` com spies `fetch`/`apiClient`/`Storage.prototype`/`Document.prototype.cookie` setter e regras Oxlint em `src/demo/**`) e 3 cenários Playwright cirúrgicos em `aureus-e2e/tests/demo/` (`10.1-E2E-001`, `10.1-E2E-002` e `10.2-E2E-001`, desktop e mobile, preservando `AD-8`–`AD-11`).
 
 ---
