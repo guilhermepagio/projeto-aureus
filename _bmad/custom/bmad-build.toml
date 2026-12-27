@@ -1,0 +1,13 @@
+# Override de equipe do projeto-aureus para bmad-build.
+# Mantem trava obrigatoria de aprovacao visual no Paper antes de codar telas novas.
+
+[workflow]
+
+activation_steps_append = [
+  "GATE VISUAL PAPER (OBRIGATORIO PARA TELAS NOVAS): se a historia ou tarefa criar novas telas, novos estados visuais ou alterar layout estrutural (em especial Epicos 8, 10 e 11 ou futuras interfaces V2), verifique em `{project-root}/aureus-docs/design/README.md` se os mockups de alta fidelidade no Paper (`projeto-aureus/web/`) ja existem e foram aprovados pelo mantenedor. Se ainda nao existirem ou nao estiverem aprovados, PARE antes de escrever codigo, avise o mantenedor e conduza primeiro a etapa visual no Paper (1 tela representativa por molde estrutural para preservar a cota semanal gratuita do MCP), exportando os WebPs para `aureus-docs/design/mockups/` e atualizando `aureus-docs/design/README.md`. Para historias estritamente de backend, testes, CI ou deploy sem mudanca de interface, prossiga normalmente.",
+]
+
+persistent_facts = [
+  "file:{project-root}/aureus-docs/design/README.md",
+  "Antes do codigo de novas interfaces (Epicos 8, 10, 11 e futuras telas V2), o Paper e o contrato visual aprovado; apos o merge na main, o codigo em producao passa a ser a fonte de verdade. Ao gerar specs de implementacao para historias de UI, inclua `aureus-docs/design/README.md` e os mockups aprovados no contexto.",
+]

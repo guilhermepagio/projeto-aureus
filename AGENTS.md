@@ -46,7 +46,8 @@ Aureus é uma plataforma fullstack de finanças pessoais, desenvolvida até ent�
 
 <!-- /bmad:context -->
 
-## Design workflow (Paper MCP)
+## Design workflow (Paper MCP — trava obrigatória pré-código)
 
-- Antes de implementar código nos épicos que introduzem novas interfaces (**Épico 8**, **Épico 10** e **Épico 11**), crie e valide com o mantenedor os mockups de alta fidelidade no Paper (`projeto-aureus/web/`, estruturado por plataforma/tema como `web/desktop/Tema Claro`, `web/mobile/Tema Claro` e `Landing Page`), respeitando 1 tela representativa por molde estrutural para economizar a cota semanal do plano gratuito do MCP.
-- Consulte a organização, links e mockups exportados em `aureus-docs/design/README.md`. Antes do código, o Paper é o contrato visual; após o merge na `main`, o código em produção é a fonte de verdade (atualize o Paper apenas em mudanças estruturais de layout ou telas novas).
+- **Regra de parada obrigatória:** NUNCA escreva código para histórias ou tarefas que criam novas telas, novos estados visuais ou mudanças estruturais de layout — em especial **Épico 8**, **Épico 10**, **Épico 11** e futuras interfaces da V2 — sem antes verificar em `aureus-docs/design/README.md` e confirmar com o mantenedor que os mockups de alta fidelidade correspondentes foram criados e aprovados no Paper (`projeto-aureus/web/`, organizado por plataforma/tema como `web/desktop/Tema Claro`, `web/mobile/Tema Claro` e `Landing Page`).
+- Se os mockups ainda não existirem ou não estiverem aprovados: em sessões interativas, **PARE antes de codar** e conduza primeiro a etapa visual no Paper (1 tela representativa por molde estrutural para economizar a cota semanal do plano gratuito do MCP), exportando os WebPs para `aureus-docs/design/mockups/` e atualizando `aureus-docs/design/README.md`; em execuções autônomas (`bmad-build-auto`), acione `HALT` com status `blocked`.
+- **Fonte de verdade pós-merge:** antes do código, o Paper é o contrato visual; após o merge na `main`, o código em produção passa a ser a fonte de verdade (atualize o Paper apenas em mudanças estruturais de layout ou telas novas). Os overrides correspondentes do BMad vivem em `_bmad/custom/` (`bmad-build.toml`, `bmad-build-auto.toml`, `bmad-agent-dev.toml`, `bmad-ux.toml`, `bmad-agent-ux-designer.toml`, `bmad-spec.toml`).

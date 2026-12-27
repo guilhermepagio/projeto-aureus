@@ -1,0 +1,13 @@
+# Override de equipe do projeto-aureus para bmad-build-auto.
+# Em execucao autonoma sem humano, bloqueia historias de UI sem mockup aprovado no Paper.
+
+[workflow]
+
+activation_steps_append = [
+  "GATE VISUAL PAPER (MODO AUTONOMO): se a historia selecionada pertencer a um epico/escopo que introduz novas telas, novos estados visuais ou mudanca estrutural de layout (em especial Epicos 8, 10 e 11 ou futuras telas V2), verifique `{project-root}/aureus-docs/design/README.md` e `aureus-docs/design/mockups/`. Se os mockups de alta fidelidade correspondentes no Paper (`projeto-aureus/web/`) ainda nao estiverem registrados como aprovados e exportados em `aureus-docs/design/README.md`, NAO invente a interface nem escreva codigo: acione imediatamente o protocolo HALT com status `blocked` e blocking condition `Mockups de alta fidelidade no Paper (projeto-aureus/web/) ainda nao criados/aprovados para esta historia de UI; executar etapa visual interativa com o mantenedor e registrar em aureus-docs/design/README.md antes de rodar bmad-build-auto.` Historias sem mudanca de interface (backend, E2E puro, CI, deploy) seguem normalmente.",
+]
+
+persistent_facts = [
+  "file:{project-root}/aureus-docs/design/README.md",
+  "Em modo autonomo (`bmad-build-auto`), nunca implemente telas novas sem mockup previamente aprovado pelo mantenedor no Paper e documentado em `aureus-docs/design/README.md`. Apos o merge na main, o codigo em producao passa a ser a fonte de verdade.",
+]

@@ -1,0 +1,12 @@
+# Override de equipe do projeto-aureus para bmad-ux.
+
+[workflow]
+
+persistent_facts = [
+  "file:{project-root}/aureus-docs/design/README.md",
+  "Os mockups de alta fidelidade do projeto-aureus vivem no Paper (`projeto-aureus/web/`, estruturado por plataforma e tema como `web/desktop/Tema Claro`, `web/mobile/Tema Claro` e `Landing Page`). Crie 1 tela representativa por molde estrutural para preservar a cota semanal gratuita do MCP e exporte os WebPs aprovados para `aureus-docs/design/mockups/`, atualizando `aureus-docs/design/README.md`.",
+]
+
+design_handoffs = [
+  "Paper MCP (`projeto-aureus/web/`) — ferramenta oficial do projeto para mockups de alta fidelidade antes do codigo (Epicos 8, 10, 11 e V2). Estruture por plataforma/tema (`web/desktop/Tema Claro`, `web/mobile/Tema Claro`, `Landing Page`), usando 1 tela por molde estrutural e exportando WebPs para `aureus-docs/design/mockups/`.",
+]
