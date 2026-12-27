@@ -4,5 +4,5 @@
 
 persistent_facts = [
   "file:{project-root}/aureus-docs/design/README.md",
-  "Qualquer nova especificacao (V2, Flutter, Tema Escuro ou novos modulos com interface) que introduza novas telas ou mudancas estruturais de layout deve registrar explicitamente a etapa previa de mockup de alta fidelidade aprovado no Paper (`projeto-aureus/`), usando 1 tela por molde estrutural e exportacao WebP em `aureus-docs/design/mockups/` antes da implementacao.",
+  "Qualquer nova especificacao (V2, Flutter, Tema Escuro ou novos modulos com interface) que introduza novas telas ou mudancas estruturais de layout deve registrar explicitamente a etapa previa de mockup de alta fidelidade aprovado no Paper (`projeto-aureus/`), usando 1 tela por molde estrutural e exportacao WebP em `aureus-docs/design/mockups/` antes da implementacao — dispensavel apenas mediante autorizacao explicita do usuario humano, nunca por decisao do agente.",
 ]

@@ -24,7 +24,7 @@ O workspace do projeto segue a mesma nomenclatura do repositório GitHub, cresce
 ## Regra de Governança (Fluxo Híbrido)
 
 1. **Baseline por molde (sem repetição):** o desktop já implementado foi registrado por família estrutural — 4 moldes de tela principal e 4 pranchas de modais/estados — em vez de duplicar telas idênticas (como Contas/Categorias ou Receitas/Despesas Fixas).
-2. **Mockup antes do código nos épicos de interface:** antes de abrir a branch de código dos **Épicos 8 (Mobile e Skeletons)**, **10 (Modo Demonstração)** e **11 (Landing Page)**, as novas telas passam por mockup de alta fidelidade e aprovação visual no Paper.
+2. **Mockup antes do código nos épicos de interface:** antes de abrir a branch de código dos **Épicos 8 (Mobile e Skeletons)**, **10 (Modo Demonstração)** e **11 (Landing Page)**, as novas telas passam por mockup de alta fidelidade e aprovação visual no Paper. Essa etapa só pode ser dispensada mediante **autorização explícita do usuário humano** — agentes não têm autonomia para decidir pular o Paper por conta própria.
 3. **Fonte de verdade pós-merge:** antes da implementação, o Paper é o contrato visual; após o código entrar na `main`, o código em produção passa a ser a fonte de verdade. O Paper só volta a ser atualizado quando houver mudança estrutural de layout ou criação de nova tela.
 
 ## Tokens (Tema Claro)
