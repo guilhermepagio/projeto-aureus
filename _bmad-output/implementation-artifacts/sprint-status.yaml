@@ -31,7 +31,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 08-17-2026 18:28
-last_updated: '12-26-2026 16:52'
+last_updated: '12-27-2026 12:33'
 project: projeto-aureus
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
@@ -119,6 +119,12 @@ development_status:
   12-1-workflow-de-pr-gate-onda-1-backend-unit-it-frontend-landing: backlog
   12-2-gate-e2e-playwright-onda-2-wiring-final-do-ci-gate-github-ru: backlog
   epic-12-retrospective: optional
+
+  epic-13: backlog
+  13-1-containerização-de-produção-reuso-do-dockerfile-multi-stage: backlog
+  13-2-roteamento-e-contrato-oauth2-cookies-para-aureus-guilhermepa: backlog
+  13-3-pipeline-de-deploy-contínuo-cd-landing-isolada-na-vercel-seg: backlog
+  epic-13-retrospective: optional
 action_items:
   - id: epic-4-retro-item-10-otimizar-agregação-de-transações-no-back
     epic: 4
