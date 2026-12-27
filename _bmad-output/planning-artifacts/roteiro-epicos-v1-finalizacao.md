@@ -84,7 +84,7 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ### Fechamento da Fase 1 — Contexto do Repositório para Agentes
 
-- [ ] **Gerar `AGENTS.md` na raiz do repositório** — `[PC] Project Context` (`bmad-project-context`): consolidar comandos de build/teste/lint, estrutura dos pacotes `aureus-*` e convenções do monorepo antes de iniciar a Fase 2, para que todas as sessões de implementação dos Épicos 8 a 13 partam do mesmo contexto. *(Passo incluído no fechamento da Fase 1 por decisão de 2026-12-25.)*
+- [x] **Gerar `AGENTS.md` na raiz do repositório** — `[PC] Project Context` (`bmad-project-context`): consolidar comandos de build/teste/lint, estrutura dos pacotes `aureus-*` e convenções do monorepo antes de iniciar a Fase 2, para que todas as sessões de implementação dos Épicos 8 a 13 partam do mesmo contexto. *(Concluído em 2026-12-27: `AGENTS.md` com bloco gerenciado verificado contra `a3c7b02` e `CLAUDE.md` apontando para `@AGENTS.md` criados na raiz; comandos `./mvnw verify -Pintegration-test` corrigidos em `aureus-docs/architecture/testing.md`; Fase 1 100% concluída e Fase 2 liberada a partir da `main` após o merge de `planning/epicos-v1-finalizacao`, começando pelo Épico 8 em `feature/epico-8`.)*
 
 ---
 

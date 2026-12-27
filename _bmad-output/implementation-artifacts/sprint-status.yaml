@@ -31,7 +31,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 08-17-2026 18:28
-last_updated: '12-27-2026 12:33'
+last_updated: '12-27-2026 13:26'
 project: projeto-aureus
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
@@ -88,9 +88,9 @@ development_status:
   7-8-idempotencia-nos-posts-financeiros-com-idempotency-key: done
   epic-7-retrospective: done # concluída em 2026-10-25 para 7.1-7.5; Epic 7 estendido para pendências técnicas V1 em 2026-11-14/2026-11-16 (7.6 -> 7.7 -> 7.8)
 
-  # REGRA DE EXECUÇÃO (2026-12-07; 2026-12-25): planejar 100% dos Épicos 8 a 13 antes de iniciar código.
-  # Nenhum destes épicos (incluindo o 8) deve iniciar implementação (bmad-build) até que todos
-  # os 6 (8 a 13) estejam especificados e registrados neste arquivo e o AGENTS.md esteja gerado. Ver roteiro-epicos-v1-finalizacao.md.
+  # FASE 1 CONCLUÍDA (2026-12-27): todos os 6 épicos (8 a 13) estão especificados e registrados
+  # neste arquivo e o AGENTS.md (+ CLAUDE.md) foi gerado na raiz. Fase 2 liberada a partir da main
+  # após o merge de planning/epicos-v1-finalizacao (iniciar pelo Épico 8 em feature/epico-8). Ver roteiro-epicos-v1-finalizacao.md.
   epic-8: backlog
   8-1-shell-login-toolbars-pickers-modais-e-acessibilidade-base: backlog
   8-2-visão-mobile-em-cards-para-as-6-telas-de-crud: backlog

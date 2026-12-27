@@ -77,7 +77,7 @@ A pirâmide de testes do Aureus V1 é distribuída em três camadas complementar
   * As migrações do Flyway são aplicadas em um esquema real de banco de dados no contêiner.
   * **Execução in-memory do MockMvc** (`webEnvironment = SpringBootTest.WebEnvironment.MOCK`): as requisições HTTP REST são despachadas diretamente através da cadeia de filtros do Spring Security e dos controllers sem a sobrecarga de vinculação a portas de rede físicas (`RANDOM_PORT`), garantindo testes herméticos, determinísticos e rápidos.
   * **Isolamento de Dados Zero-Leakage (Multi-Tenancy Dinâmico)**: o isolamento entre testes não depende de truncamento lento do banco de dados, mas da geração de inquilinos com identificadores únicos (UUIDs/e-mails distintos) para cada cenário (`Tenant A`, `Tenant B`), eliminando colisões de estado e vazamentos de dados entre execuções concorrentes ou sequenciais.
-  * Executado de forma isolada do fluxo diário rápido via comando dedicado (`./mvnw verify` ou `./aureus-scripts/run-unit-tests.sh --with-integration`).
+  * Executado de forma isolada do fluxo diário rápido via comando dedicado (`./mvnw verify -Pintegration-test` ou `./aureus-scripts/run-unit-tests.sh --with-integration`).
 * **Suítes de Integração Implementadas:**
   * `MultiTenancyIT`:
     * Garante que o **Usuário B** não consegue ler, atualizar ou excluir recursos (contas, categorias, lançamentos fixos e variáveis) criados pelo **Usuário A**.
@@ -181,7 +181,7 @@ Para manter a produtividade máxima durante o desenvolvimento iterativo, execute
 | Objetivo | Comando | Diretório de Execução | Tempo Típico |
 | :--- | :--- | :--- | :--- |
 | **Backend Unitário** | `./mvnw test` | `aureus-backend-api/` | ~10-15s |
-| **Backend Integração** | `./mvnw verify` *(requer Docker)* | `aureus-backend-api/` | ~25-40s |
+| **Backend Integração** | `./mvnw verify -Pintegration-test` *(requer Docker)* | `aureus-backend-api/` | ~25-40s |
 | **Frontend Testes** | `npm test` | `aureus-frontend-web/` | ~5-10s |
 | **Frontend Linter** | `npm run lint` | `aureus-frontend-web/` | < 1s |
 | **Frontend Build/Tipos** | `npm run build` | `aureus-frontend-web/` | ~2-3s |
@@ -194,7 +194,7 @@ Durante ciclos de TDD, desenvolvimento focado ou depuração pontual, execute ap
 | :--- | :--- | :--- |
 | **Classe de Teste Unitário (Backend)** | `./mvnw test -Dtest=ContaServiceTest` | `aureus-backend-api/` |
 | **Método Específico de Teste (Backend)** | `./mvnw test -Dtest=ContaServiceTest#deveValidarTitularidadeDaConta` | `aureus-backend-api/` |
-| **Classe de Teste de Integração (Backend)** | `./mvnw verify -Dit.test=MultiTenancyIT` | `aureus-backend-api/` |
+| **Classe de Teste de Integração (Backend)** | `./mvnw verify -Pintegration-test -Dit.test=MultiTenancyIT` | `aureus-backend-api/` |
 | **Arquivo Específico de Componente (Frontend)** | `npx vitest run src/pages/Contas/components/ContaFormModal.test.tsx` | `aureus-frontend-web/` |
 | **Modo Interativo com Hot Reload (Frontend)** | `npx vitest` | `aureus-frontend-web/` |
 
@@ -229,7 +229,7 @@ Adiciona a etapa de testes de integração com Testcontainers PostgreSQL (requer
 ```
 
 **Etapa adicional:**
-5. `[5/5]` Backend: Testes de integração e isolamento multi-tenant (`./mvnw verify`)
+5. `[5/5]` Backend: Testes de integração e isolamento multi-tenant (`./mvnw verify -Pintegration-test`)
 
 #### 3. Menu de Ajuda
 
