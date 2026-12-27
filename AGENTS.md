@@ -45,3 +45,8 @@ Aureus é uma plataforma fullstack de finanças pessoais, desenvolvida até ent�
 - Mantenha Java 21 (Java 25 foi descartado por incompatibilidade JEP 513 com Lombok) e terminação `LF` em `*.sh`, `.githooks/*`, `mvnw` e `.mvn/jvm.config` (`.gitattributes`, após falhas de `CRLF`).
 
 <!-- /bmad:context -->
+
+## Design workflow (Paper MCP)
+
+- Antes de implementar código nos épicos que introduzem novas interfaces (**Épico 8**, **Épico 10** e **Épico 11**), crie e valide com o mantenedor os mockups de alta fidelidade no Paper (`projeto-aureus/web/`, estruturado por plataforma/tema como `web/desktop/Tema Claro`, `web/mobile/Tema Claro` e `Landing Page`), respeitando 1 tela representativa por molde estrutural para economizar a cota semanal do plano gratuito do MCP.
+- Consulte a organização, links e mockups exportados em `aureus-docs/design/README.md`. Antes do código, o Paper é o contrato visual; após o merge na `main`, o código em produção é a fonte de verdade (atualize o Paper apenas em mudanças estruturais de layout ou telas novas).

@@ -52,3 +52,13 @@ A validação de rotina (`./aureus-scripts/run-unit-tests.sh` e o hook `.githook
 ## 🌿 Fluxo solo-dev e foco Desktop na V1
 
 O fluxo Git usa apenas três prefixos de branch (`planning/`, `feature/`, `hotfix/`) convergindo por Pull Request para `main`, sem branches de `release/` ou cerimônia pensada para grandes equipes. Da mesma forma, a V1 prioriza a experiência desktop web de uso pessoal e portfólio — deixando o aplicativo multiplataforma (`frontend-app` em Flutter) e o Dark Mode reservados para a V2.
+
+## 🎨 Mockups de alta fidelidade no Paper antes do código
+
+As primeiras telas desktop do Aureus nasceram a partir de um protótipo HTML inicial e evoluíram diretamente no código. Para ganhar previsibilidade visual antes de implementar novas interfaces (como o layout mobile, skeletons, modo demonstração e landing page), o projeto adota um fluxo híbrido no **Paper** (`paper.design`) via MCP:
+
+- **Baseline por molde:** o desktop atual foi levado para o Paper com 62 tokens de design e 1 tela representativa por família estrutural (Login, Consolidação, Lançamentos Variáveis, Cadastros Simples e Modal de Lançamento), evitando duplicar telas idênticas e economizando chamadas na cota semanal do plano gratuito.
+- **Visual antes do código:** nos épicos que introduzem novas interfaces (Épicos 8, 10 e 11), as telas passam primeiro por mockup de alta fidelidade e aprovação no Paper antes de virar código React/Tailwind.
+- **Fonte de verdade clara:** o Paper guia o desenho antes da implementação; depois do merge na `main`, o código em produção é a fonte de verdade, evitando retrabalho para sincronizar microajustes de CSS.
+
+A organização do workspace no Paper e os mockups exportados estão documentados em [Design e Mockups no Paper](./design/README.md).

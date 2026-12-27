@@ -82,19 +82,22 @@ branch_base: "planning/epicos-v1-finalizacao"
 
 ---
 
-### Fechamento da Fase 1 — Contexto do Repositório para Agentes
+### Fechamento da Fase 1 — Contexto do Repositório para Agentes e Baseline Visual
 
 - [x] **Gerar `AGENTS.md` na raiz do repositório** — `[PC] Project Context` (`bmad-project-context`): consolidar comandos de build/teste/lint, estrutura dos pacotes `aureus-*` e convenções do monorepo antes de iniciar a Fase 2, para que todas as sessões de implementação dos Épicos 8 a 13 partam do mesmo contexto. *(Concluído em 2026-12-27: `AGENTS.md` com bloco gerenciado verificado contra `a3c7b02` e `CLAUDE.md` apontando para `@AGENTS.md` criados na raiz; comandos `./mvnw verify -Pintegration-test` corrigidos em `aureus-docs/architecture/testing.md`; Fase 1 100% concluída e Fase 2 liberada a partir da `main` após o merge de `planning/epicos-v1-finalizacao`, começando pelo Épico 8 em `feature/epico-8`.)*
+- [x] **Baseline visual Desktop no Paper + documentação de design** — Criar estrutura `projeto-aureus/web/desktop/Tema Claro` no Paper via MCP (`Tokens`, `Telas`, `Estados e Modais`), subir os 62 tokens de `DESIGN.md`/`index.css`, desenhar 1 tela representativa por molde desktop (Login, Consolidação, Despesas Variáveis, Contas) e os modais/estados existentes no desktop (lançamento variável, confirmação/bloqueio de exclusão, listas vazias/dependências, erro/404 e menus contextuais), exportar WebPs para `aureus-docs/design/mockups/` e registrar a governança em [`aureus-docs/design/README.md`](../../aureus-docs/design/README.md) e [`por-que-o-projeto-e-assim.md`](../../aureus-docs/por-que-o-projeto-e-assim.md). *(Concluído em 2026-12-27: arquivo `web/desktop/Tema Claro` criado e verificado visualmente no Paper Desktop, 9 mockups WebP exportados em `aureus-docs/design/mockups/` e regra visual pré-código registrada sem alterar a numeração dos Épicos 8 a 13.)*
 
 ---
 
 ## Fase 2 — Implementação (`8 → 9 → 10 → 11 → 12 → 13`)
 
 > **Gate obrigatório (decisão de 2026-12-07; atualizada em 2026-12-25):** **nenhum épico abaixo pode ser iniciado** enquanto houver qualquer passo `[ ]` em aberto na **Fase 1**. Todos os Épicos 8 a 13 devem estar 100% planejados, especificados em `_bmad-output/specs/` e registrados no `sprint-status.yaml`, com `AGENTS.md` gerado na raiz, antes de abrir a primeira branch `feature/epico-*` a partir da `main`.
+>
+> **Etapa visual no Paper antes do código (decisão de 2026-12-27):** para os três épicos que criam novas telas (**Épicos 8, 10 e 11**), antes de escrever código na branch `feature/epico-*`, criar e aprovar com Guilherme os mockups de alta fidelidade correspondentes no Paper (`projeto-aureus/web/`), exportando os WebPs atualizados para `aureus-docs/design/mockups/`. Após o merge na `main`, o código em produção passa a ser a fonte de verdade.
 
-- [ ] **Épico 8 (Bloco 1, passo 4)** — `[BD] Build` (`bmad-build` ou Amelia via `bmad-agent-dev`, em branch `feature/epico-8` criada da `main`): Stories 8.1 a 8.4.
+- [ ] **Épico 8 (Bloco 1, passo 4)** — **Etapa Paper (`web/mobile/Tema Claro` + skeletons em `Estados e Modais`)** → `[BD] Build` (`bmad-build` ou Amelia via `bmad-agent-dev`, em branch `feature/epico-8` criada da `main`): Stories 8.1 a 8.4.
 - [ ] **Épico 9 (Bloco 2, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-9` criada da `main`): Stories 9.1 a 9.4 (**9.4 em sessão dedicada no fechamento** para atualização obrigatória de [`testing.md`](../../aureus-docs/architecture/testing.md) e [`por-que-o-projeto-e-assim.md`](../../aureus-docs/por-que-o-projeto-e-assim.md) registrando os motivos das decisões de testes e arquitetura E2E após validar 9.1–9.3).
-- [ ] **Épico 10 (Bloco 3, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-10` criada da `main`): Modo Demonstração `/demonstracao/*` sem login no app (`aureus-frontend-web/`).
-- [ ] **Épico 11 (Bloco 4, passo 5)** — `[BD] Build` (`bmad-build` em branch `feature/epico-11` criada da `main`): Landing Page estática (`aureus-landing-page/`), `vercel.json` e atualização de `aureus-scripts/run-unit-tests.sh` (`--skip-*`).
+- [ ] **Épico 10 (Bloco 3, passo 5)** — **Etapa Paper (Modo Demonstração em `web/desktop/Tema Claro` e `web/mobile/Tema Claro`)** → `[BD] Build` (`bmad-build` em branch `feature/epico-10` criada da `main`): Modo Demonstração `/demonstracao/*` sem login no app (`aureus-frontend-web/`).
+- [ ] **Épico 11 (Bloco 4, passo 5)** — **Etapa Paper (`Landing Page` em `projeto-aureus/web/`)** → `[BD] Build` (`bmad-build` em branch `feature/epico-11` criada da `main`): Landing Page estática (`aureus-landing-page/`), `vercel.json` e atualização de `aureus-scripts/run-unit-tests.sh` (`--skip-*`).
 - [ ] **Épico 12 (Bloco 5, passo 4)** — `[BD] Build` (`bmad-build` em branch `feature/epico-12` criada da `main`): Stories 12.1 e 12.2 (CI Quality Gates + Branch Protection).
 - [ ] **Épico 13 (Bloco 6, passo 4)** — `[BD] Build` (`bmad-build` em branch `feature/epico-13` criada da `main`): Stories 13.1 a 13.3 e validação de saúde em `/actuator/health` e redirects `.com` → `.com.br`.
