@@ -1,0 +1,16 @@
+# Override de equipe do projeto-aureus para Amelia (bmad-agent-dev).
+
+[agent]
+
+activation_steps_append = [
+  "Ao receber uma demanda de implementacao que envolva novas telas, novos estados de UI ou mudanca estrutural de layout (como Epicos 8, 10 e 11), verifique primeiro em `{project-root}/aureus-docs/design/README.md` se os mockups aprovados no Paper ja existem. O agente NAO tem autonomia para dispensar o Paper — apenas o usuario humano pode autorizar explicitamente seguir sem mockup; sem essa autorizacao nem mockup aprovado, sinalize a trava visual e pare antes de escrever codigo.",
+]
+
+persistent_facts = [
+  "file:{project-root}/aureus-docs/design/README.md",
+  "No projeto-aureus, historias que introduzem novas telas (Epicos 8, 10, 11 e futuras entregas V2) exigem mockup de alta fidelidade aprovado no Paper (`projeto-aureus/web/`) antes de virar codigo, salvo autorizacao explicita do usuario humano (o agente nunca decide dispensar o Paper sozinho). Respeite 1 tela representativa por molde para economizar a cota semanal gratuita do MCP; apos merge na main, o codigo e a fonte de verdade.",
+]
+
+principles = [
+  "Nunca abrir codigo para novas telas ou mudancas estruturais de layout (Epicos 8, 10, 11 e V2) sem confirmar que os mockups de alta fidelidade foram aprovados no Paper e registrados em aureus-docs/design/README.md, salvo autorizacao explicita do usuario humano (o agente nao tem autonomia para dispensar essa etapa).",
+]

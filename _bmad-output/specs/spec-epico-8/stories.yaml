@@ -1,0 +1,48 @@
+- id: "8-1"
+  title: Shell, Login, Toolbars, Pickers, Modais e Acessibilidade Base
+  description: >-
+    Alinhar tema WCAG 2.2 AA, viewport, shell autenticado, Login e Toast em ambos os viewports (CAP-1),
+    e adaptar Modal, DeleteConfirmModal, DatePicker, MonthPicker, ActionMenu, formulários e toolbars para uso tátil e por teclado sem rolagem horizontal (CAP-2) conforme SPEC.md, DESIGN.md e EXPERIENCE.md.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-1 e CAP-2 em SPEC.md, DESIGN.md e EXPERIENCE.md (somente aureus-frontend-web/, sem alterações em API ou banco).
+    Ajustar viewport-fit=cover em index.html, --breakpoint-md: 768px, overflow-x: clip, contraste WCAG AA e prefers-reduced-motion em index.css; aplicar 100dvh e área segura inferior em App e Login (hover com primary-light no lugar do âmbar).
+    Configurar no Toaster global de App.tsx duração estendida (6000ms) com botão explícito de fechar em toasts de erro sem alterar assinaturas toast.success/toast.error nos hooks.
+    Corrigir navegação por teclado/foco em Header (logo como link/botão, Escape, Tab, setas e retorno ao avatar), Bottom Navigation (sem overflow em 360px), Modal/DeleteConfirmModal (bottom sheet mobile com aria-describedby e mensagem integral da API), DatePicker/MonthPicker (foco no portal, Escape na captura e botão "Limpar data" irmão), ActionMenu (position: fixed e inversão acima do rodapé), formulários (16px no mobile e empilhamento em 1 coluna nos pares largos) e toolbars com switch "Ver Todos" acessível.
+    Validar lint, Vitest e build em aureus-frontend-web/ antes de concluir.
+- id: "8-2"
+  title: Visão Mobile em Cards para as 6 Telas de CRUD
+  description: >-
+    Renderizar as listagens de Contas, Categorias, Despesas Fixas, Receitas Fixas, Despesas Variáveis e Receitas Variáveis como cards verticais de 1 coluna em < 768px (CAP-3),
+    mantendo intactas as tabelas completas, filtros e fluxos em >= 768px conforme SPEC.md, DESIGN.md e EXPERIENCE.md.
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Escopo: CAP-3 em SPEC.md, DESIGN.md e EXPERIENCE.md (somente aureus-frontend-web/).
+    Implementar as 3 variantes de CRUD Mobile Card (Contas/Categorias, Fixas e Variáveis) sem edição por toque no corpo do card, omitindo observações vazias e oferecendo toggle inline acessível ("Ver mais" / "Ver menos" com aria-expanded, aria-controls e aria-label contextual) acima de 2 linhas.
+    Preservar as CRUD Tables em >= 768px, o filtro global "Ver Todos", EmptyState, ActionMenu, modais e exclusão, garantindo cobertura de testes em Vitest para ambos os viewports sem duplicidade acessível.
+- id: "8-3"
+  title: Consolidação Mobile 1 Mês por Vez por Botões e Tabela 24m Semântica
+  description: >-
+    Exibir na Consolidação em < 768px apenas 1 mês por vez em 4 Data Block Cards navegáveis exclusivamente por botões da toolbar (CAP-4),
+    e migrar a matriz desktop de 24 meses (>= 768px) para semântica nativa de <table> somente leitura conforme SPEC.md, DESIGN.md e EXPERIENCE.md.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-4 em SPEC.md, DESIGN.md e EXPERIENCE.md (somente aureus-frontend-web/).
+    Em < 768px, ocultar a matriz de 24 meses e renderizar os 4 Data Block Cards na ordem Resumo Geral, Receitas por Conta (total no cabeçalho), Despesas por Conta (total no cabeçalho) e bloco único Despesas por Categoria (R$ e % na mesma linha), ocultando linhas zeradas com aviso discreto quando vazio, ConsolidacaoToolbar em 2 linhas com Picker Dialog compacto e zero listeners de swipe horizontal.
+    Sincronizar o colapso do bloco único mobile Despesas por Categoria com ambos categoriasVal e categoriasPct do desktop (recolhido quando ambos estão recolhidos e alternando ambos juntos, inclusive com "Ocultar tudo").
+    Em >= 768px, preservar os 5 blocos e migrar ConsolidacaoGrid, BlocoResumo e BlocoCategorias de role="grid" e <tr role="button"> para semântica nativa de <table> (<caption class="sr-only">, <th scope>, <button type="button" aria-expanded aria-controls> em <th> e separadores aria-hidden="true"), validando em Vitest.
+- id: "8-4"
+  title: Loading Skeletons Estruturais (UX-DR15)
+  description: >-
+    Substituir todos os textos "Carregando..." por Loading Skeletons estruturais planos compatíveis com cada rota e viewport (CAP-5),
+    preservando cabeçalhos, shell visível em dependências e cobertura de testes em Vitest conforme SPEC.md, DESIGN.md e EXPERIENCE.md.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-5 (UX-DR15) em SPEC.md, DESIGN.md e EXPERIENCE.md (somente aureus-frontend-web/).
+    Substituir todos os placeholders "Carregando..." em Login, App (ProtectedRoute sem vazar dados privados), RequiresDependencies (mantendo shell visível e exibindo skeleton da rota atual), Consolidação (toolbar e cabeçalho 24m reais no desktop, BlocoCategorias independente e 4 cards no mobile) e nas 6 páginas CRUD (cabeçalho real + 5-6 linhas no desktop / 4 cards no mobile na variante do domínio).
+    Usar blocos planos sem shimmer, respeitar prefers-reduced-motion e expor um único role="status" (aria-live="polite", aria-busy="true" e texto sr-only) por região com blocos visuais em aria-hidden="true".
+    Atualizar os testes Vitest existentes que hoje buscam strings "Carregando..." (App, BlocoResumo, ContasPage, DespesasVariaveisPage, ReceitasVariaveisPage e correlatos) e validar lint, Vitest e build antes de concluir.

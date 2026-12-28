@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+<title>Aureus — Vitrine Pública em Página Única com Índice Sticky Compacto (Mobile 390px)</title>
+<style>
+  /*
+   * Aureus Landing Page — Mobile Key Screen (< 768px / frame 390px, seguro em 360px)
+   * Esboço estático de UX (HTML+CSS puro, zero JS, zero rede externa — Fase 1).
+   * Alinhado ao pivô do Épico 11 (aureus-landing-page/) e aos achados do Reviewer Gate:
+   * - Header sticky de linha única (min-height <=56px, z-40) com rgba(248,249,250,0.88) + blur(16px)
+   * - SectionIndex compacto sticky (min-height <=44px, z-30, logo abaixo do header) com foco interno (sem corte sob z-40)
+   *   e rótulo "Parcelas" preservando WCAG 2.5.3 Label in Name
+   * - #parcelamento com todas as 6 cartas (<article> 1/5..5/5 + Quitado) e #categorias com 5 cartas (<article> + <h3>)
+   *   em cascata vertical 100% legível sem oclusão de texto
+   * - Foco invertido branco no ClosingConversionBanner, tipografia em rem com piso 0.75rem (12px) e
+   *   degradação estática sob :root[data-stage="static"], prefers-reduced-motion e max-height: 639.98px.
+   * - Em conflito com este esboço, prevalecem DESIGN.md e EXPERIENCE.md.
+   */
+  :root {
+    --primary: #004d40;
+    --primary-light: #00695c;
+    --secondary: #ffb300;
+    --surface-base: #f8f9fa;
+    --surface-raised: #ffffff;
+    --surface-muted: #f3f4f6;
+    --text-primary: #212529;
+    --text-heading: #1a1a2e;
+    --text-muted: #5a6268;
+    --border-subtle: #e5e7eb;
+    --border-light: #f3f4f6;
+    --border-control: #767e86;
+    --accent-blue-bg: #dbeafe;
+    --accent-blue-text: #1e40af;
+    --positive: #15803d;
+    --positive-bg: #dcfce7;
+    --positive-text: #064e3b;
+    --negative-bg: #ffe4e6;
+    --negative-text: #881337;
+    --amber-bg: #fef3c7;
+    --amber-border: #f59e0b;
+    --amber-text: #78350f;
+    --teal-bg: #ccfbf1;
+    --teal-text: #134e4a;
+    --header-h: 56px;
+    --index-h: 44px;
+    --top-chrome-h: 100px;
+    --font: 'Plus Jakarta Sans', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  html { overflow: visible; scroll-behavior: smooth; scroll-padding-top: var(--top-chrome-h); }
+  body {
+    overflow: visible;
+    font-family: var(--font);
+    background: #e5e7eb;
+    color: var(--text-primary);
+    font-size: 0.875rem;
+    line-height: 1.5;
+    padding: 18px 8px;
+    font-variant-numeric: tabular-nums;
+    -webkit-font-smoothing: antialiased;
+  }
+  a { color: inherit; text-decoration: none; }
+  a:focus-visible, h1:focus-visible, h2:focus-visible { outline: 2px solid var(--primary); outline-offset: 2px; }
+  .sr-only {
+    position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px;
+    overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0;
+  }
+  .num { font-variant-numeric: tabular-nums; }
+  .pos { color: var(--positive); font-weight: 700; }
+  .muted { color: var(--text-muted); }
+
+  .phone-frame {
+    width: 390px; max-width: 100%; margin: 0 auto;
+    background: var(--surface-base); border: 1px solid var(--border-control);
+    border-radius: 28px; box-shadow: 0 18px 42px rgba(26, 26, 46, 0.16);
+    position: relative;
+  }
+
+  /* Header mobile em linha única <= 56px (z-40) */
+  .m-topbar {
+    position: sticky; top: 0; z-index: 40;
+    min-height: var(--header-h);
+    background: rgba(248, 249, 250, 0.88);
+    backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px);
+    border-bottom: 1px solid var(--border-subtle);
+    border-radius: 28px 28px 0 0;
+    padding: 8px 14px;
+    display: flex; align-items: center; justify-content: space-between; gap: 8px;
+  }
+  .brand { font-size: 1.25rem; font-weight: 700; color: var(--primary); display: inline-flex; align-items: center; gap: 4px; min-height: 40px; }
+  .brand-dot { width: 7px; height: 7px; border-radius: 9999px; background: var(--secondary); }
+  .m-top-actions { display: flex; align-items: center; gap: 6px; }
+  .btn {
+    min-height: 40px; padding: 8px 12px; border-radius: 8px; font-size: 0.75rem; font-weight: 600;
+    display: inline-flex; align-items: center; justify-content: center; cursor: pointer;
+    border: 1px solid transparent; white-space: nowrap;
+  }
+  .btn-primary { background: var(--primary); color: #ffffff; }
+  .btn-primary:hover { background: var(--primary-light); }
+  .btn-outline { background: #ffffff; color: var(--text-heading); border-color: var(--border-control); }
+  .btn-outline:hover { background: var(--surface-muted); }
+  .btn-full { width: 100%; min-height: 44px; font-size: 0.875rem; border-radius: 12px; }
+
+  /* SectionIndex mobile: faixa sticky compacta <= 44px logo abaixo do header (z-30) */
+  .m-section-index {
+    position: sticky; top: var(--header-h); z-index: 30;
+    min-height: var(--index-h);
+    padding: 2px 8px;
+    background: rgba(255, 255, 255, 0.94);
+    backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px);
+    border-bottom: 1px solid var(--border-subtle);
+    display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 4px; align-items: center;
+  }
+  .m-idx-link {
+    min-height: 40px; border-radius: 8px;
+    font-size: 0.75rem; font-weight: 600; color: var(--text-muted);
+    display: flex; align-items: center; justify-content: center; text-align: center;
+    padding: 0 2px;
+  }
+  .m-idx-link:focus-visible { outline: 2px solid var(--primary); outline-offset: -2px; }
+  .m-idx-link[aria-current="location"] {
+    background: var(--primary); color: #ffffff;
+  }
+  .m-idx-link[aria-current="location"]:focus-visible {
+    outline: none;
+    box-shadow: inset 0 0 0 2px var(--primary), inset 0 0 0 4px var(--surface-raised);
+  }
+
+  /* Seções com overflow-x: clip e palcos sticky z-10 */
+  .m-section { position: relative; overflow-x: clip; }
+  .m-track { position: relative; height: 210vh; z-index: 10; }
+  .m-sticky {
+    position: sticky; top: var(--top-chrome-h);
+    max-height: calc(100dvh - var(--top-chrome-h));
+    padding: 20px 16px; text-align: center; perspective: 1000px;
+    display: flex; flex-direction: column; align-items: center; justify-content: safe center;
+  }
+  .m-sticky > * { min-width: 0; }
+  .kicker { display: inline-block; padding: 4px 12px; border-radius: 9999px; background: var(--teal-bg); color: var(--teal-text); font-size: 0.75rem; font-weight: 700; margin-bottom: 8px; }
+  .m-sticky h1 { font-size: 1.875rem; line-height: 1.12; letter-spacing: -0.025em; color: var(--text-heading); margin-bottom: 8px; }
+  .m-sticky h2 { font-size: 1.5rem; line-height: 1.15; letter-spacing: -0.02em; color: var(--text-heading); margin-bottom: 6px; }
+  .m-sticky p { font-size: 0.875rem; color: var(--text-muted); margin-bottom: 14px; }
+
+  .m-hero-3d {
+    width: 100%; background: #ffffff; border: 1px solid var(--border-subtle); border-radius: 16px;
+    padding: 14px 16px; text-align: left;
+    box-shadow: 0 24px 46px -12px rgba(26, 26, 46, 0.20);
+    transform: rotateX(18deg) rotateY(-6deg) scale(0.96);
+  }
+  .m-row { display: flex; justify-content: space-between; gap: 8px; padding: 7px 0; border-bottom: 1px solid var(--border-light); font-size: 0.8125rem; }
+  .m-row:last-child { border-bottom: 0; }
+
+  /* Parcelamento mobile: todas as 6 cartas (<article> 1/5..5/5 + Quitado) sem oclusão */
+  .m-deal-stack { width: 100%; display: flex; flex-direction: column; gap: 6px; }
+  .m-deal-card {
+    background: #ffffff; border: 1px solid var(--border-subtle); border-radius: 12px;
+    padding: 8px 12px; display: flex; justify-content: space-between; align-items: center; gap: 8px;
+    font-size: 0.75rem; text-align: left; box-shadow: 0 6px 14px rgba(26, 26, 46, 0.08);
+  }
+  .m-deal-card h3 { font-size: 0.8125rem; font-weight: 700; color: var(--text-heading); }
+  .m-deal-card.free { border: 2px solid var(--positive); background: var(--positive-bg); color: var(--positive-text); }
+  .m-deal-card.free h3 { color: var(--positive-text); }
+  .m-pill-neg { padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: var(--negative-bg); color: var(--negative-text); white-space: nowrap; }
+  .m-pill-pos { padding: 2px 8px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: var(--positive); color: #ffffff; white-space: nowrap; }
+
+  /* Categorias mobile: cascata vertical 3D 100% legível sem oclusão de texto */
+  .m-pack-arena {
+    width: 100%; display: flex; flex-direction: column; gap: 8px;
+    transform-style: preserve-3d;
+  }
+  .m-poke-card {
+    width: 100%;
+    background: #ffffff; border: 2px solid var(--border-subtle); border-radius: 20px;
+    padding: 10px 14px; text-align: left;
+    display: flex; flex-direction: column; gap: 4px;
+    box-shadow: 0 12px 24px -10px rgba(26, 26, 46, 0.16);
+  }
+  .m-poke-head { display: flex; justify-content: space-between; align-items: center; gap: 8px; font-size: 0.75rem; }
+  .m-poke-card h3 { font-size: 0.9375rem; font-weight: 700; color: var(--text-heading); }
+  .m-poke-card p { font-size: 0.75rem; color: var(--text-muted); margin-bottom: 0; }
+  .m-poke-custom {
+    border-color: var(--secondary);
+    background: linear-gradient(150deg, #ffffff 0%, #fef3c7 55%, #ccfbf1 100%);
+    box-shadow: 0 18px 34px -10px rgba(0, 77, 64, 0.24);
+    transform: translateZ(20px);
+  }
+
+  /* ClosingConversionBanner mobile com foco invertido branco */
+  .m-closing { margin: 16px; padding: 24px 16px; border-radius: 24px; background: var(--primary); color: #ffffff; text-align: center; }
+  .m-closing a:focus-visible { outline: 2px solid var(--surface-raised); outline-offset: 2px; }
+  .m-closing-badge {
+    display: inline-block; padding: 3px 10px; border-radius: 9999px; margin-bottom: 10px;
+    font-size: 0.75rem; font-weight: 700; text-transform: uppercase;
+    background: var(--amber-bg); color: var(--amber-text);
+  }
+  .btn-on-dark { background: #ffffff; color: var(--primary); }
+  .btn-on-dark:hover { background: var(--surface-muted); }
+  .btn-ghost-dark { background: rgba(255, 255, 255, 0.12); color: #ffffff; border-color: var(--teal-bg); }
+  .btn-ghost-dark:hover { background: rgba(255, 255, 255, 0.22); }
+
+  /* Seção 4 (#engenharia) unificada em 1 coluna */
+  .m-eng { padding: 28px 16px; display: flex; flex-direction: column; gap: 14px; }
+  .m-eng-card { background: #ffffff; border: 1px solid var(--border-subtle); border-radius: 16px; padding: 16px; }
+  .m-eng-card h3 { font-size: 1rem; color: var(--text-heading); margin: 8px 0 6px; }
+  .m-eng-card p { font-size: 0.8125rem; color: var(--text-muted); }
+  .m-eng-tag { display: inline-block; padding: 2px 9px; border-radius: 9999px; font-size: 0.75rem; font-weight: 700; background: var(--teal-bg); color: var(--teal-text); }
+
+  /* Footer na base */
+  .m-footer {
+    padding: 18px 16px 24px; border-top: 1px solid var(--border-subtle);
+    font-size: 0.75rem; color: var(--text-muted); display: flex; flex-direction: column; gap: 10px;
+  }
+  .m-footer-links { display: flex; flex-wrap: wrap; gap: 12px; font-weight: 600; color: var(--primary); }
+  .m-footer-links a { min-height: 40px; display: inline-flex; align-items: center; }
+
+  /* Orçamento vertical compacto em alturas 640px..759px */
+  @media (min-height: 640px) and (max-height: 759.98px) {
+    .m-sticky { padding: 12px 16px; }
+    .m-sticky h1 { font-size: 1.5rem; }
+    .m-sticky h2 { font-size: 1.3125rem; }
+    .m-sticky p { margin-bottom: 10px; }
+    .m-poke-card { padding: 7px 12px; }
+  }
+
+  /* Degradação estática (:root[data-stage="static"], reduced-motion ou altura < 640px) */
+  :root[data-stage="static"] *, :root[data-stage="static"] *::before, :root[data-stage="static"] *::after { animation: none !important; transition: none !important; }
+  :root[data-stage="static"] .m-track { height: auto !important; }
+  :root[data-stage="static"] .m-sticky { position: static !important; max-height: none !important; perspective: none !important; }
+  :root[data-stage="static"] .m-hero-3d, :root[data-stage="static"] .m-poke-custom { transform: none !important; }
+
+  @media (prefers-reduced-motion: reduce), (max-height: 639.98px) {
+    html { scroll-behavior: auto; }
+    *, *::before, *::after { animation: none !important; transition: none !important; }
+    .m-track { height: auto !important; }
+    .m-sticky { position: static !important; max-height: none !important; perspective: none !important; }
+    .m-hero-3d, .m-poke-custom { transform: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<div class="phone-frame">
+  <header class="m-topbar">
+    <a href="#visao-geral" class="brand">Aureus<span class="brand-dot" aria-hidden="true"></span></a>
+    <div class="m-top-actions">
+      <a href="https://aureus.guilhermepagio.dev/demonstracao" class="btn btn-outline" aria-label="Testar sem login (abre em nova aba)" target="_blank" rel="noopener noreferrer">Testar</a>
+      <a href="https://aureus.guilhermepagio.dev" class="btn btn-primary" aria-label="Acessar o Aureus (abre em nova aba)" target="_blank" rel="noopener noreferrer">Acessar</a>
+    </div>
+  </header>
+
+  <nav class="m-section-index" aria-label="Índice da página">
+    <a href="#visao-geral" class="m-idx-link" aria-current="location">Visão Geral</a>
+    <a href="#parcelamento" class="m-idx-link">Parcelas</a>
+    <a href="#categorias" class="m-idx-link">Categorias</a>
+    <a href="#engenharia" class="m-idx-link">Engenharia</a>
+  </nav>
+
+  <main>
+    <section id="visao-geral" class="m-section" aria-labelledby="m-heading-visao-geral">
+      <div class="m-track">
+        <div class="m-sticky">
+          <span class="kicker">24 meses à frente</span>
+          <h1 id="m-heading-visao-geral" tabindex="-1">Saiba quanto vai sobrar antes da próxima compra.</h1>
+          <p>Veja o impacto das suas parcelas mês a mês pelos próximos dois anos.</p>
+          <div style="width:100%; display:flex; flex-direction:column; gap:8px; margin-bottom:14px;">
+            <a href="https://aureus.guilhermepagio.dev/demonstracao" class="btn btn-primary btn-full" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+            <a href="https://aureus.guilhermepagio.dev" class="btn btn-outline btn-full" target="_blank" rel="noopener noreferrer">Entrar com Google<span class="sr-only"> (abre em nova aba)</span></a>
+          </div>
+          <div class="m-hero-3d">
+            <div class="m-row"><strong>Sobra Acumulada (12m)</strong><span class="pos num">+R$ 21.620,00</span></div>
+            <div class="m-row"><span>Durante a viagem (Jan–Mai)</span><span class="pos num">+R$ 1.180/mês</span></div>
+            <div class="m-row"><span>Após quitar (Jun+)</span><span class="pos num">+R$ 2.130/mês</span></div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="parcelamento" class="m-section" aria-labelledby="m-heading-parcelamento">
+      <div class="m-track">
+        <div class="m-sticky">
+          <span class="kicker">Parcelamento sem surpresa</span>
+          <h2 id="m-heading-parcelamento" tabindex="-1">Veja cada parcela pousar no mês certo.</h2>
+          <p>Descubra exatamente quando a fatura aperta e quando seu fôlego volta.</p>
+          <div class="m-deal-stack" role="group" aria-label="Baralho vertical de 6 cartas de parcelas e quitação">
+            <article class="m-deal-card"><div><h3>Jan 2027</h3><span class="muted">Viagem · R$ 320,00</span></div><span class="m-pill-neg">Parcela 1/5</span></article>
+            <article class="m-deal-card"><div><h3>Fev 2027</h3><span class="muted">Viagem · R$ 320,00</span></div><span class="m-pill-neg">Parcela 2/5</span></article>
+            <article class="m-deal-card"><div><h3>Mar 2027</h3><span class="muted">Viagem · R$ 320,00</span></div><span class="m-pill-neg">Parcela 3/5</span></article>
+            <article class="m-deal-card"><div><h3>Abr 2027</h3><span class="muted">Viagem · R$ 320,00</span></div><span class="m-pill-neg">Parcela 4/5</span></article>
+            <article class="m-deal-card"><div><h3>Mai 2027</h3><span class="muted">Viagem · R$ 320,00</span></div><span class="m-pill-neg">Última 5/5</span></article>
+            <article class="m-deal-card free"><div><h3>Jun 2027+</h3><span>Sobra +R$ 2.130/mês</span></div><span class="m-pill-pos">Quitado</span></article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section id="categorias" class="m-section" aria-labelledby="m-heading-categorias">
+      <div class="m-track">
+        <div class="m-sticky">
+          <span class="kicker">Categorias com a sua cara</span>
+          <h2 id="m-heading-categorias" tabindex="-1">Monte seu próprio baralho de categorias.</h2>
+          <p>Use sugestões práticas ou crie quantas categorias quiser.</p>
+
+          <div class="m-pack-arena" role="group" aria-label="Cartas de categorias em cascata vertical legível">
+            <article class="m-poke-card">
+              <div class="m-poke-head"><strong style="color:var(--amber-text);">SUGESTÃO</strong><span class="num muted">71,4%</span></div>
+              <h3>Essencial</h3>
+              <p>Moradia, mercado e rotina básica.</p>
+            </article>
+            <article class="m-poke-card">
+              <div class="m-poke-head"><strong style="color:var(--teal-text);">SUGESTÃO</strong><span class="num muted">16,9%</span></div>
+              <h3>Investimentos</h3>
+              <p>Seus aportes mensais como prioridade.</p>
+            </article>
+            <article class="m-poke-card m-poke-custom">
+              <div class="m-poke-head"><strong style="color:var(--primary);">100% LIVRE</strong><strong style="color:var(--primary);">+ Criar</strong></div>
+              <h3>Suas Categorias</h3>
+              <p style="color:var(--text-heading);">Viagens, Pet, Estudos, Reforma — você decide.</p>
+            </article>
+            <article class="m-poke-card">
+              <div class="m-poke-head"><strong style="color:var(--accent-blue-text);">SUGESTÃO</strong><span class="num muted">8,3%</span></div>
+              <h3>Lazer</h3>
+              <p>Descanso e passeios sem culpa.</p>
+            </article>
+            <article class="m-poke-card">
+              <div class="m-poke-head"><strong style="color:var(--negative-text);">SUGESTÃO</strong><span class="num muted">3,4%</span></div>
+              <h3>Não Essencial</h3>
+              <p>Compras pontuais ajustáveis.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div class="m-closing">
+      <span class="m-closing-badge">Simples, direto e gratuito</span>
+      <h2 style="font-size:1.375rem; margin-bottom:8px;">Teste agora sem criar conta.</h2>
+      <p style="font-size:0.8125rem; color:var(--teal-bg); margin-bottom:14px;">Explore a demonstração interativa ou entre com sua conta Google.</p>
+      <div style="display:flex; flex-direction:column; gap:8px;">
+        <a href="https://aureus.guilhermepagio.dev/demonstracao" class="btn btn-on-dark btn-full" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+        <a href="https://aureus.guilhermepagio.dev" class="btn btn-ghost-dark btn-full" target="_blank" rel="noopener noreferrer">Acessar o Aureus<span class="sr-only"> (abre em nova aba)</span></a>
+      </div>
+    </div>
+
+    <section id="engenharia" class="m-section m-eng" aria-labelledby="m-heading-engenharia">
+      <span class="kicker" style="align-self:flex-start;">Bastidores Técnicos</span>
+      <h2 id="m-heading-engenharia" tabindex="-1" style="font-size:1.5rem; color:var(--text-heading);">Arquitetura e processo AI-First</h2>
+      <article class="m-eng-card"><span class="m-eng-tag">Backend &amp; Dados</span><h3>Java 21, Spring Boot &amp; Flyway</h3><p>Monólito modular, PostgreSQL com <code>ddl-auto=validate</code>, isolamento multi-tenant via <code>@TenantId</code>, <code>Idempotency-Key</code> e logs pós-commit sem PII.</p></article>
+      <article class="m-eng-card"><span class="m-eng-tag">Segurança &amp; Frontend</span><h3>OAuth 2.0 HttpOnly &amp; React 19</h3><p>Login Google sem senha local com CSRF double-submit, interface responsiva (zero overflow mobile) e vitrine desacoplada do app e de <code>/demonstracao/*</code>.</p></article>
+      <article class="m-eng-card"><span class="m-eng-tag">Qualidade Contínua</span><h3>Pirâmide de 4 Camadas + CI</h3><p>Unitários JVM, Testcontainers Postgres, Vitest/Testing Library e Playwright E2E Desktop/Mobile em Pull Requests.</p></article>
+      <article class="m-eng-card"><span class="m-eng-tag">Spec-Driven</span><h3>BMad Method &amp; Documentação</h3><p>PRD, Architecture Spine, UX Spines, Specs e racional humano abertos no GitHub.</p></article>
+      <a href="https://github.com/guilhermepagio/projeto-aureus" class="btn btn-primary btn-full" target="_blank" rel="noopener noreferrer">Explorar repositório no GitHub<span class="sr-only"> (abre em nova aba)</span></a>
+      <a href="https://www.linkedin.com/in/guilhermepagio/" class="btn btn-outline btn-full" target="_blank" rel="noopener noreferrer">Conectar no LinkedIn<span class="sr-only"> (abre em nova aba)</span></a>
+    </section>
+  </main>
+
+  <footer class="m-footer">
+    <span>Aureus · Guilherme Pagio · aureus.guilhermepagio.com.br</span>
+    <div class="m-footer-links">
+      <a href="https://aureus.guilhermepagio.dev" target="_blank" rel="noopener noreferrer">Aplicação<span class="sr-only"> (abre em nova aba)</span></a>
+      <a href="https://aureus.guilhermepagio.dev/demonstracao" target="_blank" rel="noopener noreferrer">Testar sem login<span class="sr-only"> (abre em nova aba)</span></a>
+      <a href="https://github.com/guilhermepagio/projeto-aureus" target="_blank" rel="noopener noreferrer">GitHub<span class="sr-only"> (abre em nova aba)</span></a>
+      <a href="https://www.linkedin.com/in/guilhermepagio/" target="_blank" rel="noopener noreferrer">LinkedIn<span class="sr-only"> (abre em nova aba)</span></a>
+    </div>
+  </footer>
+</div>
+
+</body>
+</html>

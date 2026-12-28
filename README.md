@@ -31,7 +31,7 @@ Abaixo está a organização da estrutura do projeto. Por aqui é possível nave
 | 🟢 | **[📂 /aureus-frontend-web](./aureus-frontend-web/)** | **Frontend Web** | Código-fonte da aplicação web (React + Vite + Tailwind). |
 | 🔴 | [![GitHub](https://img.shields.io/badge/🚧_(Em_breve)-black?style=for-the-badge)](https://github.com/guilhermepagio/projeto-aureus) | **Frontend App** | App multiplataforma (Flutter para Mobile e Desktop). |
 | 🟢 | **[📂 /_bmad-output](./_bmad-output/)** | **Artefatos BMad** | Planejamento, requisitos, PRD, arquitetura e UX gerados por IA. |
-| 🟢 | **[📂 /aureus-docs](./aureus-docs/por-que-o-projeto-e-assim.md)** | **Documentação Humana** | Racional das decisões do projeto e [arquitetura de testes](./aureus-docs/architecture/testing.md). |
+| 🟢 | **[📂 /aureus-docs](./aureus-docs/por-que-o-projeto-e-assim.md)** | **Documentação Humana** | Racional das decisões do projeto, [arquitetura de testes](./aureus-docs/architecture/testing.md) e [mockups no Paper](./aureus-docs/design/README.md). |
 | 🟢 | **[📂 /aureus-scripts](./aureus-scripts/run-unit-tests.sh)** | **Automação Local** | Scripts de validação contínua (`run-unit-tests.sh`) e auditoria (`run-security-audit.sh`). |
 | 🔴 | [![GitHub](https://img.shields.io/badge/🚧_(Em_breve)-black?style=for-the-badge)](https://github.com/guilhermepagio/projeto-aureus-docs) | **Coleções Postman** | Coleções do Postman. |
 

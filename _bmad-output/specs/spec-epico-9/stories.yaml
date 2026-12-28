@@ -1,0 +1,48 @@
+- id: "9-1"
+  title: Base E2E, Dockerfile Compartilhado, Mock OIDC e Isolamento Multi-Tenant
+  description: >-
+    Implementar o Dockerfile multi-stage compartilhado da API (CAP-1) e o harness E2E reproduzível com Compose, gateway Nginx em mesma origem, Mock OIDC externo e scripts locais (CAP-2).
+    Estruturar o pacote aureus-e2e/ com fixtures isoladas por cenário/retry e provar autenticação, recusa OIDC e multi-tenancy na borda Nginx-Spring (CAP-3) conforme SPEC.md, ARCHITECTURE-SPINE.md e test-design-epic-9.md.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-1, CAP-2 e CAP-3 em SPEC.md, ARCHITECTURE-SPINE.md (C-3, AD-8 a AD-11 e AD-25) e test-design-epic-9.md.
+    Construir aureus-backend-api/Dockerfile (multi-stage Java 21, usuário não-root, JAVA_TOOL_OPTIONS, healthcheck nativo não-JVM em /actuator/health) e .dockerignore (excluindo .env*, target/, .idea/, .vscode/) sem alterar código Java, application.yaml ou migrações Flyway.
+    Orquestrar docker-compose.e2e.yml na raiz (portas padrão E2E_PORT=18088 e OIDC_PORT=18089, postgres:16-alpine e mock-oauth2-server:7.0.2 com healthcheck service_healthy verificado na imagem real sem assumir curl), gateway nginx:1.30-alpine em aureus-e2e/nginx/ declarando depends_on: backend: condition: service_healthy e healthcheck nativo sem curl (ex.: wget -q --spider http://127.0.0.1:<porta-interna>/, garantindo prontidão após envsubst sob docker compose up -d --build --wait) e compilando aureus-frontend-web/ em build multi-stage autocontido (proxy_pass sem barra final, NGINX_ENVSUBST_FILTER, FORWARD_HEADERS_STRATEGY=native, origem literal http://localhost:<E2E_PORT>) e loginPagePath versionado em aureus-e2e/mock-oidc/login-page.html (login e recusa access_denied).
+    Manter playwright.config.ts agnóstico apontando para http://localhost:${E2E_PORT} já ativo, encapsular docker compose up/down nos scripts locais test (limpo com down -v) e test:dev (persistente) em aureus-e2e/package.json (Node 24 LTS, @playwright/test 1.65.2, @seontechnologies/playwright-utils), exportar apenas merged-fixtures.ts (com exceção documentada tenantAuth sem storageState e aureusApi fazendo GET /api/v1/auth/me antes de mutações para X-XSRF-TOKEN e Idempotency-Key), e validar 9.1-INFRA-001, 9.1-E2E-001..005 e 9.1-API-001..003 inclusive com --repeat-each=3 --workers=2, mantendo ./aureus-scripts/run-unit-tests.sh intacto (< 30s sem Docker).
+- id: "9-2"
+  title: Suíte E2E Desktop — Fluxos Financeiros, Idempotência, Matriz 24m e Skeletons
+  description: >-
+    Validar ponta a ponta em navegador desktop 1280x800 todas as jornadas financeiras críticas, CRUD das 6 entidades, parcelamento com preservação de Idempotency-Key e matriz de 24 meses conforme CAP-4 de SPEC.md e test-design-epic-9.md.
+    Cobrir também fallback 404, loading skeletons desktop (9.2-E2E-006) e baseline de carga (9.2-PERF-001) após inspeção do DOM entregue no Épico 8.
+  spec_checkpoint: false
+  done_checkpoint: false
+  invoke_dev_with: >-
+    Escopo: CAP-4 em SPEC.md, SPEC-epico-8/SPEC.md e test-design-epic-9.md (pré-requisito: Épico 8 implementado e Story 9-1 verde).
+    Antes de consolidar os arquivos .spec.ts, inspecionar a UI entregue pelo Épico 8 via playwright-cli snapshot para confirmar seletores acessíveis reais (semântica nativa de <table> na matriz 24m, skeletons role="status", modais e toolbars).
+    Implementar os cenários desktop em 1280x800 (9.2-E2E-001..008, incluindo a variante desktop de 9.2-E2E-006 e 9.2-PERF-001), usando exclusivamente support/merged-fixtures.ts (interceptNetworkCall antes da ação, zero page.waitForTimeout), semeando pré-condições via aureusApi e exercitando reuso de Idempotency-Key na UI após falha 503 simulada, bloqueio inline ON DELETE RESTRICT e apuração de Sobra Retroativa Acumulada sem page.reload().
+    No cenário 9.2-PERF-001, semear massa pragmática (~4 contas, ~8 categorias e ~40 movimentações distribuídas nos 24 meses) apenas para coletar timings baseline em JUnit XML e Trace Viewer sem impor teto numérico rígido prévio.
+- id: "9-3"
+  title: Suíte E2E Mobile Zero-Overflow, Skeletons Mobile e Perfis Local e PR Gate
+  description: >-
+    Validar em viewports mobile (< 768px) zero rolagem horizontal, cards CRUD, ergonomia de overlays, skeletons mobile (9.2-E2E-006) e Consolidação de 1 mês por vez sem swipe conforme CAP-5 de SPEC.md, SPEC-epico-8 e test-design-epic-9.md.
+    Consolidar os scripts locais limpo/persistente dos 24 cenários multi-resolução, o script Compose-free test:ci do PR Gate (Desktop Chromium 1280x800 e Mobile WebKit 390x844 com viewport-fit=cover e 100dvh) e os relatórios HTML/JUnit XML no playwright.config.ts.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-5 em SPEC.md, ARCHITECTURE-SPINE.md (AD-10 e AD-25), SPEC-epico-8/SPEC.md e test-design-epic-9.md.
+    Implementar os cenários mobile em 360x800 e 390x844 (9.3-E2E-001..005, variante mobile de skeletons UX-DR15 de 9.2-E2E-006 e 9.3-EXP-001 cobrindo viewport-fit=cover, 100dvh e prefers-reduced-motion: reduce em WebKit e Chromium), confirmando seletores reais do Épico 8 antes da escrita.
+    Garantir asserção scrollWidth <= innerWidth em todas as rotas e overlays abertos (Bottom Sheet, Picker Dialog, ActionMenu acima da Bottom Navigation e DeleteConfirmModal), 3 variantes de CRUD Mobile Card, 4 Data Block Cards na ordem correta sem linhas zeradas, ausência de FAB e prova negativa de swipe horizontal na Consolidação mobile.
+    Organizar projetos/tags no playwright.config.ts e scripts em aureus-e2e/package.json para suportar tanto a suíte local completa (24 cenários em 1280x800 Chromium, 360x800 Chromium, 390x844 Chromium e 390x844 WebKit, mantendo a orquestração do Compose apenas nos scripts locais test e test:dev) quanto o script canônico de CI test:ci estritamente Compose-free (executa apenas o recorte PR Gate — P0 + P1 incluindo skeletons desktop/mobile + 9.2-PERF-001 + viewport-fit=cover/100dvh em Desktop Chromium 1280x800 e Mobile WebKit 390x844 — contra o stack já saudável em http://localhost:${E2E_PORT}, proibido chamar docker compose up ou down -v). Fixar no playwright.config.ts relatório HTML em aureus-e2e/playwright-report/ com open: 'never' no CI e JUnit XML obrigatoriamente em aureus-e2e/test-results/results.xml, validando também ./aureus-scripts/run-unit-tests.sh --with-integration sem regressões.
+- id: "9-4"
+  title: Atualização da Documentação Canônica de Testes e Decisões (aureus-docs/)
+  description: >-
+    Evoluir aureus-docs/architecture/testing.md para a pirâmide de 4 camadas com matriz de cobertura e comandos reais de execução, e atualizar aureus-docs/por-que-o-projeto-e-assim.md conforme CAP-6 de SPEC.md.
+    Executar em sessão dedicada somente após as suítes das histórias 9-1 a 9-3 estarem implementadas e verificadas, preservando coerência com ARCHITECTURE-SPINE.md, test-design-epic-9.md e run-unit-tests.sh.
+  spec_checkpoint: false
+  done_checkpoint: true
+  invoke_dev_with: >-
+    Escopo: CAP-6 em SPEC.md, Exit Criteria de test-design-epic-9.md e orientações de ARCHITECTURE-SPINE.md e roteiro-epicos-v1-finalizacao.md.
+    Atualizar aureus-docs/architecture/testing.md apenas com comandos, contagens e resultados efetivamente validados nas histórias 9-1 a 9-3: evoluir a pirâmide de 3 para 4 camadas adicionando a Camada 4 (E2E Playwright Desktop/Mobile + Docker Compose + Mock OIDC em aureus-e2e/), atualizar a Seção 4 com o histórico do adiamento na V1 e os motivos da adoção controlada no Épico 9, atualizar a Matriz Qualitativa de Cobertura e o Guia Prático do Desenvolvedor Solo com os comandos reais de aureus-e2e/ separados de run-unit-tests.sh.
+    Atualizar aureus-docs/por-que-o-projeto-e-assim.md adicionando aureus-e2e/ à convenção aureus-* e documentando os porquês arquiteturais de C-3 (Dockerfile único), AD-8 (Mock OIDC externo por env vars), AD-9 (Nginx mesma origem e split-horizon), AD-10 (isolamento fora do pre-push) e AD-11 (isolamento por cenário/retry sem TRUNCATE).
+    Conferir os Exit Criteria do Épico 9 (100% P0, >= 95% P1, riscos R-001..R-005 mitigados, evidências coletadas e ./aureus-scripts/run-unit-tests.sh --with-integration verde) sem inventar métricas ou comandos não executados.

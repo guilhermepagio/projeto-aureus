@@ -31,7 +31,7 @@
 # - Dev moves story to 'review', then runs code-review (fresh context, different LLM recommended)
 # - Retrospective appends its action items to action_items; the status view surfaces open ones
 generated: 08-17-2026 18:28
-last_updated: '11-29-2026 10:53'
+last_updated: '12-27-2026 13:26'
 project: projeto-aureus
 tracking_system: file-system
 story_location: _bmad-output/implementation-artifacts
@@ -87,6 +87,44 @@ development_status:
   7-7-observabilidade-complementar-csrf-oauth-mdc-e-logs-pos-commit: done
   7-8-idempotencia-nos-posts-financeiros-com-idempotency-key: done
   epic-7-retrospective: done # concluída em 2026-10-25 para 7.1-7.5; Epic 7 estendido para pendências técnicas V1 em 2026-11-14/2026-11-16 (7.6 -> 7.7 -> 7.8)
+
+  # FASE 1 CONCLUÍDA (2026-12-27): todos os 6 épicos (8 a 13) estão especificados e registrados
+  # neste arquivo e o AGENTS.md (+ CLAUDE.md) foi gerado na raiz. Fase 2 liberada a partir da main
+  # após o merge de planning/epicos-v1-finalizacao (iniciar pelo Épico 8 em feature/epico-8). Ver roteiro-epicos-v1-finalizacao.md.
+  epic-8: backlog
+  8-1-shell-login-toolbars-pickers-modais-e-acessibilidade-base: backlog
+  8-2-visão-mobile-em-cards-para-as-6-telas-de-crud: backlog
+  8-3-consolidação-mobile-1-mês-por-vez-por-botões-e-tabela-24m-se: backlog
+  8-4-loading-skeletons-estruturais-ux-dr15: backlog
+  epic-8-retrospective: optional
+
+  epic-9: backlog
+  9-1-base-e2e-dockerfile-compartilhado-mock-oidc-e-isolamento-mul: backlog
+  9-2-suíte-e2e-desktop-fluxos-financeiros-idempotência-matriz-24m: backlog
+  9-3-suíte-e2e-mobile-zero-overflow-skeletons-mobile-e-perfis-loc: backlog
+  9-4-atualização-da-documentação-canônica-de-testes-e-decisões-au: backlog
+  epic-9-retrospective: optional
+
+  epic-10: backlog
+  10-1-entrada-pública-sem-login-prefixo-demonstracao-e-isolamento: backlog
+  10-2-motor-em-memória-efêmera-cenário-inicial-paridade-matemática: backlog
+  epic-10-retrospective: optional
+
+  epic-11: backlog
+  11-1-vitrine-comercial-3d-seção-engenharia-unificada-e-índice-lat: backlog
+  11-2-responsividade-acessibilidade-seo-estático-smoke-tests-e-red: backlog
+  epic-11-retrospective: optional
+
+  epic-12: backlog
+  12-1-workflow-de-pr-gate-onda-1-backend-unit-it-frontend-landing: backlog
+  12-2-gate-e2e-playwright-onda-2-wiring-final-do-ci-gate-github-ru: backlog
+  epic-12-retrospective: optional
+
+  epic-13: backlog
+  13-1-containerização-de-produção-reuso-do-dockerfile-multi-stage: backlog
+  13-2-roteamento-e-contrato-oauth2-cookies-para-aureus-guilhermepa: backlog
+  13-3-pipeline-de-deploy-contínuo-cd-landing-isolada-na-vercel-seg: backlog
+  epic-13-retrospective: optional
 action_items:
   - id: epic-4-retro-item-10-otimizar-agregação-de-transações-no-back
     epic: 4

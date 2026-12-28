@@ -1,72 +1,446 @@
 <!DOCTYPE html>
 <html lang="pt-BR">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1.0">
-<title>Aureus — UX Validation Report</title>
-<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap" rel="stylesheet">
+<meta charset="utf-8">
+<title>UX Design Validation: Aureus (Épico 10 — Modo Demonstração)</title>
 <style>
-  body { font-family: 'Plus Jakarta Sans', sans-serif; background: #FAFAFA; color: #1A1A2E; line-height: 1.6; padding: 40px; max-width: 800px; margin: 0 auto; }
-  h1 { color: #0D7377; border-bottom: 2px solid #E8F4F4; padding-bottom: 10px; }
-  h2 { color: #1A1A2E; margin-top: 30px; }
-  .card { background: #fff; border: 1px solid #E5E7EB; border-radius: 8px; padding: 20px; margin-bottom: 20px; box-shadow: 0 1px 3px rgba(0,0,0,0.08); }
-  .badge { display: inline-block; padding: 4px 8px; border-radius: 4px; font-size: 12px; font-weight: 700; text-transform: uppercase; margin-right: 8px; }
-  .badge.critical { background: #FEF2F2; color: #DC2626; border: 1px solid #FCA5A5; }
-  .badge.high { background: #FFF7ED; color: #EA580C; border: 1px solid #FDBA74; }
-  .badge.medium { background: #FEFCE8; color: #CA8A04; border: 1px solid #FDE047; }
-  .badge.low { background: #F3F4F6; color: #4B5563; border: 1px solid #D1D5DB; }
-  ul { padding-left: 20px; }
-  li { margin-bottom: 12px; }
+  :root {
+    --bg: #fafaf9;
+    --surface: #ffffff;
+    --border: #e7e5e4;
+    --text: #1c1917;
+    --muted: #78716c;
+
+    --verdict-strong: #16a34a;
+    --verdict-adequate: #65a30d;
+    --verdict-thin: #d97706;
+    --verdict-broken: #dc2626;
+
+    --sev-low: #64748b;
+    --sev-medium: #ca8a04;
+    --sev-high: #ea580c;
+    --sev-critical: #dc2626;
+  }
+  * { box-sizing: border-box; }
+  html, body { margin: 0; padding: 0; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    line-height: 1.6;
+    font-size: 15px;
+  }
+  .container { max-width: 960px; margin: 0 auto; padding: 32px 24px 64px; }
+
+  header.report-header {
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 24px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 24px;
+  }
+  .title h1 { margin: 0; font-size: 22px; font-weight: 600; letter-spacing: -0.01em; }
+  .title .subtitle { color: var(--muted); font-size: 13px; margin-top: 4px; font-family: ui-monospace, "SF Mono", Menlo, monospace; }
+
+  .synthesis {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-left: 3px solid var(--verdict-strong);
+    border-radius: 8px;
+    padding: 18px 22px;
+    margin-bottom: 24px;
+    font-size: 15.5px;
+  }
+  .synthesis p { margin: 0 0 10px; }
+  .synthesis p:last-child { margin-bottom: 0; }
+
+  .dimension-summary {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 10px;
+    margin-bottom: 24px;
+  }
+  .dim-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 12px 14px;
+  }
+  .dim-card .dim-name { font-size: 13px; color: var(--muted); margin-bottom: 6px; }
+  .dim-card .dim-verdict { font-size: 14px; font-weight: 600; text-transform: uppercase; }
+
+  section.dimension, section.reviewer-section { margin-bottom: 14px; }
+  section.dimension details, section.reviewer-section details {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+  }
+  section summary {
+    padding: 14px 20px;
+    cursor: pointer;
+    user-select: none;
+    list-style: none;
+    display: flex;
+    align-items: center;
+    gap: 12px;
+  }
+  section summary::-webkit-details-marker { display: none; }
+  section summary::before {
+    content: "▸";
+    display: inline-block;
+    color: var(--muted);
+    transition: transform 0.15s ease;
+  }
+  section details[open] summary::before { transform: rotate(90deg); }
+  section summary h2 {
+    display: inline;
+    margin: 0;
+    font-size: 16px;
+    font-weight: 600;
+    letter-spacing: -0.005em;
+    flex: 1;
+  }
+  .verdict-pill {
+    font-size: 11px;
+    padding: 3px 10px;
+    border-radius: 999px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: white;
+  }
+  .verdict-strong { background: var(--verdict-strong); }
+  .verdict-adequate { background: var(--verdict-adequate); }
+  .verdict-thin { background: var(--verdict-thin); }
+  .verdict-broken { background: var(--verdict-broken); }
+
+  .dim-body { padding: 4px 20px 18px; }
+  .dim-judgment { color: var(--text); font-size: 14.5px; }
+  .dim-judgment p { margin: 0 0 10px; }
+
+  .findings-list { padding: 0 20px 12px; }
+  article.finding {
+    padding: 14px 0;
+    border-top: 1px solid var(--border);
+  }
+  article.finding:first-child { border-top: none; }
+  article.finding header {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin-bottom: 6px;
+  }
+  .badge {
+    font-size: 10.5px;
+    padding: 3px 8px;
+    border-radius: 4px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    line-height: 1.4;
+  }
+  .badge-sev-low { background: rgba(100, 116, 139, 0.12); color: var(--sev-low); }
+  .badge-sev-medium { background: rgba(202, 138, 4, 0.14); color: var(--sev-medium); }
+  .badge-sev-high { background: rgba(234, 88, 12, 0.14); color: var(--sev-high); }
+  .badge-sev-critical { background: rgba(220, 38, 38, 0.14); color: var(--sev-critical); }
+  .finding-title { margin: 0; font-size: 15px; font-weight: 500; flex: 1; min-width: 200px; }
+  .finding-location { font-family: ui-monospace, "SF Mono", Menlo, monospace; font-size: 12.5px; color: var(--muted); }
+  .finding-note, .finding-fix { margin-top: 6px; font-size: 14px; }
+  .finding-fix strong { color: var(--muted); font-weight: 500; }
+
+  .reviewer-source {
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+
+  .mechanical {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 16px 20px;
+    margin-top: 24px;
+    font-size: 14px;
+  }
+  .mechanical h3 { margin: 0 0 10px; font-size: 14px; font-weight: 600; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
+  .mechanical ul { margin: 0; padding-left: 20px; }
+  .mechanical li { margin-bottom: 4px; color: var(--text); }
+
+  footer.report-footer {
+    margin-top: 40px;
+    padding-top: 16px;
+    border-top: 1px solid var(--border);
+    font-size: 12px;
+    color: var(--muted);
+    font-family: ui-monospace, "SF Mono", Menlo, monospace;
+  }
+  footer .meta { display: flex; gap: 24px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
+  <div class="container">
 
-<h1>Validation Report — Aureus UX</h1>
-<p><strong>DESIGN.md:</strong> <code>DESIGN.md</code><br>
-<strong>EXPERIENCE.md:</strong> <code>EXPERIENCE.md</code></p>
+    <header class="report-header">
+      <div class="title">
+        <h1>Aureus (Épico 10 — Modo Demonstração) — UX Design Validation Report</h1>
+        <div class="subtitle">_bmad-output/planning-artifacts/ux-designs/ux-aureus-product-2026-08-14/</div>
+      </div>
+    </header>
 
-<div class="card">
-  <h2>Veredito Geral</h2>
-  <p>Os contratos de UX estabelecem uma fundação limpa, robusta e muito bem alinhada com os requisitos da V1. Os revisores notaram excelente disciplina em cortar itens fora do escopo (ex: Dark Mode, i18n). No entanto, há lacunas críticas em <strong>Acessibilidade (navegação por teclado/leitor de tela)</strong> e na <strong>Documentação de Componentes visuais</strong> (Modais, Estados de Carregamento e Fluxo de Login) que precisam ser cobertas antes do hand-off final para desenvolvimento.</p>
-</div>
+    <div class="synthesis">
+      <p>A revalidação pós-correção confirma que o par de spines (<code>DESIGN.md</code> + <code>EXPERIENCE.md</code>) fechou integralmente todos os achados críticos, altos e médios da primeira rodada do Reviewer Gate nas quatro lentes (rubrica, acessibilidade WCAG 2.2 AA, estrutura e prosa), elevando 7 das 8 categorias da rubrica a <strong>strong</strong> sem introduzir regressões visuais, de contraste ou de comportamento. Os 4 ajustes residuais identificados na revalidação (1 <code>medium</code> geométrico do <code>DatePicker</code> em <code>320px–359px</code> e 3 <code>low</code>: <code>scroll-padding-bottom</code> em <code>html</code> sob <code>max-height: 500px</code>, <code>&lt;h1&gt;</code> isolado em <code>RequiresDependencies</code>/<code>ErrorBoundary</code> e rastreabilidade de <code>UJ-6</code>) foram aplicados antes do selamento em <code>status: final</code>.</p>
+      <p>A lente WCAG 2.2 AA revalidada confirmou o fechamento de 100% dos achados iniciais (<code>A01</code>–<code>A14</code>), garantindo <code>Toast</code> fora do <code>DemoBanner</code>, reflow em <code>320px</code>, <code>--bottom-nav-h</code> dinâmico, fallback <code>min-height: 100dvh</code>, skip link, tabelas focáveis por teclado e contraste verificado em todos os 24 componentes. As lentes editoriais (<code>structure</code> e <code>prose</code>) consolidaram a fronteira MECE entre os spines, reformataram <code>§Colors</code> em tabela e eliminaram falsos amigos e duplicações.</p>
+    </div>
 
-<h2>Findings (Achados)</h2>
+    <div class="dimension-summary">
+      <div class="dim-card">
+        <div class="dim-name">1. Flow coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">2. Token completeness</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">3. Component coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">4. State coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">5. Visual reference coverage</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">6. Bloat &amp; overspecification</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">7. Inheritance discipline</div>
+        <div class="dim-verdict" style="color: var(--verdict-adequate)">adequate</div>
+      </div>
+      <div class="dim-card">
+        <div class="dim-name">8. Shape fit</div>
+        <div class="dim-verdict" style="color: var(--verdict-strong)">strong</div>
+      </div>
+    </div>
 
-<div class="card">
-  <h3>Crítico (4)</h3>
-  <ul>
-    <li><span class="badge critical">Rubric</span> <strong>Referências Visuais Faltantes:</strong> Os documentos DESIGN.md e EXPERIENCE.md não possuem links para os arquivos `.html` de wireframe que geramos.<br><em>Correção: Adicionar links para os HTMLs nas seções pertinentes.</em></li>
-    <li><span class="badge critical">Rubric</span> <strong>Componentes sem especificações visuais:</strong> Modal/Bottom Sheet, Empty State e Filter Toggle foram citados no comportamento, mas faltam no DESIGN.md.<br><em>Correção: Adicionar os specs na tabela de componentes.</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>1. Flow coverage</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Todos os 8 fluxos (<code>Flow 0</code>–<code>Flow 7</code>) apresentam protagonista nomeado, passos numerados, clímax e caminho de falha, cobrindo <code>UJ-1</code>–<code>UJ-6</code>, <code>FR33</code>, <code>FR65</code>, <code>UX-DR20</code> e Stories <code>10.1</code>–<code>10.2</code> em mobile e desktop (incluindo exclusão de movimentação, receitas fixas/variáveis à vista, saída voluntária, <code>F5</code>, <code>404</code> e restauração).</p>
+          </div>
+        </div>
+      </details>
+    </section>
 
-<div class="card">
-  <h3>Alto (2)</h3>
-  <ul>
-    <li><span class="badge high">Acessibilidade</span> <strong>Navegação por Teclado:</strong> Falta especificar o "focus trap" (travar o foco) dentro dos Modais/Bottom Sheets.<br><em>Correção: Adicionar regra em EXPERIENCE.md > Accessibility Floor.</em></li>
-    <li><span class="badge high">Acessibilidade</span> <strong>Leitores de Tela (Grid):</strong> A tabela de consolidação de 24 meses é super complexa. Falta orientação técnica de ARIA para leitura semântica.<br><em>Correção: Adicionar diretriz de ARIA Labels.</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>2. Token completeness</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>33 cores hexadecimais, 7 papéis tipográficos em <code>rem</code> (chaves canônicas da spec), 4 raios, 14 espaçamentos e 24 blocos em <code>components:</code> com 100% das referências <code>{path.to.token}</code> resolvidas e razões WCAG 2.2 AA verificadas matematicamente.</p>
+          </div>
+        </div>
+      </details>
+    </section>
 
-<div class="card">
-  <h3>Médio (6)</h3>
-  <ul>
-    <li><span class="badge medium">Estrutura</span> <strong>Fluxo de Login (FR-34, FR-35):</strong> O PRD exige Autenticação via Google e Local, mas não há menção a isso nos fluxos.<br><em>Correção: Adicionar "Flow: Login" no EXPERIENCE.md.</em></li>
-    <li><span class="badge medium">Estrutura</span> <strong>Nomes dos Blocos de Consolidação:</strong> O DESIGN.md resume a "Receitas, Despesas, etc", mas o PRD exige nomes exatos: "Receitas por Conta", "Despesas por Conta", "Categorias (R$)" e "Categorias (%)".<br><em>Correção: Refinar a redação no DESIGN.md.</em></li>
-    <li><span class="badge medium">Rubric</span> <strong>Loading States:</strong> Não definimos como a tela fica enquanto os dados carregam.<br><em>Correção: Definir o Cold-Load State (spinners vs skeletons).</em></li>
-    <li><span class="badge medium">Rubric</span> <strong>Grid Empty State:</strong> Como a tela de Consolidação fica no dia 1, sem nenhuma conta cadastrada?<br><em>Correção: Descrever o empty state para a aba Consolidação.</em></li>
-    <li><span class="badge medium">Rubric</span> <strong>Failure Paths Faltantes:</strong> Faltam caminhos de falha nos fluxos 1 e 3.<br><em>Correção: Adicionar caminhos de falha (ex: timeout de rede).</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>3. Component coverage</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Paridade 1:1 exata em nome e ordem para todos os 24 componentes (incluindo <code>DemoBanner</code>, <code>DemoRestoreModal</code> e <code>ErrorBoundary</code>), com <code>Idempotency-Key</code> e bloqueio de duplo envio alocados corretamente em <code>Modal / Bottom Sheet</code>.</p>
+          </div>
+        </div>
+      </details>
+    </section>
 
-<div class="card">
-  <h3>Baixo (4)</h3>
-  <ul>
-    <li><span class="badge low">Estrutura</span> <strong>Seletor Rápido de Mês Inicial (FR-25):</strong> Além do swipe/setas, falta dizer se há como "pular" direto para 12 meses atrás sem apertar a seta 12 vezes.<br><em>Correção: Especificar se a Label do mês é clicável para abrir um modal de seleção.</em></li>
-    <li><span class="badge low">Estrutura</span> <strong>Bloqueio Rígido (FR-31):</strong> Impedir cadastro sem dependências deve ser listado explicitamente nas regras de erro.<br><em>Correção: Citar em Error States.</em></li>
-    <li><span class="badge low">Rubric</span> <strong>Protagonistas Genéricos:</strong> Os Key Flows usam "User" em vez de personas específicas.<br><em>Correção: Ajustar a semântica.</em></li>
-  </ul>
-</div>
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>4. State coverage</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Todas as 10 superfícies de IA cobertas nas 18 linhas de <code>State Patterns</code>, incluindo saída voluntária da demonstração, <code>F5</code>, matriz de <code>404</code> em 4 cenários, política de rota pós-restauração no <code>DemoRestoreModal</code> e recuperação via <code>ErrorBoundary</code>.</p>
+          </div>
+        </div>
+      </details>
+    </section>
 
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>5. Visual reference coverage</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Todos os 3 arquivos históricos em <code>mockups/</code> vinculados inline nas seções correspondentes dos dois spines, com status explícito de referência base (sem novos HTMLs no Épico 10) e precedência dos spines declarada uma única vez em <code>DESIGN.md</code>.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>6. Bloat &amp; overspecification</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Fronteira visual vs comportamental limpa, redundâncias intradocumento eliminadas, literais substituídos por tokens e valores exatos de seed/paridade matemática delegados à Arquitetura e Spec do Épico 10.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>7. Inheritance discipline</h2>
+          <span class="verdict-pill verdict-adequate">adequate</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Ordem fixa das abas <code>FR32</code> corrigida (Aba 4 = Receitas Fixas, Aba 5 = Receitas Variáveis) em alinhamento com <code>prd.md</code> e <code>Navigation.tsx</code>, fontes 6/6 resolvidas e contrato alinhado à Landing Page.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">Rastreabilidade nominal de UJ-6 nos cabeçalhos de Key Flows (resolvido pré-selamento)</h3>
+              <span class="finding-location">EXPERIENCE.md §Key Flows</span>
+            </header>
+            <div class="finding-note">No <code>prd.md</code> §2.3, <code>UJ-6</code> corresponde ao login Google e logout, mas aparecia nos cabeçalhos de <code>Flow 3</code> e <code>Flow 4</code> em vez de <code>Flow 0</code>.</div>
+            <div class="finding-fix"><strong>Fix aplicado:</strong> <code>Flow 0</code> atualizado para <code>UJ-6 / UJ-1</code>, <code>Flow 3</code> para <code>UJ-2 / UX-DR11 / UX-DR18</code> e <code>Flow 4</code> para <code>UJ-2 / UJ-1</code>.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="dimension">
+      <details>
+        <summary>
+          <h2>8. Shape fit</h2>
+          <span class="verdict-pill verdict-strong">strong</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p><code>DESIGN.md</code> segue a ordem travada das 8 seções canônicas; <code>EXPERIENCE.md</code> mantém os 8 padrões obrigatórios, as 2 seções condicionais aplicáveis e a seção dedicada <code>Demo Mode &amp; Initial Scenario</code> justificada pelo contrato de carga inicial <code>M0</code>.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Accessibility review — WCAG 2.2 AA (Revalidada)</h2>
+          <span class="reviewer-source">review-accessibility.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>Aprovada sem bloqueios <code>critical</code> ou <code>high</code>: todos os 14 achados originais (<code>A01</code>–<code>A14</code>) foram sanados. Os 3 ajustes residuais (<code>R01</code>–<code>R03</code>) foram aplicados antes do selamento em <code>status: final</code>.</p>
+          </div>
+        </div>
+        <div class="findings-list">
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-medium">medium</span>
+              <h3 class="finding-title">R01 — Grade de 7 colunas do DatePicker mobile em 320px–359px (resolvido pré-selamento)</h3>
+              <span class="finding-location">DESIGN.md §Components &gt; Picker Dialog</span>
+            </header>
+            <div class="finding-note">7 colunas × 40px exigiam 280px dentro de 288px úteis em 320px, deixando margem insuficiente para padding interno.</div>
+            <div class="finding-fix"><strong>Fix aplicado:</strong> Adotada largura <code>100vw</code> com padding lateral <code>{spacing.2}</code> ou escala de largura das células até <code>36px</code> (altura <code>40px</code> preservada) entre <code>320px</code> e <code>359px</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">R02 — scroll-padding-bottom no html sob max-height: 500px (resolvido pré-selamento)</h3>
+              <span class="finding-location">DESIGN.md §Layout &amp; Spacing</span>
+            </header>
+            <div class="finding-note">Ao transferir a rolagem para o documento raiz em viewports baixos, faltava exigir <code>scroll-padding-bottom</code> em <code>html</code> se a <code>Bottom Navigation</code> permanecer fixa.</div>
+            <div class="finding-fix"><strong>Fix aplicado:</strong> Cláusula complementada exigindo <code>scroll-padding-bottom</code> em <code>html</code> com <code>--bottom-nav-h</code> ou mudança da barra para fluxo <code>flex-shrink: 0</code>.</div>
+          </article>
+          <article class="finding">
+            <header>
+              <span class="badge badge-sev-low">low</span>
+              <h3 class="finding-title">R03 — Heading &lt;h1&gt; em RequiresDependencies e ErrorBoundary isolados (resolvido pré-selamento)</h3>
+              <span class="finding-location">EXPERIENCE.md §Accessibility Floor</span>
+            </header>
+            <div class="finding-note">Quando substituem a tela inteira da rota/aplicação, precisam renderizar <code>&lt;h1&gt;</code> para manter hierarquia e foco de transição SPA.</div>
+            <div class="finding-fix"><strong>Fix aplicado:</strong> Explicitado uso de <code>&lt;h1&gt;</code> quando substituem o conteúdo completo da rota e <code>&lt;h2&gt;</code> apenas quando embutidos.</div>
+          </article>
+        </div>
+      </details>
+    </section>
+
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Editorial Structure review</h2>
+          <span class="reviewer-source">review-structure.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>8 recomendações estruturais avaliadas e aplicadas integralmente: consolidação MECE das regras do Modo Demonstração, condensação de <code>Flow 6</code> e <code>Flow 7</code>, conversão de <code>§Colors</code> em tabela de 8 grupos (incluindo <code>{colors.toast-bg}</code>), limpeza da fronteira visual/comportamental entre os spines, realocação de <code>Idempotency-Key</code> para <code>Modal / Bottom Sheet</code>, promoção de H3 para blocos mobile e alinhamento posicional 1:1 no YAML.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <section class="reviewer-section">
+      <details>
+        <summary>
+          <h2>Editorial Prose review</h2>
+          <span class="reviewer-source">review-prose.md</span>
+        </summary>
+        <div class="dim-body">
+          <div class="dim-judgment">
+            <p>20 achados de clareza técnica e estilo aplicados integralmente: remoção do falso amigo CSS <code>"topo absoluto"</code>, correção da sintaxe do anel de foco, substituição de <code>"não cromático"</code> por <code>"independente de cor"</code>, unificação de <code>"memória efêmera"</code>, precisão em <code>§Interaction Primitives</code> (<code>Home</code>/<code>End</code>), separação da regra transversal de <code>CRUD Mobile Card</code> e uniformização de delimitadores de rótulos e vocabulário mobile.</p>
+          </div>
+        </div>
+      </details>
+    </section>
+
+    <div class="mechanical">
+      <h3>Mechanical notes</h3>
+      <ul>
+        <li>Frontmatter válido e selado em <code>status: final</code>, <code>updated: "2026-12-15"</code> nos dois spines com 6/6 <code>sources:</code> resolvidas.</li>
+        <li>100% das referências <code>{path.to.token}</code> resolvem sem falhas; 0 tokens de cor não utilizados; todas as chaves de <code>typography</code> seguem estritamente a spec <code>DESIGN.md</code> em <code>rem</code>.</li>
+        <li>24/24 componentes em paridade exata de nome e ordem entre <code>DESIGN.md</code> YAML, <code>DESIGN.md §Components</code> e <code>EXPERIENCE.md §Component Patterns</code>.</li>
+        <li>Todas as razões de contraste WCAG 2.2 AA verificadas matematicamente por luminância relativa W3C.</li>
+      </ul>
+    </div>
+
+    <footer class="report-footer">
+      <div class="meta">
+        <span>Rubric: _bmad-output/planning-artifacts/ux-designs/ux-aureus-product-2026-08-14/review-rubric.md</span>
+        <span>Generated: 2026-12-15T04:25:00Z</span>
+      </div>
+    </footer>
+  </div>
 </body>
 </html>

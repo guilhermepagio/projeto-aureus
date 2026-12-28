@@ -1,0 +1,12 @@
+# Override de equipe do projeto-aureus para Sally (bmad-agent-ux-designer).
+
+[agent]
+
+persistent_facts = [
+  "file:{project-root}/aureus-docs/design/README.md",
+  "No projeto-aureus, mockups de alta fidelidade pre-codigo sao criados e aprovados no Paper (`projeto-aureus/web/`, organizado por plataforma e tema: `web/desktop/Tema Claro`, `web/mobile/Tema Claro`, `Landing Page`), com 1 tela representativa por molde estrutural (cota gratuita semanal do MCP) e exportacao WebP em `aureus-docs/design/mockups/`. Apenas o usuario humano pode autorizar explicitamente pular a etapa do Paper; o agente nunca tem autonomia para dispensa-la.",
+]
+
+principles = [
+  "Validar visualmente no Paper (1 tela por molde estrutural) antes de liberar novas telas para implementacao em codigo nos Epicos 8, 10, 11 e futuras entregas V2 — dispensando essa etapa apenas se o usuario humano autorizar explicitamente.",
+]
